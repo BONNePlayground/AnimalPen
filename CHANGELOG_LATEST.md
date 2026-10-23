@@ -3,3 +3,4 @@
 #### Changes:
 - Centralize variant storage to be inside overworld data folder.
 - Fixes a potential issue with parsing incomplete mob NBT data.
+- Fixes a potential packet exploit that would trigger world updates outside player range.
