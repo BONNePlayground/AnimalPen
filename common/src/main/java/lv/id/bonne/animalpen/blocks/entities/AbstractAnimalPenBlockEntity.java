@@ -823,10 +823,10 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
             mobNBT,
             this.getBlockPos());
 
+        AnimalPen.sendDebug("Animal Interaction finished");
+
         if (dataUpdate)
         {
-            AnimalPen.sendDebug("Animal Interaction finished");
-
             ItemStack item = this.getItemStack();
 
             if (this.getAnimalCount() <= 0)
@@ -842,12 +842,11 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
                 AnimalPen.sendDebug("Updating cage tag");
                 this.inventory.setChanged();
             }
-
-            // Trigger update.
-            return new InteractionResult(true, itemInHand);
         }
 
-        return InteractionResult.FAILED;
+        // Items are already consumed and loot is given, so interaction is successful even if
+        // animal data is not changed.
+        return new InteractionResult(true, itemInHand);
     }
 
 
