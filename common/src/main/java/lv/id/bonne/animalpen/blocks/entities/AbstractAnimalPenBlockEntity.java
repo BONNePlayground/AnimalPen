@@ -38,7 +38,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -1310,7 +1309,9 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
                 return Optional.ofNullable(this.storedAnimal);
             }
 
-            EntityType.create(tag, this.level).map(entity -> (Mob) entity).
+            EntityType.create(tag, this.level).
+                filter(entity -> entity instanceof Mob).
+                map(entity -> (Mob) entity).
                 ifPresent(animal -> this.storedAnimal = animal);
         }
         else if (this.storedAnimal != null && this.getItemStack().isEmpty())
@@ -1321,8 +1322,8 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         {
             CompoundTag tag = this.getItemStack().getOrCreateTag().getCompound(AnimalPenCompoundTags.TAG_ANIMAL);
 
-            if (!new ResourceLocation(tag.getString(AnimalPenCompoundTags.TAG_ENTITY_ID)).
-                equals(this.storedAnimal.getType().arch$registryName()))
+            if (!tag.getString(AnimalPenCompoundTags.TAG_ENTITY_ID).
+                equals(EntityType.getKey(this.storedAnimal.getType()).toString()))
             {
                 this.storedAnimal = null;
             }

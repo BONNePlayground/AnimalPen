@@ -1,4 +1,5 @@
-# Animal Pens 2.5.2
+# Animal Pens 2.5.3
 
 #### Changes:
-- Remove stored animal variant data when last animal is killed in pen. (backported from newer version)
+- Centralize variant storage to be inside overworld data folder.
+- Fixes a potential issue with parsing incomplete mob NBT data.

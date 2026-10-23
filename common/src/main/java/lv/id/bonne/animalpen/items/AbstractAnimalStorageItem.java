@@ -359,6 +359,7 @@ public abstract class AbstractAnimalStorageItem extends Item
         animal.remove("UUID");
 
         EntityType.create(animal, level).
+            filter(entity -> entity instanceof Mob).
             map(entity -> (Mob) entity).
             ifPresent(mob ->
             {
