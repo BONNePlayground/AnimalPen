@@ -1,9 +1,6 @@
 package lv.id.bonne.animalpen.network.packets;
 
 
-import org.jetbrains.annotations.Nullable;
-import java.util.UUID;
-
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import lv.id.bonne.animalpen.AnimalPen;
@@ -24,28 +21,21 @@ public class UpdateConfigurationData
      *
      * @param position The block position that is affected.
      * @param displaySize The new displaySize of entity.
+     * @param protectedAmount The amount of animals that cannot be removed from pen.
+     * @param protect Indicates if pen should be locked to the sender.
      * @return packet buffer.
      */
     public static FriendlyByteBuf encode(BlockPos position,
         long displaySize,
         long protectedAmount,
-        @Nullable UUID owner)
+        boolean protect)
     {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
 
         buffer.writeBlockPos(position);
         buffer.writeLong(displaySize);
         buffer.writeLong(protectedAmount);
-
-        if (owner != null)
-        {
-            buffer.writeBoolean(true);
-            buffer.writeUUID(owner);
-        }
-        else
-        {
-            buffer.writeBoolean(false);
-        }
+        buffer.writeBoolean(protect);
 
         return buffer;
     }
@@ -62,8 +52,7 @@ public class UpdateConfigurationData
         BlockPos blockPos = friendlyByteBuf.readBlockPos();
         long displaySize = friendlyByteBuf.readLong();
         long protectedAmount = friendlyByteBuf.readLong();
-        boolean hasUUID = friendlyByteBuf.readBoolean();
-        UUID owner = hasUUID ? friendlyByteBuf.readUUID() : null;
+        boolean protect = friendlyByteBuf.readBoolean();
 
         packetContext.queue(() ->
         {
@@ -82,7 +71,8 @@ public class UpdateConfigurationData
                 {
                     animalPen.setAnimalDisplaySize(displaySize);
                     animalPen.setProtectedAmount(protectedAmount);
-                    animalPen.setOwner(owner);
+                    // Pen can be locked only to the player who sent the packet.
+                    animalPen.setOwner(protect ? packetContext.getPlayer().getUUID() : null);
                 }
             }
             else
