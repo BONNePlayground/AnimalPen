@@ -98,14 +98,17 @@ public final class DispenserInteractionExecutor implements AnimalInteractionExec
             if (result.isEmpty())
             {
                 consumedItem.shrink(1);
-                return lootItem;
+                result = lootItem;
             }
             else
             {
                 consumedItem.shrink(1);
                 this.drop(lootItem);
-                return result;
             }
+
+            // Put the new item in dispenser slot, as the old one is used up.
+            this.container.setItem(this.index, result);
+            return result;
         }
         else
         {
