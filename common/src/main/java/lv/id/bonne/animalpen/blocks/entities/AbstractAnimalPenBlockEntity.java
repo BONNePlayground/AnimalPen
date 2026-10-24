@@ -839,6 +839,12 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
 
             if (this.getAnimalCount() <= 0)
             {
+                if (mobNBT.hasUUID(AnimalPenCompoundTags.TAG_STORAGE_ID))
+                {
+                    IndividualPenStorage.delete(serverLevel,
+                        mobNBT.getUUID(AnimalPenCompoundTags.TAG_STORAGE_ID));
+                }
+
                 item.setTag(new CompoundTag());
                 Block.popResource(serverLevel, this.getBlockPos().above(), item);
                 this.inventory.setItem(0, ItemStack.EMPTY);

@@ -298,6 +298,7 @@ public class AnimalPenVariantHelper
         // Clean up the redundant item's save file
         if (redundantStorage.getVariants().isEmpty())
         {
+            IndividualPenStorage.delete(serverLevel, redundantId);
             redundantTag.remove(AnimalPenCompoundTags.TAG_STORAGE_ID);
             redundantTag.remove(AnimalPenCompoundTags.TAG_STORAGE_AMOUNT);
         }
