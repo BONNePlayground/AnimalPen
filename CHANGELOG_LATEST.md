@@ -10,3 +10,4 @@
 - Implement interaction data registry sync with clients on reload.
 - Fixes bucketable interaction bypassing protected limit.
 - Reduces duplicated animal variants on merging two containers. 
+- Fixes turtle scute drop amount when reached max amount of animals in pen.

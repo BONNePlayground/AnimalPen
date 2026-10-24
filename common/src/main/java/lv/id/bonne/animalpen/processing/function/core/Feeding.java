@@ -104,19 +104,22 @@ public class Feeding implements EntityFunction
             return;
         }
 
+        long added;
+
         if (animalCount + amount / 2 > maximalAnimalCount)
         {
             // Yeah, food is consumed but well... I do not know how to do it.
-            animalData.putLong(AnimalPenCompoundTags.TAG_AMOUNT, maximalAnimalCount);
-            amount = (int) (maximalAnimalCount - animalCount);
+            added = maximalAnimalCount - animalCount;
         }
         else
         {
-            animalData.putLong(AnimalPenCompoundTags.TAG_AMOUNT, animalCount + amount / 2);
+            added = amount / 2;
         }
 
+        animalData.putLong(AnimalPenCompoundTags.TAG_AMOUNT, animalCount + added);
+
         // Save last increment into animal data
-        animalData.putInt(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, amount);
+        animalData.putInt(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, (int) added);
 
         serverLevel.sendParticles(
             ParticleTypes.HEART,
