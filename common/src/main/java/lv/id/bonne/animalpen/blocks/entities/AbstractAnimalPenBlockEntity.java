@@ -1103,6 +1103,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
                 tag.putInt(AnimalPenCompoundTags.TAG_STORAGE_AMOUNT, storage.getVariants().size());
             }
 
+            this.triggerUpdate();
 
             // Trigger screen Update
             AnimalPen.CHANNEL.sendToPlayers(serverLevel.players().stream().
