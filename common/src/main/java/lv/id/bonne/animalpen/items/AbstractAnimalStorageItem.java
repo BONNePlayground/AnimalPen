@@ -4,11 +4,8 @@ package lv.id.bonne.animalpen.items;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import java.util.List;
-import java.util.UUID;
 
-import it.unimi.dsi.fastutil.objects.AbstractObjectCollection;
 import lv.id.bonne.animalpen.AnimalPen;
-import lv.id.bonne.animalpen.client.screens.VariantsConfigScreen;
 import lv.id.bonne.animalpen.data.saveddata.IndividualPenStorage;
 import lv.id.bonne.animalpen.mixin.invokers.MobInvoker;
 import lv.id.bonne.animalpen.registries.AnimalPenCriteriaTriggersRegistry;
@@ -90,7 +87,8 @@ public abstract class AbstractAnimalStorageItem extends Item
             return;
         }
 
-        Tag variants = compoundTag.get(AnimalPenCompoundTags.TAG_VARIANTS);
+        Tag variants = compoundTag.contains(AnimalPenCompoundTags.TAG_VARIANTS) ?
+            compoundTag.get(AnimalPenCompoundTags.TAG_VARIANTS) : null;
         long count = compoundTag.getLong(AnimalPenCompoundTags.TAG_AMOUNT);
 
         CompoundTag animalData = new CompoundTag();
@@ -114,7 +112,12 @@ public abstract class AbstractAnimalStorageItem extends Item
 
         animalData.put(AnimalPenCompoundTags.TAG_COOLDOWN, cooldownData);
 
-        compoundTag.put(AnimalPenCompoundTags.TAG_VARIANTS, variants);
+        if (variants != null)
+        {
+            // null should not be stored in tags.
+            compoundTag.put(AnimalPenCompoundTags.TAG_VARIANTS, variants);
+        }
+
         compoundTag.put(AnimalPenCompoundTags.TAG_ANIMAL, animal);
         compoundTag.put(AnimalPenCompoundTags.TAG_ANIMAL_DATA, animalData);
     }
