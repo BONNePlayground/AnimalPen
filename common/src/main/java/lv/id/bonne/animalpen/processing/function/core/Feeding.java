@@ -116,7 +116,7 @@ public class Feeding implements EntityFunction
         }
 
         // Save last increment into animal data
-        animalData.putInt(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, amount / 2);
+        animalData.putInt(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, amount);
 
         serverLevel.sendParticles(
             ParticleTypes.HEART,

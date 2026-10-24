@@ -52,7 +52,7 @@ public class TurtleScuteDrop implements EntityFunction.ProcessEntityFunction
         if (animalData.contains(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, Tag.TAG_INT))
         {
             // Get and remove value from data.
-            count = animalData.getInt(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT);
+            count = animalData.getInt(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT) / 2;
         }
         else
         {
