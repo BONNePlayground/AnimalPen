@@ -128,6 +128,10 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         {
             this.ownerUUID = tag.getUUID(AnimalPenCompoundTags.TAG_OWNER_UUID);
         }
+        else
+        {
+            this.ownerUUID = null;
+        }
 
         this.protectedAmount = tag.getLong(AnimalPenCompoundTags.TAG_KEEP_AMOUNT);
 
