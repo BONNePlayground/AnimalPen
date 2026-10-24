@@ -17,8 +17,11 @@ import java.util.List;
 import dev.architectury.networking.NetworkManager;
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
+import lv.id.bonne.animalpen.blocks.entities.AnimalPenTileEntity;
+import lv.id.bonne.animalpen.blocks.entities.AquariumTileEntity;
 import lv.id.bonne.animalpen.client.screens.widget.DecorationButton;
 import lv.id.bonne.animalpen.client.screens.widget.EntityButton;
+import lv.id.bonne.animalpen.client.screens.widget.PageButton;
 import lv.id.bonne.animalpen.mixin.accessors.EntityAccessor;
 import lv.id.bonne.animalpen.network.packets.ChangeDecorationData;
 import lv.id.bonne.animalpen.network.packets.RemoveDisplayAnimalData;
@@ -197,13 +200,71 @@ public class VariantScreenSelection extends Screen
         int panelX = this.leftPos + this.imageWidth + 12 + 8 + 5;
         int panelY = this.topPos + this.imageHeight - 50;
 
+        // Free space for buttons inside decoration panel.
+        int availableWidth = this.decorationWidth - 2 * 8 - 2 * 5;
+
         List<BlockState> decorations = this.blockEntityInterface.getDecorations();
 
-        for (int index = 0; index < decorations.size(); index++)
+        int perPage = (availableWidth + 5) / 30;
+        int firstIndex = 0;
+
+        int panelLeft = this.leftPos + this.imageWidth + 12;
+
+        if (decorations.size() > perPage)
+        {
+            // Add paging for decorations
+            int previousX = panelLeft + 8 + 1 + 2;
+            int nextX = panelLeft + 139 - 2 - 10;
+
+            int rowSpace = nextX - (previousX + 10);
+            perPage = (rowSpace + 5) / 30;
+
+            int pageCount = (decorations.size() + perPage - 1) / perPage;
+            this.decorationPage = Math.max(0, Math.min(this.decorationPage, pageCount - 1));
+            firstIndex = this.decorationPage * perPage;
+
+            Button previousButton = this.addWidget(new PageButton(previousX,
+                panelY,
+                10,
+                25,
+                false,
+                b ->
+                {
+                    this.decorationPage--;
+                    this.init();
+                }));
+            previousButton.active = this.decorationPage > 0;
+            this.decorationButtons.add(previousButton);
+
+            Button nextButton = this.addWidget(new PageButton(nextX,
+                panelY,
+                10,
+                25,
+                true,
+                b ->
+                {
+                    this.decorationPage++;
+                    this.init();
+                }));
+            nextButton.active = this.decorationPage < pageCount - 1;
+            this.decorationButtons.add(nextButton);
+
+            panelX = previousX + 10 + (rowSpace - (perPage * 30 - 5)) / 2;
+        }
+        else
+        {
+            // Center decorations.
+            int innerWidth = 139 - (8 + 1);
+            panelX = panelLeft + 8 + 1 + (innerWidth - (decorations.size() * 30 - 5)) / 2;
+        }
+
+        int lastIndex = Math.min(firstIndex + perPage, decorations.size());
+
+        for (int index = firstIndex; index < lastIndex; index++)
         {
             final int decorationIndex = index;
 
-            this.decorationButtons.add(this.addWidget(new DecorationButton(panelX + 30 * index,
+            this.decorationButtons.add(this.addWidget(new DecorationButton(panelX + 30 * (index - firstIndex),
                 panelY,
                 25,
                 25,
@@ -1320,6 +1381,11 @@ public class VariantScreenSelection extends Screen
      * List of decoration buttons
      */
     private final List<Button> decorationButtons = new ArrayList<>();
+
+    /**
+     * The current page of decoration buttons, if they do not fit in one row.
+     */
+    private int decorationPage;
 
     /**
      * The selected button index.

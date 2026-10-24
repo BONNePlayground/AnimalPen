@@ -1,0 +1,70 @@
+//
+// Created by BONNe
+// Copyright - 2026
+//
+
+
+package lv.id.bonne.animalpen.client.screens.widget;
+
+
+import com.mojang.blaze3d.vertex.PoseStack;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.TextComponent;
+
+
+/**
+ * Small page switching button that is styled the same way as DecorationButton.
+ */
+public class PageButton extends Button
+{
+    public PageButton(int x, int y, int width, int height, boolean next, OnPress onPress)
+    {
+        super(x, y, width, height, TextComponent.EMPTY, onPress);
+        this.next = next;
+    }
+
+
+    @Override
+    public void renderButton(PoseStack poseStack, int mouseX, int mouseY, float partialTicks)
+    {
+        if (!this.visible) return;
+
+        int backgroundColor;
+        int arrowColor;
+
+        if (!this.active)
+        {
+            backgroundColor = 0xFF1A1A1A;
+            arrowColor = 0xFF555555;
+        }
+        else if (this.isHoveredOrFocused())
+        {
+            backgroundColor = 0xFF444444;
+            arrowColor = 0xFFFFFFA0;
+        }
+        else
+        {
+            backgroundColor = 0xFF222222;
+            arrowColor = 0xFFE0E0E0;
+        }
+
+        int borderColor = 0xFF8B8B8B;
+        fill(poseStack, this.x, this.y, this.x + this.width, this.y + this.height, borderColor);
+        fill(poseStack, this.x + 1, this.y + 1, this.x + this.width - 1, this.y + this.height - 1, backgroundColor);
+
+        Font font = Minecraft.getInstance().font;
+        String arrow = this.next ? ">" : "<";
+
+        font.draw(poseStack,
+            arrow,
+            this.x + (this.width - font.width(arrow) + 1) / 2f,
+            this.y + (this.height - font.lineHeight + 2) / 2f,
+            arrowColor);
+    }
+
+
+    private final boolean next;
+}
