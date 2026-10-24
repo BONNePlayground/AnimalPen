@@ -276,16 +276,21 @@ public class AnimalPenVariantHelper
         while (iterator.hasNext())
         {
             Tag currentTag = iterator.next();
-            if (mainStorage.getVariants().size() + 1 > AnimalPen.config().getMaxStoredVariants())
+
+            if (!mainStorage.getVariants().contains(currentTag))
             {
-                if (player != null)
+                if (mainStorage.getVariants().size() + 1 > AnimalPen.config().getMaxStoredVariants())
                 {
-                    onError.accept(".error.too_many_variants");
+                    if (player != null)
+                    {
+                        onError.accept(".error.too_many_variants");
+                    }
+                    break;
                 }
-                break;
+
+                mainStorage.getVariants().add(currentTag);
             }
 
-            mainStorage.getVariants().add(currentTag);
             iterator.remove(); // Safely remove element from redundant list tracking
         }
 

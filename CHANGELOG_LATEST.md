@@ -9,3 +9,4 @@
 - Fixes dispenser interaction with single bucket/bowl.
 - Implement interaction data registry sync with clients on reload.
 - Fixes bucketable interaction bypassing protected limit.
+- Reduces duplicated animal variants on merging two containers. 
