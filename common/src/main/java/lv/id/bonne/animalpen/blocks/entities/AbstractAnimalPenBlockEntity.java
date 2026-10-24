@@ -290,10 +290,10 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
             }).
             orElse(false);
 
+        // Tick death animation
         for (int i = 0; i < this.deathTicker.size(); i++)
         {
             this.deathTicker.set(i, this.deathTicker.get(i) + 1);
-            updated = true;
         }
 
         this.deathTicker.removeIf(integer -> integer > 20);
