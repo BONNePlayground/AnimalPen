@@ -771,7 +771,8 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
             consumedAmount = itemConsumer.calculateConsumption(executor,
                 consumedItem,
                 animalCount,
-                interaction.even());
+                interaction.even(),
+                interaction.ingredient());
         }
 
         if (consumedAmount == 0)
@@ -798,7 +799,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         else
         {
             itemInHand = itemConsumer.
-                consumeItems(executor, lootItems, itemInHand, consumedAmount);
+                consumeItems(executor, lootItems, itemInHand, consumedAmount, interaction.ingredient());
         }
 
         if (interaction.sound() != null)
