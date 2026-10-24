@@ -24,6 +24,7 @@ import lv.id.bonne.animalpen.registries.*;
 import lv.id.bonne.animalpen.registries.AnimalPenFunctionRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
@@ -99,23 +100,7 @@ public final class AnimalPen
             new AnimalInteractionReloadListener(),
             AnimalPen.resourceOf("animal_interactions"));
 
-        PlayerEvent.PLAYER_JOIN.register(player ->
-        {
-            Map<EntityType<?>, List<AnimalInteraction>> data = AnimalPenInteractionRegistry.getAll();
-
-            CHANNEL.sendToPlayer(player,
-                new AnimalInteractionSyncStartPacket(data.size()));
-
-            for (var entry : data.entrySet())
-            {
-                ResourceLocation entityId = Registry.ENTITY_TYPE.getKey(entry.getKey());
-
-                CHANNEL.sendToPlayer(player,
-                    new AnimalInteractionSyncEntityPacket(entityId, entry.getValue()));
-            }
-
-            CHANNEL.sendToPlayer(player, new AnimalInteractionSyncEndPacket());
-        });
+        PlayerEvent.PLAYER_JOIN.register(AnimalPen::syncInteractions);
 
         InteractionEvent.INTERACT_ENTITY.register((player, entity, hand) ->
         {
@@ -145,6 +130,31 @@ public final class AnimalPen
 
             return EventResult.pass();
         });
+    }
+
+
+    /**
+     * This method sends all animal interactions to given player.
+     * It is called when player joins and after datapacks are reloaded.
+     *
+     * @param player The player who receives interactions.
+     */
+    public static void syncInteractions(ServerPlayer player)
+    {
+        Map<EntityType<?>, List<AnimalInteraction>> data = AnimalPenInteractionRegistry.getAll();
+
+        CHANNEL.sendToPlayer(player,
+            new AnimalInteractionSyncStartPacket(data.size()));
+
+        for (var entry : data.entrySet())
+        {
+            ResourceLocation entityId = Registry.ENTITY_TYPE.getKey(entry.getKey());
+
+            CHANNEL.sendToPlayer(player,
+                new AnimalInteractionSyncEntityPacket(entityId, entry.getValue()));
+        }
+
+        CHANNEL.sendToPlayer(player, new AnimalInteractionSyncEndPacket());
     }
 
 

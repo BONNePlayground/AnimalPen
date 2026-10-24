@@ -36,6 +36,11 @@ public record AnimalInteractionSyncEndPacket()
 
         ctx.get().queue(() ->
         {
+            if (Minecraft.getInstance().hasSingleplayerServer())
+            {
+                return;
+            }
+
             if (!AnimalPenInteractionRegistry.containsAllEntities())
             {
                 AnimalPen.LOGGER.error("Entity count mismatch between server and client.");
