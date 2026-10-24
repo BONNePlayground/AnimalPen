@@ -20,7 +20,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.network.chat.TranslatableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
@@ -475,9 +474,8 @@ public abstract class AbstractAnimalStorageItem extends Item
             return true;
         }
 
-        return new ResourceLocation(
-            animal.getString(AnimalPenCompoundTags.TAG_ENTITY_ID)).
-            equals(entity.getType().arch$registryName());
+        return animal.getString(AnimalPenCompoundTags.TAG_ENTITY_ID).
+            equals(EntityType.getKey(entity.getType()).toString());
     }
 
 
