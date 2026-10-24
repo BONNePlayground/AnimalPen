@@ -223,6 +223,11 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
      */
     public void tick()
     {
+        if (this.level == null)
+        {
+            return;
+        }
+
         this.tickCounter++;
 
         boolean updated = this.getStoredAnimal().
@@ -393,7 +398,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
                     return false;
                 }
 
-                long newCount = Math.min(currentCount - this.protectedAmount, currentCount / 2);
+                long newCount = Math.min(this.getRemovableAmount(), currentCount / 2);
 
                 if (newCount <= 0)
                 {
@@ -619,9 +624,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
             return;
         }
 
-        long amount = this.getAnimalCount();
-
-        if (amount <= this.protectedAmount)
+        if (this.getRemovableAmount() < 1)
         {
             AnimalPen.sendDebug("Protected amount reached");
             // Cannot attack anymore
@@ -743,7 +746,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         CompoundTag mobNBT = this.getItemStack().getOrCreateTag();
 
         Optional<AnimalInteraction> interactionOptional =
-            AnimalPenInteractionRegistry.matchInteraction(animal, mobNBT, itemInHand);
+            AnimalPenInteractionRegistry.matchInteraction(animal, mobNBT, itemInHand, this.protectedAmount);
 
         if (interactionOptional.isEmpty())
         {
@@ -891,7 +894,8 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         {
             if (!newCooldowns.contains(animalInteraction.id()) &&
                 animalInteraction.ingredient().isEmpty() &&
-                animalInteraction.matchAllConditions(mobNBT))
+                animalInteraction.matchAllConditions(mobNBT) &&
+                animalInteraction.respectsProtection(this.getAnimalCount(), this.protectedAmount))
             {
                 anyChanges |= this.triggerStartFunction(level,
                     mob,
@@ -1175,8 +1179,19 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
 
     public void setProtectedAmount(long amount)
     {
-        this.protectedAmount = amount;
+        this.protectedAmount = Math.max(0, amount);
         this.triggerUpdate();
+    }
+
+
+    /**
+     * This method returns how many animals can be removed without going below protected amount.
+     *
+     * @return The amount of animals that can be removed.
+     */
+    public long getRemovableAmount()
+    {
+        return Math.max(0, this.getAnimalCount() - this.protectedAmount);
     }
 
 
@@ -1377,7 +1392,8 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
                         animalInteraction.cooldown().calculateCooldown(animalCount) != 0).
                 forEach(animalInteraction ->
                     {
-                        boolean matchConditions = animalInteraction.matchAllConditions(tag);
+                        boolean matchConditions = animalInteraction.matchAllConditions(tag) &&
+                            animalInteraction.respectsProtection(animalCount, this.protectedAmount);
 
                         animalInteraction.textLines().forEach(line ->
                         {
@@ -1439,6 +1455,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
                 if (interaction.redstoneSignal() > 0 &&
                     interaction.redstoneSignal() < 4 &&
                     interaction.matchAllConditions(tag) &&
+                    interaction.respectsProtection(this.getAnimalCount(), this.protectedAmount) &&
                     !cooldowns.contains(interaction.id()))
                 {
                     returnValue |= (1 << interaction.redstoneSignal());

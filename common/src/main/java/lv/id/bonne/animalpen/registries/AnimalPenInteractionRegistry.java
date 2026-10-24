@@ -92,9 +92,13 @@ public class AnimalPenInteractionRegistry
      * @param mob The mob that is interacted
      * @param mobNBT The item stack Compound Tag
      * @param itemInHand The interaction item
+     * @param protectedAmount The amount of animals that cannot be removed from pen
      * @return Optional of AnimalInteraction or Optional empty.
      */
-    public static Optional<AnimalInteraction> matchInteraction(Mob mob, CompoundTag mobNBT, ItemStack itemInHand)
+    public static Optional<AnimalInteraction> matchInteraction(Mob mob,
+        CompoundTag mobNBT,
+        ItemStack itemInHand,
+        long protectedAmount)
     {
         if (!DATA.containsKey(mob.getType()))
         {
@@ -105,12 +109,17 @@ public class AnimalPenInteractionRegistry
             getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
             getCompound(AnimalPenCompoundTags.TAG_COOLDOWN);
 
+        long animalCount = mobNBT.
+            getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+            getLong(AnimalPenCompoundTags.TAG_AMOUNT);
+
         List<AnimalInteraction> interactions = DATA.get(mob.getType());
 
         return interactions.stream().
             filter(interaction -> !cooldowns.contains(interaction.id())).
             filter(interaction -> interaction.ingredient().test(itemInHand)).
             filter(interaction -> interaction.matchAllConditions(mobNBT)).
+            filter(interaction -> interaction.respectsProtection(animalCount, protectedAmount)).
             findFirst();
     }
 

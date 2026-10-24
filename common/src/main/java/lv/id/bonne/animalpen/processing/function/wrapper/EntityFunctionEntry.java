@@ -87,6 +87,12 @@ public final class EntityFunctionEntry extends RegistryEntry<EntityFunctionEntry
     }
 
 
+    public long removedAnimals()
+    {
+        return this.function.removedAnimals();
+    }
+
+
     private final EntityFunction function;
 
 

@@ -78,6 +78,18 @@ public interface EntityFunction
 
 
     /**
+     * This method returns how many animals this function removes from pen. Pen does not run
+     * interactions that would reduce animal count below protected amount.
+     *
+     * @return The amount of removed animals.
+     */
+    default long removedAnimals()
+    {
+        return 0;
+    }
+
+
+    /**
      * This method manages interaction made by tick event. Usually used at the end of cooldown.
      *
      * @param serverLevel The server level object

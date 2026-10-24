@@ -69,6 +69,31 @@ public record AnimalInteraction(@NotNull String id,
 
 
     /**
+     * This method returns how many animals are removed from pen by this interaction functions.
+     *
+     * @return The amount of removed animals.
+     */
+    public long removedAnimals()
+    {
+        return this.runFunctions().stream().mapToLong(function -> function.id().removedAnimals()).sum();
+    }
+
+
+    /**
+     * This method checks if interaction does not reduce animal count below protected amount.
+     *
+     * @param animalCount The current animal count.
+     * @param protectedAmount The protected amount in pen.
+     * @return {@code true} if interaction can be performed, {@code false} otherwise
+     */
+    public boolean respectsProtection(long animalCount, long protectedAmount)
+    {
+        long removed = this.removedAnimals();
+        return removed == 0 || animalCount - removed >= protectedAmount;
+    }
+
+
+    /**
      * This method normalizes mob count if `even` is toggled.
      *
      * @param mobCount the input animal count

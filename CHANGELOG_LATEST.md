@@ -8,3 +8,4 @@
 - Fixes interaction reported result if they do not have cooldown. 
 - Fixes dispenser interaction with single bucket/bowl.
 - Implement interaction data registry sync with clients on reload.
+- Fixes bucketable interaction bypassing protected limit.
