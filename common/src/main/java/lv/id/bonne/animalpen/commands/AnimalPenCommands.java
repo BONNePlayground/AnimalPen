@@ -7,7 +7,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import lv.id.bonne.animalpen.AnimalPen;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.TranslatableComponent;
 
 
 public class AnimalPenCommands
@@ -20,9 +20,14 @@ public class AnimalPenCommands
         LiteralArgumentBuilder<CommandSourceStack> reload = Commands.literal("reload").
             executes(ctx ->
             {
-                AnimalPen.CONFIG_MANAGER.reloadConfig();
+                if (!AnimalPen.CONFIG_MANAGER.reloadConfig())
+                {
+                    ctx.getSource().sendFailure(
+                        new TranslatableComponent("command.animal_pen.reload.failed"));
+                    return 0;
+                }
 
-                ctx.getSource().sendSuccess(new TextComponent("Config file reloaded."), true);
+                ctx.getSource().sendSuccess(new TranslatableComponent("command.animal_pen.reload.success"), true);
 
                 return 1;
             });
@@ -31,7 +36,7 @@ public class AnimalPenCommands
             executes(ctx ->
             {
                 AnimalPen.CONFIG_MANAGER.generateConfig();
-                ctx.getSource().sendSuccess(new TextComponent("Config file reset."), true);
+                ctx.getSource().sendSuccess(new TranslatableComponent("command.animal_pen.reset.success"), true);
                 return 1;
             });
 

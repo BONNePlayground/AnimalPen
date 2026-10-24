@@ -298,6 +298,10 @@
   "advancements.animal_pen.variant_change.title": "New Look",
   "advancements.animal_pen.variant_change.description": "Change an animal's appearance variant",
 
+  "command.animal_pen.reload.success": "Config file reloaded.",
+  "command.animal_pen.reload.failed": "Failed to reload config file. Previous config is kept. Check server log.",
+  "command.animal_pen.reset.success": "Config file reset.",
+
   "jei.animal_pen.item_info_animal_cage": "Animal Cage Capturable",
   "jei.animal_pen.item_info_water_animal_container": "Aquatic Jar Capturable",
   "jei.animal_pen.item_info_bird_catcher": "Aviary Net Capturable",
