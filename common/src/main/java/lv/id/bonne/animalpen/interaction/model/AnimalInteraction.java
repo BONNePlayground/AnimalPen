@@ -45,6 +45,7 @@ import net.minecraft.world.item.ItemStack;
  * @param finishFunctions - the list of functions that will be run after cooldown of interaction finishes
  * @param sound - the sound that will be played when interaction is performed
  * @param redstoneSignal - the bit index of redstone signal that is affected by current interaction
+ * @param ordering - the order in which interactions are processed and displayed. Lower values goes first
  */
 public record AnimalInteraction(@NotNull String id,
                                 @NotNull CustomIngredient ingredient,
@@ -58,7 +59,8 @@ public record AnimalInteraction(@NotNull String id,
                                 @NotNull List<FunctionKey> runFunctions,
                                 @NotNull List<FunctionKey> finishFunctions,
                                 @Nullable ResourceLocation sound,
-                                int redstoneSignal)
+                                int redstoneSignal,
+                                int ordering)
 {
     /**
      * This method checks if this interaction matches all conditions defined for it to operate.
@@ -266,11 +268,13 @@ public record AnimalInteraction(@NotNull String id,
             ResourceLocation.CODEC.optionalFieldOf("sound")
                 .forGetter(a -> Optional.ofNullable(a.sound)),
             Codec.INT.optionalFieldOf("redstone_signal", 0)
-                .forGetter(a -> a.redstoneSignal)
+                .forGetter(a -> a.redstoneSignal),
+            Codec.INT.optionalFieldOf("ordering", 0)
+                .forGetter(a -> a.ordering)
         ).apply(instance, (id, ingredient, conditions, requirements,
             even, consumer, lootEntry,
             cooldown, textLines, runFunctions, finishFunctions,
-            sound, redstoneSignal) -> new AnimalInteraction(
+            sound, redstoneSignal, ordering) -> new AnimalInteraction(
                 id,
                 ingredient,
                 conditions,
@@ -283,7 +287,8 @@ public record AnimalInteraction(@NotNull String id,
                 runFunctions,
                 finishFunctions,
                 sound.orElse(null),
-                redstoneSignal)));
+                redstoneSignal,
+                ordering)));
 
     /**
      * This codec is used to send AnimalInteractions over network.
@@ -314,11 +319,13 @@ public record AnimalInteraction(@NotNull String id,
             ResourceLocation.CODEC.optionalFieldOf("sound")
                 .forGetter(a -> Optional.ofNullable(a.sound)),
             Codec.INT.optionalFieldOf("redstone_signal", 0)
-                .forGetter(a -> a.redstoneSignal)
+                .forGetter(a -> a.redstoneSignal),
+            Codec.INT.optionalFieldOf("ordering", 0)
+                .forGetter(a -> a.ordering)
         ).apply(instance, (id, ingredient, conditions, requirements,
             even, consumer, lootEntry,
             cooldown, textLines, runFunctions, finishFunctions,
-            sound, redstoneSignal) -> new AnimalInteraction(
+            sound, redstoneSignal, ordering) -> new AnimalInteraction(
             id,
             ingredient,
             conditions,
@@ -331,5 +338,6 @@ public record AnimalInteraction(@NotNull String id,
             runFunctions,
             finishFunctions,
             sound.orElse(null),
-            redstoneSignal)));
+            redstoneSignal,
+            ordering)));
 }

@@ -215,6 +215,19 @@ public class AnimalInteractionBuilder
 
 
     /**
+     * Ordering animal interaction builder.
+     *
+     * @param ordering the order of interaction. Lower values goes first
+     * @return the animal interaction builder
+     */
+    public AnimalInteractionBuilder ordering(int ordering)
+    {
+        this.ordering = ordering;
+        return this;
+    }
+
+
+    /**
      * Builds the AnimalInteraction, returning null if required mod is not loaded.
      *
      * @return the animal interaction
@@ -226,7 +239,7 @@ public class AnimalInteractionBuilder
             conditions, requirements, even, consume, lootEntry,
             cooldown, textLines,
             runFunctions, finishFunctions,
-            sound, redstoneBit
+            sound, redstoneBit, ordering
         );
     }
 
@@ -309,4 +322,9 @@ public class AnimalInteractionBuilder
      * The redstone signal bit value for current interaction 0-4
      */
     private int redstoneBit = 0;
+
+    /**
+     * The order of interaction. Lower values goes first
+     */
+    private int ordering = 0;
 }

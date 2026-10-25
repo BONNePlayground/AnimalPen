@@ -47,7 +47,19 @@ public class AnimalPenInteractionRegistry
      */
     public static void register(EntityType<?> id, List<AnimalInteraction> data)
     {
-        DATA.put(id, data);
+        List<AnimalInteraction> sortedData = new ArrayList<>(data);
+        sortedData.sort(ORDERING);
+        DATA.put(id, sortedData);
+    }
+
+
+    /**
+     * Sorts interactions of each entity by their ordering. It should be called once after all interactions are
+     * registered, so processing does not need to sort them each time.
+     */
+    public static void sort()
+    {
+        DATA.values().forEach(interactions -> interactions.sort(ORDERING));
     }
 
 
@@ -154,6 +166,13 @@ public class AnimalPenInteractionRegistry
     {
         return DATA.size() == AnimalPenInteractionRegistry.entityCount;
     }
+
+    /**
+     * Interaction sorting by ordering value. Sorting is stable, so interactions with same ordering keeps their
+     * loading order.
+     */
+    private static final Comparator<AnimalInteraction> ORDERING =
+        Comparator.comparingInt(AnimalInteraction::ordering);
 
     /**
      * The amount of animals that should be received from server.
