@@ -115,6 +115,7 @@ public class AnimalPenInteractionRegistry
         return interactions.stream().
             filter(interaction -> !cooldowns.contains(interaction.id())).
             filter(interaction -> interaction.ingredient().test(itemInHand)).
+            filter(interaction -> interaction.matchRequirements(mobNBT, pen)).
             filter(interaction -> interaction.matchAllConditions(mobNBT, pen)).
             findFirst();
     }

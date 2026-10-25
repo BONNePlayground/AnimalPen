@@ -900,6 +900,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         {
             if (!newCooldowns.contains(animalInteraction.id()) &&
                 animalInteraction.ingredient().isEmpty() &&
+                animalInteraction.matchRequirements(mobNBT, this) &&
                 animalInteraction.matchAllConditions(mobNBT, this))
             {
                 anyChanges |= this.triggerStartFunction(level,
@@ -1394,6 +1395,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         this.getStoredAnimal().ifPresent(animal ->
             AnimalPenInteractionRegistry.getInteractions(animal).stream().
                 filter(animalInteraction -> !animalInteraction.textLines().isEmpty()).
+                filter(animalInteraction -> animalInteraction.matchRequirements(tag, this)).
                 filter(animalInteraction -> showAllTextLines ||
                     animalInteraction.cooldown() != null &&
                         animalInteraction.cooldown().calculateCooldown(animalCount) != 0).
@@ -1461,6 +1463,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
                 if (interaction.redstoneSignal() > 0 &&
                     interaction.redstoneSignal() < 4 &&
                     !cooldowns.contains(interaction.id()) &&
+                    interaction.matchRequirements(tag, this) &&
                     interaction.matchAllConditions(tag, this))
                 {
                     returnValue |= (1 << interaction.redstoneSignal());

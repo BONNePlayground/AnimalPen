@@ -80,6 +80,32 @@ public class AnimalInteractionBuilder
 
 
     /**
+     * Requirements animal interaction builder.
+     *
+     * @param requirements the requirements
+     * @return the animal interaction builder
+     */
+    public AnimalInteractionBuilder requirements(List<ConditionEntry> requirements)
+    {
+        this.requirements.addAll(requirements);
+        return this;
+    }
+
+
+    /**
+     * Requirements animal interaction builder.
+     *
+     * @param requirements the requirements
+     * @return the animal interaction builder
+     */
+    public AnimalInteractionBuilder requirements(ConditionEntry requirements)
+    {
+        this.requirements.add(requirements);
+        return this;
+    }
+
+
+    /**
      * Loot entry for animal interaction builder.
      *
      * @param lootEntry the loot entry
@@ -197,7 +223,7 @@ public class AnimalInteractionBuilder
     {
         return new AnimalInteraction(
             id, ingredient,
-            conditions, even, consume, lootEntry,
+            conditions, requirements, even, consume, lootEntry,
             cooldown, textLines,
             runFunctions, finishFunctions,
             sound, redstoneBit
@@ -223,6 +249,11 @@ public class AnimalInteractionBuilder
      * The list of conditions that are required for interaction to operate
      */
     private final List<ConditionEntry> conditions = new ArrayList<>();
+
+    /**
+     * The list of requirements for interaction to exist for the mob
+     */
+    private final List<ConditionEntry> requirements = new ArrayList<>();
 
     /**
      * The list if text lines displayed for current interaction

@@ -7,6 +7,7 @@ import com.google.gson.JsonElement;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import java.util.Map;
+import java.util.TreeMap;
 
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
@@ -38,7 +39,8 @@ public class AnimalInteractionReloadListener extends SimpleJsonResourceReloadLis
         // Clear the registry before reloading new data.
         AnimalPenInteractionRegistry.clear();
 
-        jsonMap.forEach((id, element) ->
+        // Sorted by id, so interactions from multiple files are registered in the same order on each reload.
+        new TreeMap<>(jsonMap).forEach((id, element) ->
         {
             DataResult<AnimalInteractionEntry> result = AnimalInteractionEntry.CODEC.parse(JsonOps.INSTANCE, element);
 

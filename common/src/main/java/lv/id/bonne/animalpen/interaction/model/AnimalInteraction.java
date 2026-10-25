@@ -35,6 +35,8 @@ import net.minecraft.world.item.ItemStack;
  * @param id - the ID of interaction. Used for detecting pending `cooldown`
  * @param ingredient - the ingredient that performs interaction
  * @param conditions - the list of conditions for this interaction to be possible to act
+ * @param requirements - the list of conditions for this interaction to exist for the mob. If they fail, interaction is
+ * fully ignored, including its text lines
  * @param lootEntry - the loot entry content
  * @param even - the indication if operation will be performed on even number of entities or all
  * @param cooldown - the cooldown options that will be added after interaction is performed.
@@ -47,6 +49,7 @@ import net.minecraft.world.item.ItemStack;
 public record AnimalInteraction(@NotNull String id,
                                 @NotNull CustomIngredient ingredient,
                                 @NotNull List<ConditionEntry> conditions,
+                                @NotNull List<ConditionEntry> requirements,
                                 boolean even,
                                 @Nullable ConsumerEntry consumer,
                                 @Nullable LootEntry lootEntry,
@@ -69,6 +72,20 @@ public record AnimalInteraction(@NotNull String id,
         // Interactions that remove animals must always respect protected amount.
         return this.respectsProtection(pen.getAnimalCount(), pen.getProtectedAmount()) &&
             this.conditions().stream().allMatch(condition -> condition.matchCondition(mobNBT, pen));
+    }
+
+
+    /**
+     * This method checks if this interaction applies to the mob at all. Unlike conditions, failed requirements
+     * does not trigger `NOT_MATCH` text lines, as interaction is treated as missing.
+     *
+     * @param mobNBT The mobNBT tag
+     * @param pen The block entity where animal is stored
+     * @return {@code true} if all requirements are matched, {@code false} otherwise
+     */
+    public boolean matchRequirements(CompoundTag mobNBT, AbstractAnimalPenBlockEntity pen)
+    {
+        return this.requirements().stream().allMatch(condition -> condition.matchCondition(mobNBT, pen));
     }
 
 
@@ -230,6 +247,8 @@ public record AnimalInteraction(@NotNull String id,
                 .forGetter(a -> a.ingredient),
             CustomCodec.strictOptionalListField("conditions", ConditionEntry.CODEC)
                 .forGetter(a -> a.conditions),
+            CustomCodec.strictOptionalListField("requirements", ConditionEntry.CODEC)
+                .forGetter(a -> a.requirements),
             Codec.BOOL.optionalFieldOf("even_entity_count", false)
                 .forGetter(a -> a.even),
             ConsumerEntry.CODEC.optionalFieldOf("consumer", new ConsumerEntry.Interact())
@@ -248,13 +267,14 @@ public record AnimalInteraction(@NotNull String id,
                 .forGetter(a -> Optional.ofNullable(a.sound)),
             Codec.INT.optionalFieldOf("redstone_signal", 0)
                 .forGetter(a -> a.redstoneSignal)
-        ).apply(instance, (id, ingredient, conditions,
+        ).apply(instance, (id, ingredient, conditions, requirements,
             even, consumer, lootEntry,
             cooldown, textLines, runFunctions, finishFunctions,
             sound, redstoneSignal) -> new AnimalInteraction(
                 id,
                 ingredient,
                 conditions,
+                requirements,
                 even,
                 consumer,
                 lootEntry.orElse(null),
@@ -275,6 +295,8 @@ public record AnimalInteraction(@NotNull String id,
                 .forGetter(a -> a.ingredient),
             CustomCodec.strictOptionalListField("conditions", ConditionEntry.CODEC)
                 .forGetter(a -> a.conditions),
+            CustomCodec.strictOptionalListField("requirements", ConditionEntry.CODEC)
+                .forGetter(a -> a.requirements),
             Codec.BOOL.optionalFieldOf("even_entity_count", false)
                 .forGetter(a -> a.even),
             ConsumerEntry.CODEC.optionalFieldOf("consumer", new ConsumerEntry.Interact())
@@ -293,13 +315,14 @@ public record AnimalInteraction(@NotNull String id,
                 .forGetter(a -> Optional.ofNullable(a.sound)),
             Codec.INT.optionalFieldOf("redstone_signal", 0)
                 .forGetter(a -> a.redstoneSignal)
-        ).apply(instance, (id, ingredient, conditions,
+        ).apply(instance, (id, ingredient, conditions, requirements,
             even, consumer, lootEntry,
             cooldown, textLines, runFunctions, finishFunctions,
             sound, redstoneSignal) -> new AnimalInteraction(
             id,
             ingredient,
             conditions,
+            requirements,
             even,
             consumer,
             lootEntry.orElse(null),
