@@ -746,7 +746,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         CompoundTag mobNBT = this.getItemStack().getOrCreateTag();
 
         Optional<AnimalInteraction> interactionOptional =
-            AnimalPenInteractionRegistry.matchInteraction(animal, mobNBT, itemInHand, this.protectedAmount);
+            AnimalPenInteractionRegistry.matchInteraction(animal, mobNBT, itemInHand, this);
 
         if (interactionOptional.isEmpty())
         {
@@ -900,8 +900,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         {
             if (!newCooldowns.contains(animalInteraction.id()) &&
                 animalInteraction.ingredient().isEmpty() &&
-                animalInteraction.matchAllConditions(mobNBT) &&
-                animalInteraction.respectsProtection(this.getAnimalCount(), this.protectedAmount))
+                animalInteraction.matchAllConditions(mobNBT, this))
             {
                 anyChanges |= this.triggerStartFunction(level,
                     mob,
@@ -1390,17 +1389,17 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
             animalCount = 0L;
         }
 
+        boolean showAllTextLines = AnimalPen.config().isShowAllInteractions() || !shortText;
+
         this.getStoredAnimal().ifPresent(animal ->
             AnimalPenInteractionRegistry.getInteractions(animal).stream().
                 filter(animalInteraction -> !animalInteraction.textLines().isEmpty()).
-                filter(animalInteraction -> AnimalPen.config().isShowAllInteractions() ||
-                    !shortText ||
+                filter(animalInteraction -> showAllTextLines ||
                     animalInteraction.cooldown() != null &&
                         animalInteraction.cooldown().calculateCooldown(animalCount) != 0).
                 forEach(animalInteraction ->
                     {
-                        boolean matchConditions = animalInteraction.matchAllConditions(tag) &&
-                            animalInteraction.respectsProtection(animalCount, this.protectedAmount);
+                        boolean matchConditions = animalInteraction.matchAllConditions(tag, this);
 
                         animalInteraction.textLines().forEach(line ->
                         {
@@ -1461,9 +1460,8 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
             {
                 if (interaction.redstoneSignal() > 0 &&
                     interaction.redstoneSignal() < 4 &&
-                    interaction.matchAllConditions(tag) &&
-                    interaction.respectsProtection(this.getAnimalCount(), this.protectedAmount) &&
-                    !cooldowns.contains(interaction.id()))
+                    !cooldowns.contains(interaction.id()) &&
+                    interaction.matchAllConditions(tag, this))
                 {
                     returnValue |= (1 << interaction.redstoneSignal());
                 }

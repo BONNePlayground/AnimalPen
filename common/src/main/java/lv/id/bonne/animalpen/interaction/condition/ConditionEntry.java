@@ -6,6 +6,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import lv.id.bonne.animalpen.AnimalPen;
+import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.interaction.value.*;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.minecraft.nbt.CompoundTag;
@@ -20,9 +21,10 @@ public interface ConditionEntry
     /**
      * This method checks if given tag fulfills required conditions.
      * @param tag The tag that contains all data.
+     * @param pen The block entity where animal is stored.
      * @return {@code true} if condition is matched, {@code false} otherwise.
      */
-    boolean matchCondition(CompoundTag tag);
+    boolean matchCondition(CompoundTag tag, AbstractAnimalPenBlockEntity pen);
 
 
     /**
@@ -31,7 +33,7 @@ public interface ConditionEntry
     public record MobCondition(String key, Operator operator, Value value) implements ConditionEntry
     {
         @Override
-        public boolean matchCondition(CompoundTag tag)
+        public boolean matchCondition(CompoundTag tag, AbstractAnimalPenBlockEntity pen)
         {
             if (!tag.contains(AnimalPenCompoundTags.TAG_ANIMAL, Tag.TAG_COMPOUND))
             {
@@ -61,7 +63,7 @@ public interface ConditionEntry
     public record AmountCondition(Operator operator, long value) implements ConditionEntry
     {
         @Override
-        public boolean matchCondition(CompoundTag tag)
+        public boolean matchCondition(CompoundTag tag, AbstractAnimalPenBlockEntity pen)
         {
             if (!tag.contains(AnimalPenCompoundTags.TAG_ANIMAL_DATA, Tag.TAG_COMPOUND))
             {
@@ -92,7 +94,7 @@ public interface ConditionEntry
     public record PropertiesCondition(String key, Operator operator, Value value) implements ConditionEntry
     {
         @Override
-        public boolean matchCondition(CompoundTag tag)
+        public boolean matchCondition(CompoundTag tag, AbstractAnimalPenBlockEntity pen)
         {
             if (!tag.contains(AnimalPenCompoundTags.TAG_ANIMAL_DATA, Tag.TAG_COMPOUND))
             {
@@ -113,6 +115,22 @@ public interface ConditionEntry
     }
 
 
+    /**
+     * This condition checks if animal can be removed from pen without going below its protected amount.
+     */
+    public record ProtectionCondition() implements ConditionEntry
+    {
+        @Override
+        public boolean matchCondition(CompoundTag tag, AbstractAnimalPenBlockEntity pen)
+        {
+            return pen.getRemovableAmount() > 0;
+        }
+
+
+        public static final Codec<ProtectionCondition> CODEC = Codec.unit(new ProtectionCondition());
+    }
+
+
     public static final Codec<ConditionEntry> CODEC = Codec.STRING.
         dispatch("type",
             entry ->
@@ -129,6 +147,10 @@ public interface ConditionEntry
                 {
                     return "data";
                 }
+                else if (entry instanceof ProtectionCondition)
+                {
+                    return "protection";
+                }
                 else
                 {
                     // This should never happen
@@ -140,6 +162,7 @@ public interface ConditionEntry
                 case "amount" -> AmountCondition.CODEC;
                 case "mob" -> MobCondition.CODEC;
                 case "data" -> PropertiesCondition.CODEC;
+                case "protection" -> ProtectionCondition.CODEC;
                 default -> Codec.EMPTY.codec().flatXmap(
                     empty -> DataResult.error("Unknown cooldown type: " + type),
                     entry -> DataResult.error("Unknown cooldown type: " + type)

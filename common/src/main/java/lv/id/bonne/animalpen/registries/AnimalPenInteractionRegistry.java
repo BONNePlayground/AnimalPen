@@ -4,6 +4,7 @@ package lv.id.bonne.animalpen.registries;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
+import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.minecraft.nbt.CompoundTag;
@@ -92,13 +93,13 @@ public class AnimalPenInteractionRegistry
      * @param mob The mob that is interacted
      * @param mobNBT The item stack Compound Tag
      * @param itemInHand The interaction item
-     * @param protectedAmount The amount of animals that cannot be removed from pen
+     * @param pen The block entity where animal is stored
      * @return Optional of AnimalInteraction or Optional empty.
      */
     public static Optional<AnimalInteraction> matchInteraction(Mob mob,
         CompoundTag mobNBT,
         ItemStack itemInHand,
-        long protectedAmount)
+        AbstractAnimalPenBlockEntity pen)
     {
         if (!DATA.containsKey(mob.getType()))
         {
@@ -109,17 +110,12 @@ public class AnimalPenInteractionRegistry
             getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
             getCompound(AnimalPenCompoundTags.TAG_COOLDOWN);
 
-        long animalCount = mobNBT.
-            getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
-            getLong(AnimalPenCompoundTags.TAG_AMOUNT);
-
         List<AnimalInteraction> interactions = DATA.get(mob.getType());
 
         return interactions.stream().
             filter(interaction -> !cooldowns.contains(interaction.id())).
             filter(interaction -> interaction.ingredient().test(itemInHand)).
-            filter(interaction -> interaction.matchAllConditions(mobNBT)).
-            filter(interaction -> interaction.respectsProtection(animalCount, protectedAmount)).
+            filter(interaction -> interaction.matchAllConditions(mobNBT, pen)).
             findFirst();
     }
 

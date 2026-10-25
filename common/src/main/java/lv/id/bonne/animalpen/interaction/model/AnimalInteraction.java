@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Optional;
 
+import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.interaction.condition.ConditionEntry;
 import lv.id.bonne.animalpen.interaction.cooldown.CooldownEntry;
 import lv.id.bonne.animalpen.interaction.function.FunctionKey;
@@ -60,11 +61,14 @@ public record AnimalInteraction(@NotNull String id,
      * This method checks if this interaction matches all conditions defined for it to operate.
      *
      * @param mobNBT The mobNBT tag
+     * @param pen The block entity where animal is stored
      * @return {@code true} if all conditions allows to run interaction, {@code false} otherwise
      */
-    public boolean matchAllConditions(CompoundTag mobNBT)
+    public boolean matchAllConditions(CompoundTag mobNBT, AbstractAnimalPenBlockEntity pen)
     {
-        return this.conditions().stream().allMatch(condition -> condition.matchCondition(mobNBT));
+        // Interactions that remove animals must always respect protected amount.
+        return this.respectsProtection(pen.getAnimalCount(), pen.getProtectedAmount()) &&
+            this.conditions().stream().allMatch(condition -> condition.matchCondition(mobNBT, pen));
     }
 
 
@@ -86,7 +90,7 @@ public record AnimalInteraction(@NotNull String id,
      * @param protectedAmount The protected amount in pen.
      * @return {@code true} if interaction can be performed, {@code false} otherwise
      */
-    public boolean respectsProtection(long animalCount, long protectedAmount)
+    private boolean respectsProtection(long animalCount, long protectedAmount)
     {
         long removed = this.removedAnimals();
         return removed == 0 || animalCount - removed >= protectedAmount;
