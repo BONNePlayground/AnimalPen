@@ -1,13 +1,19 @@
-# Animal Pens 2.5.3
+# Animal Pens 2.6.0
 
 #### Changes:
-- Centralize variant storage to be inside overworld data folder.
+- Animal variant storage is centralized inside the overworld data folder.
+- Adds Protection Condition that properly handles protected amount for animal pens.
+- Adds information about "attacking" and "scutes" in the GUI.
+
+#### Security Fixes:
+- Fixes a potential packet exploit that could trigger world updates outside of player range.
+- Fixes a potential packet exploit that allowed changing pen protection to an arbitrary UUID.
+
+#### Bug Fixes:
+- Interaction data is synced with clients after datapack reload.
 - Fixes a potential issue with parsing incomplete mob NBT data.
-- Fixes a potential packet exploit that would trigger world updates outside player range.
-- Fixes a potential packet exploit that would allot to change protection for pen with arbitrary UUID.
-- Fixes interaction reported result if they do not have cooldown. 
-- Fixes dispenser interaction with single bucket/bowl.
-- Implement interaction data registry sync with clients on reload.
-- Fixes bucketable interaction bypassing protected limit.
-- Reduces duplicated animal variants on merging two containers. 
-- Fixes turtle scute drop amount when reached max amount of animals in pen.
+- Fixes reported interaction result for interactions without a cooldown.
+- Fixes dispenser interaction with a single bucket/bowl.
+- Fixes bucketable interactions bypassing the protected animal amount.
+- Fixes duplicated animal variants when merging two containers.
+- Fixes turtle scute drop amount when the pen reaches the maximal animal amount.

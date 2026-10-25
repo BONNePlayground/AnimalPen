@@ -9,10 +9,7 @@ import org.jetbrains.annotations.NotNull;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.data.listener.AnimalInteractionEntry;
@@ -76,51 +73,81 @@ public class AnimalInteractionProvider implements DataProvider
         this.generateTurtle(basePath, cache);
 
         // Fishes
-        this.generateFish(basePath, cache, EntityType.COD, Items.COD_BUCKET);
-        this.generateFish(basePath, cache, EntityType.PUFFERFISH, Items.PUFFERFISH_BUCKET);
-        this.generateFish(basePath, cache, EntityType.SALMON, Items.SALMON_BUCKET);
-        this.generateFish(basePath, cache, EntityType.TROPICAL_FISH, Items.TROPICAL_FISH_BUCKET);
+        this.generateFish(basePath, cache, EntityType.COD, Items.COD_BUCKET,
+            CustomIngredient.of(Items.COD, Items.COOKED_COD, Items.BONE_MEAL));
+        this.generateFish(basePath, cache, EntityType.PUFFERFISH, Items.PUFFERFISH_BUCKET,
+            CustomIngredient.of(Items.PUFFERFISH, Items.BONE_MEAL));
+        this.generateFish(basePath, cache, EntityType.SALMON, Items.SALMON_BUCKET,
+            CustomIngredient.of(Items.SALMON, Items.COOKED_SALMON, Items.BONE_MEAL));
+        this.generateFish(basePath, cache, EntityType.TROPICAL_FISH, Items.TROPICAL_FISH_BUCKET,
+            CustomIngredient.of(Items.TROPICAL_FISH, Items.BONE_MEAL));
 
         // Only food animals
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.CAT,
             CustomIngredient.of(Items.COD, Items.SALMON),
-            SoundEvents.CAT_AMBIENT);
+            SoundEvents.CAT_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.STRING));
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.DOLPHIN,
             CustomIngredient.of(AnimalPenItemHelper.itemTag("fishes")),
-            SoundEvents.DOLPHIN_AMBIENT);
+            SoundEvents.DOLPHIN_AMBIENT,
+            AQUARIUM_ATTACK_TOOLS,
+            CustomIngredient.of(Items.COD, Items.COOKED_COD));
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.FOX,
             CustomIngredient.of(AnimalPenItemHelper.itemTag("fox_food")),
-            SoundEvents.FOX_AMBIENT);
+            SoundEvents.FOX_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.EMPTY);
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.GLOW_SQUID,
             CustomIngredient.of(AnimalPenItemHelper.itemTag("fishes")),
-            SoundEvents.GLOW_SQUID_AMBIENT);
+            SoundEvents.GLOW_SQUID_AMBIENT,
+            AQUARIUM_ATTACK_TOOLS,
+            CustomIngredient.of(Items.GLOW_INK_SAC));
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.HOGLIN,
             CustomIngredient.of(Items.CRIMSON_FUNGUS),
-            SoundEvents.HOGLIN_AMBIENT);
+            SoundEvents.HOGLIN_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.PORKCHOP, Items.COOKED_PORKCHOP, Items.LEATHER));
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.LLAMA,
             CustomIngredient.of(Items.WHEAT, Items.HAY_BLOCK),
-            SoundEvents.LLAMA_AMBIENT);
+            SoundEvents.LLAMA_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.LEATHER));
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.OCELOT,
             CustomIngredient.of(Items.COD, Items.SALMON),
-            SoundEvents.OCELOT_AMBIENT);
+            SoundEvents.OCELOT_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.EMPTY);
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.PANDA,
             CustomIngredient.of(Items.BAMBOO),
-            SoundEvents.PANDA_AMBIENT);
+            SoundEvents.PANDA_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.BAMBOO));
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.PIG,
             CustomIngredient.of(Items.CARROT, Items.POTATO, Items.BEETROOT),
-            SoundEvents.PIG_AMBIENT);
+            SoundEvents.PIG_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.PORKCHOP, Items.COOKED_PORKCHOP));
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.RABBIT,
             CustomIngredient.of(Items.CARROT, Items.GOLDEN_CARROT, Items.DANDELION),
-            SoundEvents.RABBIT_AMBIENT);
+            SoundEvents.RABBIT_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.RABBIT, Items.COOKED_RABBIT, Items.RABBIT_HIDE, Items.RABBIT_FOOT));
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.SQUID,
             CustomIngredient.of(AnimalPenItemHelper.itemTag("fishes")),
-            SoundEvents.SQUID_AMBIENT);
+            SoundEvents.SQUID_AMBIENT,
+            AQUARIUM_ATTACK_TOOLS,
+            CustomIngredient.of(Items.INK_SAC));
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.STRIDER,
             CustomIngredient.of(Items.WARPED_FUNGUS),
-            SoundEvents.STRIDER_AMBIENT);
+            SoundEvents.STRIDER_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.STRING));
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.TRADER_LLAMA,
             CustomIngredient.of(Items.WHEAT, Items.HAY_BLOCK),
-            SoundEvents.LLAMA_AMBIENT);
+            SoundEvents.LLAMA_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.LEATHER));
 
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.WOLF,
             CustomIngredient.merge(CustomIngredient.of(AnimalPenItemHelper.itemTag("meat")),
@@ -131,7 +158,9 @@ public class AnimalInteractionProvider implements DataProvider
                     Items.TROPICAL_FISH,
                     Items.PUFFERFISH,
                     Items.RABBIT_STEW)),
-            SoundEvents.WOLF_AMBIENT);
+            SoundEvents.WOLF_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.EMPTY);
 
         CustomIngredient horseFood = CustomIngredient.of(Items.WHEAT,
             Items.SUGAR,
@@ -141,20 +170,36 @@ public class AnimalInteractionProvider implements DataProvider
             Items.GOLDEN_APPLE,
             Items.ENCHANTED_GOLDEN_APPLE);
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.DONKEY, horseFood,
-            SoundEvents.DONKEY_AMBIENT);
+            SoundEvents.DONKEY_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.LEATHER));
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.HORSE, horseFood,
-            SoundEvents.HORSE_AMBIENT);
+            SoundEvents.HORSE_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.LEATHER));
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.MULE, horseFood,
-            SoundEvents.MULE_AMBIENT);
+            SoundEvents.MULE_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.LEATHER));
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.SKELETON_HORSE, horseFood,
-            SoundEvents.SKELETON_HORSE_AMBIENT);
+            SoundEvents.SKELETON_HORSE_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.BONE));
         this.generateWithFoodAndAmbient(basePath, cache, EntityType.ZOMBIE_HORSE, horseFood,
-            SoundEvents.ZOMBIE_HORSE_AMBIENT);
+            SoundEvents.ZOMBIE_HORSE_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.ROTTEN_FLESH));
 
         // Entities with only ambient
-        this.generateAmbient(basePath, cache, EntityType.BAT, SoundEvents.BAT_AMBIENT);
-        this.generateAmbient(basePath, cache, EntityType.PARROT, SoundEvents.PARROT_AMBIENT);
-        this.generateAmbient(basePath, cache, EntityType.POLAR_BEAR, SoundEvents.POLAR_BEAR_AMBIENT);
+        this.generateAmbient(basePath, cache, EntityType.BAT, SoundEvents.BAT_AMBIENT,
+            AVIARY_ATTACK_TOOLS,
+            CustomIngredient.EMPTY);
+        this.generateAmbient(basePath, cache, EntityType.PARROT, SoundEvents.PARROT_AMBIENT,
+            AVIARY_ATTACK_TOOLS,
+            CustomIngredient.of(Items.FEATHER));
+        this.generateAmbient(basePath, cache, EntityType.POLAR_BEAR, SoundEvents.POLAR_BEAR_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.COD, Items.COOKED_COD, Items.SALMON, Items.COOKED_SALMON));
     }
 
 
@@ -179,7 +224,13 @@ public class AnimalInteractionProvider implements DataProvider
 
     public List<AnimalInteraction> generateFood(CustomIngredient food, boolean stackLimit, FunctionKey... finishFunctions)
     {
-        return List.of(AnimalInteractionBuilder.create("feeding").
+        return this.generateFood(food, stackLimit, Collections.emptyList(), finishFunctions);
+    }
+
+
+    public List<AnimalInteraction> generateFood(CustomIngredient food, boolean stackLimit, List<TextEntry> textLines, FunctionKey... finishFunctions)
+    {
+        AnimalInteractionBuilder feeding = AnimalInteractionBuilder.create("feeding").
             ingredient(food).
             even(true).
             consume(new ConsumerEntry.Consume(stackLimit)).
@@ -190,8 +241,11 @@ public class AnimalInteractionProvider implements DataProvider
             cooldown(new CooldownEntry.Linear(1160, 20, 6000)).
             textLines(TextEntry.ready("display.animal_pen.food_ready", food)).
             textLines(TextEntry.cooldown("display.animal_pen.food_cooldown", food)).
-            redstoneBit(1).
-            build(),
+            redstoneBit(1);
+
+        textLines.forEach(feeding::textLines);
+
+        return List.of(feeding.build(),
             AnimalInteractionBuilder.create("feeding_not_enough").
                 conditions(new ConditionEntry.AmountCondition(Operator.LT, 2)).
                 textLines(new TextEntry("",
@@ -229,7 +283,47 @@ public class AnimalInteractionProvider implements DataProvider
             runFunctions(FunctionKey.of(AnimalPenFunctionRegistry.BUCKETABLE_PICKUP.get())).
             redstoneBit(redstoneSignal).
             textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(resultItem))).
+            textLines(new TextEntry("display.animal_pen.protected",
+                "display.animal_pen.full_protected",
+                CustomIngredient.of(bucketItem),
+                CustomIngredient.of(resultItem),
+                TextEntryVisibility.NOT_MATCH)).
             build();
+    }
+
+
+    /**
+     * This method generates display only interaction that informs if animal can be attacked to get loot.
+     * It does not have ingredient or functions, so it is never performed.
+     */
+    public AnimalInteraction generateAttackTextDisplays(CustomIngredient attackTools, CustomIngredient drops)
+    {
+        AnimalInteractionBuilder attack = AnimalInteractionBuilder.create("attack").
+            conditions(new ConditionEntry.ProtectionCondition()).
+            textLines(new TextEntry("display.animal_pen.protected",
+                "display.animal_pen.full_protected",
+                attackTools,
+                CustomIngredient.EMPTY,
+                TextEntryVisibility.NOT_MATCH));
+
+        if (drops.isEmpty())
+        {
+            attack.textLines(new TextEntry("display.animal_pen.attack",
+                "display.animal_pen.full_attack_empty",
+                attackTools,
+                drops,
+                TextEntryVisibility.READY));
+        }
+        else
+        {
+            attack.textLines(new TextEntry("display.animal_pen.attack",
+                "display.animal_pen.full_attack",
+                attackTools,
+                drops,
+                TextEntryVisibility.READY));
+        }
+
+        return attack.build();
     }
 
 
@@ -265,12 +359,15 @@ public class AnimalInteractionProvider implements DataProvider
     private void generateAmbient(Path basePath,
         HashCache cache,
         EntityType<?> entityType,
-        SoundEvent soundEvent)
+        SoundEvent soundEvent,
+        CustomIngredient attackTools,
+        CustomIngredient attackDrops)
         throws IOException
     {
         JsonElement json = AnimalInteractionEntry.CODEC.
             encodeStart(JsonOps.INSTANCE, AnimalInteractionEntry.of(entityType,
-                List.of(this.generateAmbientSound(soundEvent)))).
+                List.of(this.generateAmbientSound(soundEvent),
+                    this.generateAttackTextDisplays(attackTools, attackDrops)))).
             getOrThrow(false, IllegalStateException::new);
 
         Path file = basePath.resolve(entityType.arch$registryName().getPath() + ".json");
@@ -283,12 +380,15 @@ public class AnimalInteractionProvider implements DataProvider
         HashCache cache,
         EntityType<?> entityType,
         CustomIngredient foodItem,
-        SoundEvent soundEvent)
+        SoundEvent soundEvent,
+        CustomIngredient attackTools,
+        CustomIngredient attackDrops)
         throws IOException
     {
-        List<AnimalInteraction> interactions = new ArrayList<>(4);
+        List<AnimalInteraction> interactions = new ArrayList<>(5);
         interactions.addAll(this.generateFood(foodItem));
         interactions.add(this.generateAmbientSound(soundEvent));
+        interactions.add(this.generateAttackTextDisplays(attackTools, attackDrops));
 
         JsonElement json = AnimalInteractionEntry.CODEC.
             encodeStart(JsonOps.INSTANCE, AnimalInteractionEntry.of(entityType, interactions)).
@@ -308,6 +408,10 @@ public class AnimalInteractionProvider implements DataProvider
         interactions.addAll(this.generateFood(CustomIngredient.of(AnimalPenItemHelper.itemTag("axolotl_tempt_items")), false));
         // Water Pickup
         interactions.add(this.generateBucketable(Items.WATER_BUCKET, Items.AXOLOTL_BUCKET, 2));
+        // Attack
+        interactions.add(this.generateAttackTextDisplays(AQUARIUM_ATTACK_TOOLS,
+            CustomIngredient.EMPTY));
+
         // ambient
         interactions.add(this.generateAmbientSound(SoundEvents.AXOLOTL_IDLE_WATER));
 
@@ -341,6 +445,10 @@ public class AnimalInteractionProvider implements DataProvider
             textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.EGG))).
             textLines(TextEntry.cooldown("display.animal_pen.egg_cooldown", CustomIngredient.of(Items.EGG))).
             build());
+
+        // Attack
+        interactions.add(this.generateAttackTextDisplays(PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.CHICKEN, Items.COOKED_CHICKEN, Items.FEATHER)));
 
         // ambient
         interactions.add(this.generateAmbientSound(SoundEvents.CHICKEN_AMBIENT));
@@ -434,6 +542,10 @@ public class AnimalInteractionProvider implements DataProvider
                 "10")).
             build());
 
+        // Attack
+        interactions.add(this.generateAttackTextDisplays(AVIARY_ATTACK_TOOLS,
+            CustomIngredient.EMPTY));
+
         // ambient
         interactions.add(this.generateAmbientSound(SoundEvents.BEE_POLLINATE));
 
@@ -463,6 +575,9 @@ public class AnimalInteractionProvider implements DataProvider
             textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.MILK_BUCKET))).
             textLines(TextEntry.cooldown("display.animal_pen.milk_cooldown", CustomIngredient.of(Items.MILK_BUCKET))).
             build());
+        // Attack
+        interactions.add(this.generateAttackTextDisplays(PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.BEEF, Items.COOKED_BEEF, Items.LEATHER)));
         // ambient
         interactions.add(this.generateAmbientSound(SoundEvents.COW_AMBIENT));
 
@@ -525,6 +640,9 @@ public class AnimalInteractionProvider implements DataProvider
             conditions(new ConditionEntry.MobCondition("Type", Operator.MATCH, new StringValue("brown"))).
             runFunctions(FunctionKey.of(AnimalPenFunctionRegistry.MOOSHROOM_FAILED_EFFECT.get())).
             build());
+        // Attack
+        interactions.add(this.generateAttackTextDisplays(PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.BEEF, Items.COOKED_BEEF, Items.LEATHER)));
         // ambient
         interactions.add(this.generateAmbientSound(SoundEvents.COW_AMBIENT));
 
@@ -552,6 +670,10 @@ public class AnimalInteractionProvider implements DataProvider
             sound(SoundEvents.GOAT_MILK.getLocation()).
             textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.MILK_BUCKET))).
             build());
+        // Attack
+        interactions.add(this.generateAttackTextDisplays(PEN_ATTACK_TOOLS,
+            CustomIngredient.EMPTY));
+
         // ambient
         interactions.add(this.generateAmbientSound(SoundEvents.GOAT_AMBIENT));
         interactions.add(AnimalInteractionBuilder.create("ambient_screaming").
@@ -623,6 +745,21 @@ public class AnimalInteractionProvider implements DataProvider
                 CustomIngredient.of(AnimalPenItemHelper.ITEM_BY_DYE.values().stream().map(ItemStack::new)))).
             build());
 
+        // Attack
+        interactions.add(AnimalInteractionBuilder.create("attack").
+            conditions(new ConditionEntry.ProtectionCondition()).
+            textLines(new TextEntry("display.animal_pen.protected",
+                "display.animal_pen.full_protected",
+                PEN_ATTACK_TOOLS,
+                CustomIngredient.EMPTY,
+                TextEntryVisibility.NOT_MATCH)).
+            textLines(new TextEntry("display.animal_pen.attack",
+                "display.animal_pen.full_attack",
+                PEN_ATTACK_TOOLS,
+                CustomIngredient.of(Items.MUTTON, Items.COOKED_MUTTON, Items.WHITE_WOOL),
+                TextEntryVisibility.READY)).
+            build());
+
         // ambient
         interactions.add(this.generateAmbientSound(SoundEvents.SHEEP_AMBIENT));
 
@@ -642,6 +779,18 @@ public class AnimalInteractionProvider implements DataProvider
 
         // Food
         interactions.addAll(this.generateFood(CustomIngredient.of(Items.SEAGRASS),
+            true,
+            List.of(new TextEntry("",
+                    "display.animal_pen.scute_ready",
+                    CustomIngredient.EMPTY,
+                    CustomIngredient.of(Items.SCUTE),
+                    TextEntryVisibility.READY),
+                new TextEntry("",
+                    "display.animal_pen.scute_cooldown",
+                    CustomIngredient.EMPTY,
+                    CustomIngredient.of(Items.SCUTE),
+                    TextEntryVisibility.COOLDOWN,
+                    "[cooldown]")),
             FunctionKey.of(AnimalPenFunctionRegistry.TURTLE_DROP_SCUTE.get())));
 
         // Egg Dropping
@@ -654,6 +803,10 @@ public class AnimalInteractionProvider implements DataProvider
             textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.TURTLE_EGG))).
             textLines(TextEntry.cooldown("display.animal_pen.egg_cooldown", CustomIngredient.of(Items.TURTLE_EGG))).
             build());
+
+        // Attack
+        interactions.add(this.generateAttackTextDisplays(AQUARIUM_ATTACK_TOOLS,
+            CustomIngredient.of(Items.SEAGRASS)));
 
         // ambient
         interactions.add(this.generateAmbientSound(SoundEvents.TURTLE_SWIM));
@@ -668,7 +821,12 @@ public class AnimalInteractionProvider implements DataProvider
     }
 
 
-    private void generateFish(Path basePath, HashCache cache, EntityType<?> entityType, Item resultItem) throws IOException
+    private void generateFish(Path basePath,
+        HashCache cache,
+        EntityType<?> entityType,
+        Item resultItem,
+        CustomIngredient attackDrops)
+        throws IOException
     {
         List<AnimalInteraction> interactions = new ArrayList<>(2);
 
@@ -676,6 +834,8 @@ public class AnimalInteractionProvider implements DataProvider
         interactions.addAll(this.generateFood(CustomIngredient.of(Items.KELP, Items.SEAGRASS)));
         // Water Pickup
         interactions.add(this.generateBucketable(Items.WATER_BUCKET, resultItem, 2));
+        // Attack
+        interactions.add(this.generateAttackTextDisplays(AQUARIUM_ATTACK_TOOLS, attackDrops));
 
         // ambient
         if (entityType == EntityType.COD)
@@ -708,6 +868,16 @@ public class AnimalInteractionProvider implements DataProvider
 // ---------------------------------------------------------------------
 // Section: Variables
 // ---------------------------------------------------------------------
+
+
+    public static final CustomIngredient PEN_ATTACK_TOOLS =
+        CustomIngredient.of(AnimalPenTags.ANIMAL_PEN_ATTACK_TOOLS);
+
+    public static final CustomIngredient AQUARIUM_ATTACK_TOOLS =
+        CustomIngredient.of(AnimalPenTags.AQUARIUM_ATTACK_TOOLS);
+
+    public static final CustomIngredient AVIARY_ATTACK_TOOLS =
+        CustomIngredient.of(AnimalPenTags.AVIARY_ATTACK_TOOLS);
 
 
     private final DataGenerator generator;
