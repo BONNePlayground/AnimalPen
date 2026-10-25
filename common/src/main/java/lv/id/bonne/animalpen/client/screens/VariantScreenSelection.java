@@ -27,6 +27,7 @@ import lv.id.bonne.animalpen.network.packets.ChangeDecorationData;
 import lv.id.bonne.animalpen.network.packets.RemoveDisplayAnimalData;
 import lv.id.bonne.animalpen.network.packets.RequestVariantData;
 import lv.id.bonne.animalpen.network.packets.UpdateDisplayAnimalData;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -647,9 +648,11 @@ public class VariantScreenSelection extends Screen
                 int leftOffset = this.leftPos - this.cooldownWidth;
                 int top = this.topPos + this.font.lineHeight;
 
-                for (int i = 0; i < textList.size(); i++)
+                int rightBorder = this.leftPos - 12 - this.cooldownWidth + 139;
+
+                for (Pair<ItemStack[], Component> line : textList)
                 {
-                    this.renderTextLine(poseStack, textList.get(i), leftOffset, top + i * 16, mouseX, mouseY);
+                    top += this.renderTextLine(poseStack, line, leftOffset, rightBorder, top, mouseX, mouseY);
                 }
             }
         }
@@ -732,18 +735,22 @@ public class VariantScreenSelection extends Screen
 
 
     /**
-     * This method renders text component and inserts icons in their correct spots.
+     * This method renders text component and inserts icons in their correct spots. Text is wrapped
+     * into multiple rows if it does not fit till right border.
      *
      * @param poseStack The pose stack.
      * @param componentPair The pair that contains icons and text
      * @param leftOffset Offset from left side.
+     * @param rightBorder The right side after which text is wrapped.
      * @param y The offset from top side.
      * @param mouseX The mouse X location.
      * @param mouseY The mouse Y location.
+     * @return The height of rendered text line.
      */
-    private void renderTextLine(@NotNull PoseStack poseStack,
+    private int renderTextLine(@NotNull PoseStack poseStack,
         Pair<ItemStack[], Component> componentPair,
         int leftOffset,
+        int rightBorder,
         int y,
         int mouseX,
         int mouseY)
@@ -752,64 +759,100 @@ public class VariantScreenSelection extends Screen
         ItemStack first = componentPair.getLeft().length > 0 ? componentPair.getLeft()[0] : null;
         ItemStack second = componentPair.getLeft().length > 1 ? componentPair.getLeft()[1] : null;
 
-        // Track positions of rendered items for tooltip detection
-        List<Pair<ItemStack, Rect2i>> itemPositions = new ArrayList<>();
+        // Layout parts first, as row height depends on if row contains an icon.
+        List<LinePart> parts = new ArrayList<>();
+        List<Boolean> rowHasIcon = new ArrayList<>();
+        rowHasIcon.add(false);
 
-        // A bit of hacky way to compact drawing, as usually lang $s is separated with spaced.
         int whiteSpace = this.font.width(" ");
         boolean isFirst = true;
+        int x = leftOffset;
+        int row = 0;
 
-        // Process each text part
         for (Component part : text.toFlatList(Style.EMPTY))
         {
             String content = part.getString();
 
-            if (content.equals("\uE000"))
+            if (content.equals("\uE000") || content.equals("\uE001"))
             {
-                if (first == null)
+                ItemStack icon = content.equals("\uE000") ? first : second;
+
+                if (icon == null || icon.isEmpty())
                 {
-                    // Skip rendering as icon is missing.
                     continue;
                 }
 
                 if (!isFirst)
                 {
-                    // move closer to previous part to overlap white space.
-                    leftOffset -= whiteSpace;
+                    x -= whiteSpace;
                 }
 
-                // Render the first item
-                this.itemRenderer.renderGuiItem(first, leftOffset, y);
-                itemPositions.add(Pair.of(first, new Rect2i(leftOffset, y, 16, 16)));
-                leftOffset += 16 - whiteSpace;
-            }
-            else if (content.equals("\uE001"))
-            {
-                if (second == null)
+                if (x + 16 > rightBorder && x > leftOffset)
                 {
-                    // Skip rendering as icon is missing.
-                    continue;
+                    // Icon does not fit. Move to next row.
+                    row++;
+                    rowHasIcon.add(false);
+                    x = leftOffset;
                 }
 
-                if (!isFirst)
-                {
-                    // move closer to previous part to overlap white space.
-                    leftOffset -= whiteSpace;
-                }
-
-                // Render the second item (if available)
-                this.itemRenderer.renderGuiItem(second, leftOffset, y);
-                itemPositions.add(Pair.of(second, new Rect2i(leftOffset, y, 16, 16)));
-                leftOffset += 16 - whiteSpace;
+                parts.add(new LinePart(icon, null, x, row));
+                rowHasIcon.set(row, true);
+                x += 16 - whiteSpace;
             }
             else
             {
-                // Render regular text
-                this.font.draw(poseStack, part, leftOffset, y + this.font.lineHeight / 2f + 2, 0xFFFFFF);
-                leftOffset += this.font.width(part);
+                // Find legacy color code to carry it for next line
+                String activeCodes = "";
+
+                // Split text into words, keeping spaces, so it could be wrapped.
+                for (String word : content.split("(?<= )"))
+                {
+                    Component wordComponent = new TextComponent(activeCodes + word).setStyle(part.getStyle());
+                    int wordWidth = this.font.width(wordComponent);
+                    activeCodes = this.updateFormattingCodes(activeCodes, word);
+
+                    if (x + this.font.width(word.stripTrailing()) > rightBorder && x > leftOffset)
+                    {
+                        row++;
+                        rowHasIcon.add(false);
+                        x = leftOffset;
+                    }
+
+                    parts.add(new LinePart(null, wordComponent, x, row));
+                    x += wordWidth;
+                }
             }
 
             isFirst = false;
+        }
+
+        // Calculate row positions. Rows with icons are taller.
+        int[] rowY = new int[rowHasIcon.size()];
+        int height = 0;
+
+        for (int i = 0; i < rowHasIcon.size(); i++)
+        {
+            rowY[i] = y + height;
+            height += rowHasIcon.get(i) ? 16 : this.font.lineHeight + 1;
+        }
+
+        // Track positions of rendered items for tooltip detection
+        List<Pair<ItemStack, Rect2i>> itemPositions = new ArrayList<>();
+
+        for (LinePart part : parts)
+        {
+            int partY = rowY[part.row()];
+
+            if (part.icon() != null)
+            {
+                this.itemRenderer.renderGuiItem(part.icon(), part.x(), partY);
+                itemPositions.add(Pair.of(part.icon(), new Rect2i(part.x(), partY, 16, 16)));
+            }
+            else
+            {
+                float textY = rowHasIcon.get(part.row()) ? partY + this.font.lineHeight / 2f + 2 : partY + 1;
+                this.font.draw(poseStack, part.text(), part.x(), textY, 0xFFFFFF);
+            }
         }
 
         // Handle tooltips for all item positions
@@ -826,6 +869,44 @@ public class VariantScreenSelection extends Screen
                 break;
             }
         }
+
+        return height;
+    }
+
+
+    /**
+     * This method returns formatting codes that are active after given text.
+     *
+     * @param activeCodes The formatting codes active before text.
+     * @param text The text that may contain formatting codes.
+     * @return The formatting codes active after text.
+     */
+    private String updateFormattingCodes(String activeCodes, String text)
+    {
+        for (int i = 0; i < text.length() - 1; i++)
+        {
+            if (text.charAt(i) == ChatFormatting.PREFIX_CODE)
+            {
+                ChatFormatting formatting = ChatFormatting.getByCode(text.charAt(i + 1));
+
+                if (formatting == ChatFormatting.RESET)
+                {
+                    activeCodes = "";
+                }
+                else if (formatting != null && formatting.isColor())
+                {
+                    activeCodes = formatting.toString();
+                }
+                else if (formatting != null)
+                {
+                    activeCodes += formatting.toString();
+                }
+
+                i++;
+            }
+        }
+
+        return activeCodes;
     }
 
 
@@ -1285,6 +1366,19 @@ public class VariantScreenSelection extends Screen
             this.currentVariantScroll = Mth.clamp(this.currentVariantScroll + newScrollPos, 0.0f, 1.0f);
             this.updateButtonPositions();
         }
+    }
+
+
+    /**
+     * Single part of text line, that is either an icon or text.
+     *
+     * @param icon The icon to render.
+     * @param text The text to render.
+     * @param x The X position.
+     * @param row The wrapped row index.
+     */
+    private record LinePart(@Nullable ItemStack icon, @Nullable Component text, int x, int row)
+    {
     }
 
 
