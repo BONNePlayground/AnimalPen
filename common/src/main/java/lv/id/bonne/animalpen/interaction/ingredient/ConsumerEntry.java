@@ -25,13 +25,15 @@ public interface ConsumerEntry
     int calculateConsumption(AnimalInteractionExecutor executor,
         ItemStack itemStack,
         long animalCount,
-        boolean evenCount);
+        boolean evenCount,
+        CustomIngredient ingredient);
 
 
     ItemStack consumeItems(AnimalInteractionExecutor executor,
         List<ItemStack> lootItems,
         ItemStack itemInHand,
-        int consumedAmount);
+        int consumedAmount,
+        CustomIngredient ingredient);
 
 
     /**
@@ -50,7 +52,8 @@ public interface ConsumerEntry
         public int calculateConsumption(AnimalInteractionExecutor executor,
             ItemStack itemStack,
             long animalCount,
-            boolean evenCount)
+            boolean evenCount,
+            CustomIngredient ingredient)
         {
             return 1;
         }
@@ -60,7 +63,8 @@ public interface ConsumerEntry
         public ItemStack consumeItems(AnimalInteractionExecutor executor,
             List<ItemStack> lootItems,
             ItemStack itemInHand,
-            int consumedAmount)
+            int consumedAmount,
+            CustomIngredient ingredient)
         {
             executor.damageItem(itemInHand, this.damage);
             lootItems.forEach(executor::drop);
@@ -91,7 +95,8 @@ public interface ConsumerEntry
         public int calculateConsumption(AnimalInteractionExecutor executor,
             ItemStack itemStack,
             long animalCount,
-            boolean evenCount)
+            boolean evenCount,
+            CustomIngredient ingredient)
         {
             return 1;
         }
@@ -101,11 +106,12 @@ public interface ConsumerEntry
         public ItemStack consumeItems(AnimalInteractionExecutor executor,
             List<ItemStack> lootItems,
             ItemStack itemInHand,
-            int consumedAmount)
+            int consumedAmount,
+            CustomIngredient ingredient)
         {
             if (lootItems.isEmpty())
             {
-                executor.consume(itemInHand, 1);
+                executor.consume(itemInHand, 1, ingredient);
                 return itemInHand;
             }
 
@@ -143,13 +149,14 @@ public interface ConsumerEntry
         public int calculateConsumption(AnimalInteractionExecutor executor,
             ItemStack itemStack,
             long animalCount,
-            boolean evenCount)
+            boolean evenCount,
+            CustomIngredient ingredient)
         {
             long consumedAmount;
 
             if (!this.limitToStack)
             {
-                consumedAmount = executor.countAvailable(itemStack);
+                consumedAmount = executor.countAvailable(itemStack, ingredient);
             }
             else
             {
@@ -171,9 +178,10 @@ public interface ConsumerEntry
         public ItemStack consumeItems(AnimalInteractionExecutor executor,
             List<ItemStack> lootItems,
             ItemStack itemInHand,
-            int consumedAmount)
+            int consumedAmount,
+            CustomIngredient ingredient)
         {
-            executor.consume(itemInHand, consumedAmount);
+            executor.consume(itemInHand, consumedAmount, ingredient);
             lootItems.forEach(executor::drop);
 
             return ItemStack.EMPTY;
@@ -203,7 +211,8 @@ public interface ConsumerEntry
         public int calculateConsumption(AnimalInteractionExecutor executor,
             ItemStack itemStack,
             long animalCount,
-            boolean evenCount)
+            boolean evenCount,
+            CustomIngredient ingredient)
         {
             return 1;
         }
@@ -213,7 +222,8 @@ public interface ConsumerEntry
         public ItemStack consumeItems(AnimalInteractionExecutor executor,
             List<ItemStack> lootItems,
             ItemStack itemInHand,
-            int consumedAmount)
+            int consumedAmount,
+            CustomIngredient ingredient)
         {
             lootItems.forEach(executor::drop);
             return itemInHand;

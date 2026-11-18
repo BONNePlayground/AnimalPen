@@ -13,6 +13,7 @@
     "MixinAxeItem",
     "MixinHoneycombItem",
     "MixinLightingBolt",
+    "PlayerListReloadMixin",
     "SheepMixin",
     "accessors.EntityAccessor",
     "accessors.HoneycombItemAccessor",

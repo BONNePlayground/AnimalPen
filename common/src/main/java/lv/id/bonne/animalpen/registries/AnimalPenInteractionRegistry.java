@@ -4,6 +4,7 @@ package lv.id.bonne.animalpen.registries;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
+import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.minecraft.nbt.CompoundTag;
@@ -46,7 +47,19 @@ public class AnimalPenInteractionRegistry
      */
     public static void register(EntityType<?> id, List<AnimalInteraction> data)
     {
-        DATA.put(id, data);
+        List<AnimalInteraction> sortedData = new ArrayList<>(data);
+        sortedData.sort(ORDERING);
+        DATA.put(id, sortedData);
+    }
+
+
+    /**
+     * Sorts interactions of each entity by their ordering. It should be called once after all interactions are
+     * registered, so processing does not need to sort them each time.
+     */
+    public static void sort()
+    {
+        DATA.values().forEach(interactions -> interactions.sort(ORDERING));
     }
 
 
@@ -92,9 +105,13 @@ public class AnimalPenInteractionRegistry
      * @param mob The mob that is interacted
      * @param mobNBT The item stack Compound Tag
      * @param itemInHand The interaction item
+     * @param pen The block entity where animal is stored
      * @return Optional of AnimalInteraction or Optional empty.
      */
-    public static Optional<AnimalInteraction> matchInteraction(Mob mob, CompoundTag mobNBT, ItemStack itemInHand)
+    public static Optional<AnimalInteraction> matchInteraction(Mob mob,
+        CompoundTag mobNBT,
+        ItemStack itemInHand,
+        AbstractAnimalPenBlockEntity pen)
     {
         if (!DATA.containsKey(mob.getType()))
         {
@@ -110,7 +127,8 @@ public class AnimalPenInteractionRegistry
         return interactions.stream().
             filter(interaction -> !cooldowns.contains(interaction.id())).
             filter(interaction -> interaction.ingredient().test(itemInHand)).
-            filter(interaction -> interaction.matchAllConditions(mobNBT)).
+            filter(interaction -> interaction.matchRequirements(mobNBT, pen)).
+            filter(interaction -> interaction.matchAllConditions(mobNBT, pen)).
             findFirst();
     }
 
@@ -148,6 +166,13 @@ public class AnimalPenInteractionRegistry
     {
         return DATA.size() == AnimalPenInteractionRegistry.entityCount;
     }
+
+    /**
+     * Interaction sorting by ordering value. Sorting is stable, so interactions with same ordering keeps their
+     * loading order.
+     */
+    private static final Comparator<AnimalInteraction> ORDERING =
+        Comparator.comparingInt(AnimalInteraction::ordering);
 
     /**
      * The amount of animals that should be received from server.

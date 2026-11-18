@@ -9,11 +9,14 @@ package lv.id.bonne.animalpen.util;
 
 import com.google.common.collect.Maps;
 import org.apache.commons.lang3.tuple.Pair;
+import org.jetbrains.annotations.NotNull;
 import java.util.Map;
 import java.util.Optional;
 
 import net.minecraft.Util;
 import net.minecraft.core.Registry;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffect;
@@ -84,6 +87,38 @@ public class AnimalPenItemHelper
     {
         return itemTag(new ResourceLocation(value));
     }
+
+
+    /**
+     * This method checks if item stack contains all tags that are explicitly set in ingredient item.
+     *
+     * @param ingredientStack The ingredient item stack.
+     * @param itemStack The tested item stack.
+     * @return {@code true} if tags match, {@code false} otherwise.
+     */
+    public static boolean tagMatches(@NotNull ItemStack ingredientStack, ItemStack itemStack)
+    {
+        CompoundTag requiredTag = ingredientStack.getTag();
+
+        if (requiredTag != null)
+        {
+            requiredTag = requiredTag.copy();
+            requiredTag.remove(ItemStack.TAG_DAMAGE);
+
+            CompoundTag defaultTag = ingredientStack.getItem().getDefaultInstance().getTag();
+
+            if (defaultTag != null)
+            {
+                defaultTag = defaultTag.copy();
+                defaultTag.remove(ItemStack.TAG_DAMAGE);
+            }
+
+            requiredTag = requiredTag.isEmpty() || requiredTag.equals(defaultTag) ? null : requiredTag;
+        }
+
+        return requiredTag == null || NbtUtils.compareNbt(requiredTag, itemStack.getTag(), true);
+    }
+
 
     /**
      * This map stores dye color link to a proper wool item.
