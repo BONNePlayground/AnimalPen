@@ -698,8 +698,11 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
 
         animal.clearFire();
 
-        int reward = ((MobInvoker) animal).invokeGetExperienceReward(player);
-        ExperienceOrb.award((ServerLevel) this.level, position.add(0.5, 1, 0.5), reward);
+        if (AnimalPen.config().isDropExperience())
+        {
+            int reward = ((MobInvoker) animal).invokeGetExperienceReward(player);
+            ExperienceOrb.award((ServerLevel) this.level, position.add(0.5, 1, 0.5), reward);
+        }
 
         if (AnimalPen.config().isTriggerAdvancements())
         {
