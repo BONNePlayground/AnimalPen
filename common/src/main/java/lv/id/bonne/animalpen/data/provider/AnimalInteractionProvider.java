@@ -241,7 +241,8 @@ public class AnimalInteractionProvider implements DataProvider
             cooldown(new CooldownEntry.Linear(1160, 20, 6000)).
             textLines(TextEntry.ready("display.animal_pen.food_ready", food)).
             textLines(TextEntry.cooldown("display.animal_pen.food_cooldown", food)).
-            redstoneBit(1);
+            redstoneBit(1).
+            ordering(ORDER_FEEDING);
 
         textLines.forEach(feeding::textLines);
 
@@ -254,6 +255,7 @@ public class AnimalInteractionProvider implements DataProvider
                     food,
                     TextEntryVisibility.ON_MATCH,
                     "2")).
+                ordering(ORDER_FEEDING).
                 build(),
             AnimalInteractionBuilder.create("feeding_max_reached").
                 conditions(new ConditionEntry.AmountCondition(Operator.GTE, -1)).
@@ -262,6 +264,7 @@ public class AnimalInteractionProvider implements DataProvider
                     food,
                     food,
                     TextEntryVisibility.ON_MATCH)).
+                ordering(ORDER_FEEDING).
                 build()
         );
     }
@@ -272,6 +275,7 @@ public class AnimalInteractionProvider implements DataProvider
         return AnimalInteractionBuilder.create("ambient").
             sound(soundEvent.getLocation()).
             cooldown(new CooldownEntry.Randomized(1200, 6000)).
+            ordering(ORDER_AMBIENT).
             build();
     }
 
@@ -288,6 +292,7 @@ public class AnimalInteractionProvider implements DataProvider
                 CustomIngredient.of(bucketItem),
                 CustomIngredient.of(resultItem),
                 TextEntryVisibility.NOT_MATCH)).
+            ordering(ORDER_PRODUCE).
             build();
     }
 
@@ -296,9 +301,13 @@ public class AnimalInteractionProvider implements DataProvider
      * This method generates display only interaction that informs if animal can be attacked to get loot.
      * It does not have ingredient or functions, so it is never performed.
      */
-    public AnimalInteraction generateAttackTextDisplays(CustomIngredient attackTools, CustomIngredient drops)
+    public AnimalInteraction generateAttackTextDisplays(CustomIngredient attackTools,
+        CustomIngredient drops,
+        ConditionEntry... requirements)
     {
         AnimalInteractionBuilder attack = AnimalInteractionBuilder.create("attack").
+            requirements(List.of(requirements)).
+            ordering(ORDER_ATTACK).
             conditions(new ConditionEntry.ProtectionCondition()).
             textLines(new TextEntry("display.animal_pen.protected",
                 "display.animal_pen.full_protected",
@@ -332,7 +341,22 @@ public class AnimalInteractionProvider implements DataProvider
 // ---------------------------------------------------------------------
 
 
+    @Deprecated
     public void generateWithInteractions(Path basePath,
+        HashCache cache,
+        EntityType<?> entityType,
+        List<AnimalInteraction> interactions,
+        String... mods)
+        throws IOException
+    {
+        this.generateInteractionsPerEntityName(basePath, cache, entityType, interactions, mods);
+    }
+
+
+    /**
+     * This method generates all given interactions in single `<entity>.json` file.
+     */
+    public void generateInteractionsPerEntityName(Path basePath,
         HashCache cache,
         EntityType<?> entityType,
         List<AnimalInteraction> interactions,
@@ -351,6 +375,30 @@ public class AnimalInteractionProvider implements DataProvider
     }
 
 
+    /**
+     * This method generates given interactions in `<entity>/<interactionName>.json` file. It allows to split entity
+     * interactions into multiple files, f.e. `cow/feeding.json` and `cow/milk.json`.
+     */
+    public void generateInteractionsPerInteractionName(Path basePath,
+        HashCache cache,
+        EntityType<?> entityType,
+        String interactionName,
+        List<AnimalInteraction> interactions,
+        String... mods)
+        throws IOException
+    {
+        JsonElement json = AnimalInteractionEntry.CODEC.
+            encodeStart(JsonOps.INSTANCE, new AnimalInteractionEntry(Optional.of(entityType),
+                Arrays.stream(mods).toList(),
+                interactions)).
+            getOrThrow(false, IllegalStateException::new);
+
+        Path file = basePath.resolve(entityType.arch$registryName().getPath()).resolve(interactionName + ".json");
+        Files.createDirectories(file.getParent());
+        DataProvider.save(GSON, cache, json, file);
+    }
+
+
 // ---------------------------------------------------------------------
 // Section: Private constructors
 // ---------------------------------------------------------------------
@@ -364,15 +412,10 @@ public class AnimalInteractionProvider implements DataProvider
         CustomIngredient attackDrops)
         throws IOException
     {
-        JsonElement json = AnimalInteractionEntry.CODEC.
-            encodeStart(JsonOps.INSTANCE, AnimalInteractionEntry.of(entityType,
-                List.of(this.generateAmbientSound(soundEvent),
-                    this.generateAttackTextDisplays(attackTools, attackDrops)))).
-            getOrThrow(false, IllegalStateException::new);
-
-        Path file = basePath.resolve(entityType.arch$registryName().getPath() + ".json");
-        Files.createDirectories(file.getParent());
-        DataProvider.save(GSON, cache, json, file);
+        this.generateInteractionsPerInteractionName(basePath, cache, entityType, "attack",
+            List.of(this.generateAttackTextDisplays(attackTools, attackDrops)));
+        this.generateInteractionsPerInteractionName(basePath, cache, entityType, "ambient",
+            List.of(this.generateAmbientSound(soundEvent)));
     }
 
 
@@ -385,439 +428,358 @@ public class AnimalInteractionProvider implements DataProvider
         CustomIngredient attackDrops)
         throws IOException
     {
-        List<AnimalInteraction> interactions = new ArrayList<>(5);
-        interactions.addAll(this.generateFood(foodItem));
-        interactions.add(this.generateAmbientSound(soundEvent));
-        interactions.add(this.generateAttackTextDisplays(attackTools, attackDrops));
-
-        JsonElement json = AnimalInteractionEntry.CODEC.
-            encodeStart(JsonOps.INSTANCE, AnimalInteractionEntry.of(entityType, interactions)).
-            getOrThrow(false, IllegalStateException::new);
-
-        Path file = basePath.resolve(entityType.arch$registryName().getPath() + ".json");
-        Files.createDirectories(file.getParent());
-        DataProvider.save(GSON, cache, json, file);
+        this.generateInteractionsPerInteractionName(basePath, cache, entityType, "feeding", this.generateFood(foodItem));
+        this.generateAmbient(basePath, cache, entityType, soundEvent, attackTools, attackDrops);
     }
 
 
     private void generateAxolotl(Path basePath, HashCache cache) throws IOException
     {
-        List<AnimalInteraction> interactions = new ArrayList<>(3);
-
-        // Food
-        interactions.addAll(this.generateFood(CustomIngredient.of(AnimalPenItemHelper.itemTag("axolotl_tempt_items")), false));
-        // Water Pickup
-        interactions.add(this.generateBucketable(Items.WATER_BUCKET, Items.AXOLOTL_BUCKET, 2));
-        // Attack
-        interactions.add(this.generateAttackTextDisplays(AQUARIUM_ATTACK_TOOLS,
-            CustomIngredient.EMPTY));
-
-        // ambient
-        interactions.add(this.generateAmbientSound(SoundEvents.AXOLOTL_IDLE_WATER));
-
-        JsonElement json = AnimalInteractionEntry.CODEC.
-            encodeStart(JsonOps.INSTANCE, AnimalInteractionEntry.of(EntityType.AXOLOTL, interactions)).
-            getOrThrow(false, IllegalStateException::new);
-
-        Path file = basePath.resolve("axolotl.json");
-        Files.createDirectories(file.getParent());
-        DataProvider.save(GSON, cache, json, file);
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.AXOLOTL, "feeding",
+            this.generateFood(CustomIngredient.of(AnimalPenItemHelper.itemTag("axolotl_tempt_items")), false));
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.AXOLOTL, "bucket",
+            List.of(this.generateBucketable(Items.WATER_BUCKET, Items.AXOLOTL_BUCKET, 2)));
+        this.generateAmbient(basePath, cache, EntityType.AXOLOTL, SoundEvents.AXOLOTL_IDLE_WATER,
+            AQUARIUM_ATTACK_TOOLS,
+            CustomIngredient.EMPTY);
     }
 
 
     private void generateChicken(Path basePath, HashCache cache) throws IOException
     {
-        List<AnimalInteraction> interactions = new ArrayList<>(2);
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.CHICKEN, "feeding",
+            this.generateFood(CustomIngredient.of(Items.WHEAT_SEEDS,
+                Items.MELON_SEEDS,
+                Items.PUMPKIN_SEEDS,
+                Items.BEETROOT_SEEDS)));
 
-        // Food
-        interactions.addAll(this.generateFood(CustomIngredient.of(Items.WHEAT_SEEDS,
-            Items.MELON_SEEDS,
-            Items.PUMPKIN_SEEDS,
-            Items.BEETROOT_SEEDS)));
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.CHICKEN, "eggs",
+            List.of(AnimalInteractionBuilder.create("eggs").
+                ingredient(CustomIngredient.of(Items.BUCKET)).
+                lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/bucket/egg"), 80, true)).
+                cooldown(new CooldownEntry.Linear(6000, -20, 200)).
+                sound(SoundEvents.CHICKEN_EGG.getLocation()).
+                redstoneBit(2).
+                ordering(ORDER_PRODUCE).
+                textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.EGG))).
+                textLines(TextEntry.cooldown("display.animal_pen.egg_cooldown", CustomIngredient.of(Items.EGG))).
+                build()));
 
-        // Egg Dropping
-        interactions.add(AnimalInteractionBuilder.create("eggs").
-            ingredient(CustomIngredient.of(Items.BUCKET)).
-            lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/bucket/egg"), 80, true)).
-            cooldown(new CooldownEntry.Linear(6000, -20, 200)).
-            sound(SoundEvents.CHICKEN_EGG.getLocation()).
-            redstoneBit(2).
-            textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.EGG))).
-            textLines(TextEntry.cooldown("display.animal_pen.egg_cooldown", CustomIngredient.of(Items.EGG))).
-            build());
-
-        // Attack
-        interactions.add(this.generateAttackTextDisplays(PEN_ATTACK_TOOLS,
-            CustomIngredient.of(Items.CHICKEN, Items.COOKED_CHICKEN, Items.FEATHER)));
-
-        // ambient
-        interactions.add(this.generateAmbientSound(SoundEvents.CHICKEN_AMBIENT));
-
-        JsonElement json = AnimalInteractionEntry.CODEC.
-            encodeStart(JsonOps.INSTANCE, AnimalInteractionEntry.of(EntityType.CHICKEN, interactions)).
-            getOrThrow(false, IllegalStateException::new);
-
-        Path file = basePath.resolve("chicken.json");
-        Files.createDirectories(file.getParent());
-        DataProvider.save(GSON, cache, json, file);
+        this.generateAmbient(basePath, cache, EntityType.CHICKEN, SoundEvents.CHICKEN_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.CHICKEN, Items.COOKED_CHICKEN, Items.FEATHER));
     }
 
 
     private void generateBee(Path basePath, HashCache cache) throws IOException
     {
-        List<AnimalInteraction> interactions = new ArrayList<>(2);
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.BEE, "feeding",
+            this.generateFood(CustomIngredient.of(AnimalPenItemHelper.itemTag("small_flowers"))));
 
-        // Food
-        interactions.addAll(this.generateFood(CustomIngredient.of(AnimalPenItemHelper.itemTag("small_flowers"))));
+        // Honey harvesting
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.BEE, "honey", List.of(
+            AnimalInteractionBuilder.create("shearing").
+                ingredient(CustomIngredient.merge(CustomIngredient.of(Items.SHEARS),
+                    CustomIngredient.of(AnimalPenTags.FORGE_SHEARS),
+                    CustomIngredient.of(AnimalPenTags.COMMON_SHEARS))).
+                lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/shear/honeycomb"))).
+                consume(new ConsumerEntry.Damage(1)).
+                conditions(new ConditionEntry.PropertiesCondition(AnimalPenCompoundTags.TAG_POLLEN_LEVEL,
+                    Operator.GTE,
+                    new IntValue(5))).
+                runFunctions(FunctionKey.of(AnimalPenFunctionRegistry.INCREMENT_KEY.get(),
+                    AnimalPenCompoundTags.TAG_POLLEN_LEVEL,
+                    -5)).
+                sound(SoundEvents.BEEHIVE_SHEAR.getLocation()).
+                redstoneBit(2).
+                ordering(ORDER_PRODUCE).
+                textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.HONEYCOMB))).
+                textLines(new TextEntry("",
+                    "display.animal_pen.requires_pollen",
+                    CustomIngredient.EMPTY,
+                    CustomIngredient.of(Items.HONEYCOMB),
+                    TextEntryVisibility.NOT_MATCH,
+                    "5")).
+                build(),
+            AnimalInteractionBuilder.create("glass_bottle").
+                ingredient(CustomIngredient.of(Items.GLASS_BOTTLE)).
+                lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/glass_bottle/honey_bottle"))).
+                consume(new ConsumerEntry.Replace()).
+                conditions(new ConditionEntry.PropertiesCondition(AnimalPenCompoundTags.TAG_POLLEN_LEVEL,
+                    Operator.GTE,
+                    new IntValue(5))).
+                runFunctions(FunctionKey.of(AnimalPenFunctionRegistry.INCREMENT_KEY.get(),
+                    AnimalPenCompoundTags.TAG_POLLEN_LEVEL,
+                    -5)).
+                sound(SoundEvents.BOTTLE_FILL.getLocation()).
+                redstoneBit(2).
+                ordering(ORDER_PRODUCE).
+                textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.HONEY_BOTTLE))).
+                textLines(new TextEntry("",
+                    "display.animal_pen.requires_pollen",
+                    CustomIngredient.EMPTY,
+                    CustomIngredient.of(Items.HONEYCOMB),
+                    TextEntryVisibility.NOT_MATCH,
+                    "5")).
+                build()));
 
-        // Shears
-        interactions.add(AnimalInteractionBuilder.create("shearing").
-            ingredient(CustomIngredient.merge(CustomIngredient.of(Items.SHEARS),
-                CustomIngredient.of(AnimalPenTags.FORGE_SHEARS),
-                CustomIngredient.of(AnimalPenTags.COMMON_SHEARS))).
-            lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/shear/honeycomb"))).
-            consume(new ConsumerEntry.Damage(1)).
-            conditions(new ConditionEntry.PropertiesCondition(AnimalPenCompoundTags.TAG_POLLEN_LEVEL,
-                Operator.GTE,
-                new IntValue(5))).
-            runFunctions(FunctionKey.of(AnimalPenFunctionRegistry.INCREMENT_KEY.get(),
-                AnimalPenCompoundTags.TAG_POLLEN_LEVEL,
-                -5)).
-            sound(SoundEvents.BEEHIVE_SHEAR.getLocation()).
-            redstoneBit(2).
-            textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.HONEYCOMB))).
-            textLines(new TextEntry("",
-                "display.animal_pen.requires_pollen",
-                CustomIngredient.EMPTY,
-                CustomIngredient.of(Items.HONEYCOMB),
-                TextEntryVisibility.NOT_MATCH,
-                "5")).
-            build());
-        // glass bottle
-        interactions.add(AnimalInteractionBuilder.create("glass_bottle").
-            ingredient(CustomIngredient.of(Items.GLASS_BOTTLE)).
-            lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/glass_bottle/honey_bottle"))).
-            consume(new ConsumerEntry.Replace()).
-            conditions(new ConditionEntry.PropertiesCondition(AnimalPenCompoundTags.TAG_POLLEN_LEVEL,
-                Operator.GTE,
-                new IntValue(5))).
-            runFunctions(FunctionKey.of(AnimalPenFunctionRegistry.INCREMENT_KEY.get(),
-                AnimalPenCompoundTags.TAG_POLLEN_LEVEL,
-                -5)).
-            sound(SoundEvents.BOTTLE_FILL.getLocation()).
-            redstoneBit(2).
-            textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.HONEY_BOTTLE))).
-            textLines(new TextEntry("",
-                "display.animal_pen.requires_pollen",
-                CustomIngredient.EMPTY,
-                CustomIngredient.of(Items.HONEYCOMB),
-                TextEntryVisibility.NOT_MATCH,
-                "5")).
-            build());
         // Pollen collector
-        interactions.add(AnimalInteractionBuilder.create("pollen").
-            sound(SoundEvents.BEEHIVE_WORK.getLocation()).
-            conditions(new ConditionEntry.PropertiesCondition(AnimalPenCompoundTags.TAG_POLLEN_LEVEL,
-                Operator.LT,
-                new IntValue(10))).
-            finishFunctions(FunctionKey.of(AnimalPenFunctionRegistry.INCREMENT_KEY.get(),
-                AnimalPenCompoundTags.TAG_POLLEN_LEVEL)).
-            runFunctions(FunctionKey.of(AnimalPenFunctionRegistry.INCREMENT_KEY.get(),
-                AnimalPenCompoundTags.TAG_POLLEN_LEVEL, 0)).
-            cooldown(new CooldownEntry.Linear(1200, -4, 4)).
-            textLines(TextEntry.cooldown("display.animal_pen.pollen_cooldown",
-                CustomIngredient.of(Items.HONEY_BLOCK),
-                CustomIngredient.of(Items.HONEY_BLOCK))).
-            textLines(new TextEntry("display.animal_pen.pollen_level",
-                "display.animal_pen.pollen_level",
-                CustomIngredient.of(Items.HONEY_BLOCK),
-                CustomIngredient.of(Items.HONEY_BLOCK),
-                TextEntryVisibility.COOLDOWN,
-                "[" + AnimalPenCompoundTags.TAG_POLLEN_LEVEL + "]", "10")).
-            textLines(new TextEntry("display.animal_pen.pollen_level_max",
-                "display.animal_pen.pollen_level_max",
-                CustomIngredient.of(Items.HONEY_BLOCK),
-                CustomIngredient.of(Items.HONEY_BLOCK),
-                TextEntryVisibility.NOT_MATCH,
-                "10")).
-            build());
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.BEE, "pollen", List.of(
+            AnimalInteractionBuilder.create("pollen").
+                sound(SoundEvents.BEEHIVE_WORK.getLocation()).
+                conditions(new ConditionEntry.PropertiesCondition(AnimalPenCompoundTags.TAG_POLLEN_LEVEL,
+                    Operator.LT,
+                    new IntValue(10))).
+                finishFunctions(FunctionKey.of(AnimalPenFunctionRegistry.INCREMENT_KEY.get(),
+                    AnimalPenCompoundTags.TAG_POLLEN_LEVEL)).
+                runFunctions(FunctionKey.of(AnimalPenFunctionRegistry.INCREMENT_KEY.get(),
+                    AnimalPenCompoundTags.TAG_POLLEN_LEVEL, 0)).
+                cooldown(new CooldownEntry.Linear(1200, -4, 4)).
+                ordering(ORDER_PRODUCE).
+                textLines(TextEntry.cooldown("display.animal_pen.pollen_cooldown",
+                    CustomIngredient.of(Items.HONEY_BLOCK),
+                    CustomIngredient.of(Items.HONEY_BLOCK))).
+                textLines(new TextEntry("display.animal_pen.pollen_level",
+                    "display.animal_pen.pollen_level",
+                    CustomIngredient.of(Items.HONEY_BLOCK),
+                    CustomIngredient.of(Items.HONEY_BLOCK),
+                    TextEntryVisibility.COOLDOWN,
+                    "[" + AnimalPenCompoundTags.TAG_POLLEN_LEVEL + "]", "10")).
+                textLines(new TextEntry("display.animal_pen.pollen_level_max",
+                    "display.animal_pen.pollen_level_max",
+                    CustomIngredient.of(Items.HONEY_BLOCK),
+                    CustomIngredient.of(Items.HONEY_BLOCK),
+                    TextEntryVisibility.NOT_MATCH,
+                    "10")).
+                build()));
 
-        // Attack
-        interactions.add(this.generateAttackTextDisplays(AVIARY_ATTACK_TOOLS,
-            CustomIngredient.EMPTY));
-
-        // ambient
-        interactions.add(this.generateAmbientSound(SoundEvents.BEE_POLLINATE));
-
-        JsonElement json = AnimalInteractionEntry.CODEC.
-            encodeStart(JsonOps.INSTANCE, AnimalInteractionEntry.of(EntityType.BEE, interactions)).
-            getOrThrow(false, IllegalStateException::new);
-
-        Path file = basePath.resolve("bee.json");
-        Files.createDirectories(file.getParent());
-        DataProvider.save(GSON, cache, json, file);
+        this.generateAmbient(basePath, cache, EntityType.BEE, SoundEvents.BEE_POLLINATE,
+            AVIARY_ATTACK_TOOLS,
+            CustomIngredient.EMPTY);
     }
 
 
     private void generateCow(Path basePath, HashCache cache) throws IOException
     {
-        List<AnimalInteraction> interactions = new ArrayList<>(2);
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.COW, "feeding",
+            this.generateFood(CustomIngredient.of(Items.WHEAT)));
 
-        // Food
-        interactions.addAll(this.generateFood(CustomIngredient.of(Items.WHEAT)));
-        // Milk Pickup
-        interactions.add(AnimalInteractionBuilder.create("milk").
-            ingredient(CustomIngredient.of(Items.BUCKET)).
-            lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/bucket/milk_bucket"))).
-            consume(new ConsumerEntry.Replace()).
-            sound(SoundEvents.COW_MILK.getLocation()).
-            redstoneBit(2).
-            textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.MILK_BUCKET))).
-            textLines(TextEntry.cooldown("display.animal_pen.milk_cooldown", CustomIngredient.of(Items.MILK_BUCKET))).
-            build());
-        // Attack
-        interactions.add(this.generateAttackTextDisplays(PEN_ATTACK_TOOLS,
-            CustomIngredient.of(Items.BEEF, Items.COOKED_BEEF, Items.LEATHER)));
-        // ambient
-        interactions.add(this.generateAmbientSound(SoundEvents.COW_AMBIENT));
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.COW, "milk",
+            List.of(AnimalInteractionBuilder.create("milk").
+                ingredient(CustomIngredient.of(Items.BUCKET)).
+                lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/bucket/milk_bucket"))).
+                consume(new ConsumerEntry.Replace()).
+                sound(SoundEvents.COW_MILK.getLocation()).
+                redstoneBit(2).
+                ordering(ORDER_PRODUCE).
+                textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.MILK_BUCKET))).
+                textLines(TextEntry.cooldown("display.animal_pen.milk_cooldown", CustomIngredient.of(Items.MILK_BUCKET))).
+                build()));
 
-        JsonElement json = AnimalInteractionEntry.CODEC.
-            encodeStart(JsonOps.INSTANCE, AnimalInteractionEntry.of(EntityType.COW, interactions)).
-            getOrThrow(false, IllegalStateException::new);
-
-        Path file = basePath.resolve("cow.json");
-        Files.createDirectories(file.getParent());
-        DataProvider.save(GSON, cache, json, file);
+        this.generateAmbient(basePath, cache, EntityType.COW, SoundEvents.COW_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.BEEF, Items.COOKED_BEEF, Items.LEATHER));
     }
 
 
     private void generateMooshroom(Path basePath, HashCache cache) throws IOException
     {
-        List<AnimalInteraction> interactions = new ArrayList<>(2);
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.MOOSHROOM, "feeding",
+            this.generateFood(CustomIngredient.of(Items.WHEAT)));
 
-        // Food
-        interactions.addAll(this.generateFood(CustomIngredient.of(Items.WHEAT)));
-        // Milk Pickup
-        interactions.add(AnimalInteractionBuilder.create("milk").
-            ingredient(CustomIngredient.of(Items.BUCKET)).
-            lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/bucket/milk_bucket"))).
-            consume(new ConsumerEntry.Replace()).
-            sound(SoundEvents.COW_MILK.getLocation()).
-            textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.MILK_BUCKET))).
-            build());
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.MOOSHROOM, "milk",
+            List.of(AnimalInteractionBuilder.create("milk").
+                ingredient(CustomIngredient.of(Items.BUCKET)).
+                lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/bucket/milk_bucket"))).
+                consume(new ConsumerEntry.Replace()).
+                sound(SoundEvents.COW_MILK.getLocation()).
+                ordering(ORDER_PRODUCE).
+                textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.MILK_BUCKET))).
+                build()));
+
         // Soup pickup
-        interactions.add(AnimalInteractionBuilder.create("stew").
-            ingredient(CustomIngredient.of(Items.BOWL)).
-            lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/bowl/mushroom_stew"))).
-            consume(new ConsumerEntry.Replace()).
-            conditions(new ConditionEntry.MobCondition("EffectId", Operator.HAS, new BoolValue(false))).
-            sound(SoundEvents.MOOSHROOM_MILK.getLocation()).
-            textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.MUSHROOM_STEW))).
-            build());
-        interactions.add(AnimalInteractionBuilder.create("stew").
-            ingredient(CustomIngredient.of(Items.BOWL)).
-            lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/bowl/suspicious_stew"))).
-            consume(new ConsumerEntry.Replace()).
-            conditions(new ConditionEntry.MobCondition("EffectId", Operator.HAS, new BoolValue(true))).
-            conditions(new ConditionEntry.MobCondition("Type", Operator.MATCH, new StringValue("brown"))).
-            runFunctions(FunctionKey.of(AnimalPenFunctionRegistry.MOOSHROOM_REMOVE_EFFECT.get())).
-            sound(SoundEvents.MOOSHROOM_MILK_SUSPICIOUSLY.getLocation()).
-            textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.SUSPICIOUS_STEW))).
-            build());
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.MOOSHROOM, "stew", List.of(
+            AnimalInteractionBuilder.create("stew").
+                ingredient(CustomIngredient.of(Items.BOWL)).
+                lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/bowl/mushroom_stew"))).
+                consume(new ConsumerEntry.Replace()).
+                conditions(new ConditionEntry.MobCondition("EffectId", Operator.HAS, new BoolValue(false))).
+                sound(SoundEvents.MOOSHROOM_MILK.getLocation()).
+                ordering(ORDER_PRODUCE).
+                textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.MUSHROOM_STEW))).
+                build(),
+            AnimalInteractionBuilder.create("stew").
+                ingredient(CustomIngredient.of(Items.BOWL)).
+                lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/bowl/suspicious_stew"))).
+                consume(new ConsumerEntry.Replace()).
+                conditions(new ConditionEntry.MobCondition("EffectId", Operator.HAS, new BoolValue(true))).
+                requirements(new ConditionEntry.MobCondition("Type", Operator.MATCH, new StringValue("brown"))).
+                runFunctions(FunctionKey.of(AnimalPenFunctionRegistry.MOOSHROOM_REMOVE_EFFECT.get())).
+                sound(SoundEvents.MOOSHROOM_MILK_SUSPICIOUSLY.getLocation()).
+                ordering(ORDER_PRODUCE).
+                textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.SUSPICIOUS_STEW))).
+                build()));
+
         // Flowers
-        interactions.add(AnimalInteractionBuilder.create("flower").
-            ingredient(CustomIngredient.of(AnimalPenItemHelper.itemTag("small_flowers"))).
-            consume(new ConsumerEntry.Replace()).
-            conditions(new ConditionEntry.MobCondition("EffectId", Operator.HAS, new BoolValue(false))).
-            conditions(new ConditionEntry.MobCondition("Type", Operator.MATCH, new StringValue("brown"))).
-            runFunctions(FunctionKey.of(AnimalPenFunctionRegistry.MOOSHROOM_SET_EFFECT.get())).
-            sound(SoundEvents.MOOSHROOM_EAT.getLocation()).
-            textLines(TextEntry.ready("display.animal_pen.apply_ready", CustomIngredient.of(Items.SUSPICIOUS_STEW))).
-            build());
-        interactions.add(AnimalInteractionBuilder.create("flower").
-            ingredient(CustomIngredient.of(AnimalPenItemHelper.itemTag("small_flowers"))).
-            conditions(new ConditionEntry.MobCondition("EffectId", Operator.HAS, new BoolValue(true))).
-            conditions(new ConditionEntry.MobCondition("Type", Operator.MATCH, new StringValue("brown"))).
-            runFunctions(FunctionKey.of(AnimalPenFunctionRegistry.MOOSHROOM_FAILED_EFFECT.get())).
-            build());
-        // Attack
-        interactions.add(this.generateAttackTextDisplays(PEN_ATTACK_TOOLS,
-            CustomIngredient.of(Items.BEEF, Items.COOKED_BEEF, Items.LEATHER)));
-        // ambient
-        interactions.add(this.generateAmbientSound(SoundEvents.COW_AMBIENT));
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.MOOSHROOM, "flower", List.of(
+            AnimalInteractionBuilder.create("flower").
+                ingredient(CustomIngredient.of(AnimalPenItemHelper.itemTag("small_flowers"))).
+                consume(new ConsumerEntry.Replace()).
+                conditions(new ConditionEntry.MobCondition("EffectId", Operator.HAS, new BoolValue(false))).
+                requirements(new ConditionEntry.MobCondition("Type", Operator.MATCH, new StringValue("brown"))).
+                runFunctions(FunctionKey.of(AnimalPenFunctionRegistry.MOOSHROOM_SET_EFFECT.get())).
+                sound(SoundEvents.MOOSHROOM_EAT.getLocation()).
+                ordering(ORDER_EXTRA).
+                textLines(TextEntry.ready("display.animal_pen.apply_ready", CustomIngredient.of(Items.SUSPICIOUS_STEW))).
+                build(),
+            AnimalInteractionBuilder.create("flower").
+                ingredient(CustomIngredient.of(AnimalPenItemHelper.itemTag("small_flowers"))).
+                conditions(new ConditionEntry.MobCondition("EffectId", Operator.HAS, new BoolValue(true))).
+                requirements(new ConditionEntry.MobCondition("Type", Operator.MATCH, new StringValue("brown"))).
+                runFunctions(FunctionKey.of(AnimalPenFunctionRegistry.MOOSHROOM_FAILED_EFFECT.get())).
+                ordering(ORDER_EXTRA).
+                build()));
 
-        JsonElement json = AnimalInteractionEntry.CODEC.
-            encodeStart(JsonOps.INSTANCE, AnimalInteractionEntry.of(EntityType.MOOSHROOM, interactions)).
-            getOrThrow(false, IllegalStateException::new);
-
-        Path file = basePath.resolve("mooshroom.json");
-        Files.createDirectories(file.getParent());
-        DataProvider.save(GSON, cache, json, file);
+        this.generateAmbient(basePath, cache, EntityType.MOOSHROOM, SoundEvents.COW_AMBIENT,
+            PEN_ATTACK_TOOLS,
+            CustomIngredient.of(Items.BEEF, Items.COOKED_BEEF, Items.LEATHER));
     }
 
 
     private void generateGoat(Path basePath, HashCache cache) throws IOException
     {
-        List<AnimalInteraction> interactions = new ArrayList<>(2);
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.GOAT, "feeding",
+            this.generateFood(CustomIngredient.of(Items.WHEAT)));
 
-        // Food
-        interactions.addAll(this.generateFood(CustomIngredient.of(Items.WHEAT)));
-        // Milk Pickup
-        interactions.add(AnimalInteractionBuilder.create("milk").
-            ingredient(CustomIngredient.of(Items.BUCKET)).
-            lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/bucket/milk_bucket"))).
-            consume(new ConsumerEntry.Replace()).
-            sound(SoundEvents.GOAT_MILK.getLocation()).
-            textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.MILK_BUCKET))).
-            build());
-        // Attack
-        interactions.add(this.generateAttackTextDisplays(PEN_ATTACK_TOOLS,
-            CustomIngredient.EMPTY));
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.GOAT, "milk",
+            List.of(AnimalInteractionBuilder.create("milk").
+                ingredient(CustomIngredient.of(Items.BUCKET)).
+                lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/bucket/milk_bucket"))).
+                consume(new ConsumerEntry.Replace()).
+                sound(SoundEvents.GOAT_MILK.getLocation()).
+                ordering(ORDER_PRODUCE).
+                textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.MILK_BUCKET))).
+                build()));
 
-        // ambient
-        interactions.add(this.generateAmbientSound(SoundEvents.GOAT_AMBIENT));
-        interactions.add(AnimalInteractionBuilder.create("ambient_screaming").
-            sound(SoundEvents.GOAT_SCREAMING_AMBIENT.getLocation()).
-            cooldown(new CooldownEntry.Randomized(12000, 36000)).
-            build());
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.GOAT, "attack",
+            List.of(this.generateAttackTextDisplays(PEN_ATTACK_TOOLS, CustomIngredient.EMPTY)));
 
-        JsonElement json = AnimalInteractionEntry.CODEC.
-            encodeStart(JsonOps.INSTANCE, AnimalInteractionEntry.of(EntityType.GOAT, interactions)).
-            getOrThrow(false, IllegalStateException::new);
-
-        Path file = basePath.resolve("goat.json");
-        Files.createDirectories(file.getParent());
-        DataProvider.save(GSON, cache, json, file);
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.GOAT, "ambient", List.of(
+            this.generateAmbientSound(SoundEvents.GOAT_AMBIENT),
+            AnimalInteractionBuilder.create("ambient_screaming").
+                sound(SoundEvents.GOAT_SCREAMING_AMBIENT.getLocation()).
+                cooldown(new CooldownEntry.Randomized(12000, 36000)).
+                ordering(ORDER_AMBIENT).
+                build()));
     }
 
 
     private void generateSheep(Path basePath, HashCache cache) throws IOException
     {
-        List<AnimalInteraction> interactions = new ArrayList<>(18);
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.SHEEP, "feeding",
+            this.generateFood(CustomIngredient.of(Items.WHEAT)));
 
-        // Food
-        interactions.addAll(this.generateFood(CustomIngredient.of(Items.WHEAT)));
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.SHEEP, "dye",
+            List.of(AnimalInteractionBuilder.create("dye").
+                ingredient(CustomIngredient.of(Items.WHITE_DYE,
+                    Items.ORANGE_DYE,
+                    Items.MAGENTA_DYE,
+                    Items.LIGHT_BLUE_DYE,
+                    Items.YELLOW_DYE,
+                    Items.LIME_DYE,
+                    Items.PINK_DYE,
+                    Items.GRAY_DYE,
+                    Items.LIGHT_GRAY_DYE,
+                    Items.CYAN_DYE,
+                    Items.PURPLE_DYE,
+                    Items.BLUE_DYE,
+                    Items.BROWN_DYE,
+                    Items.GREEN_DYE,
+                    Items.RED_DYE,
+                    Items.BLACK_DYE)).
+                consume(new ConsumerEntry.Replace()).
+                sound(SoundEvents.DYE_USE.getLocation()).
+                runFunctions(FunctionKey.of(AnimalPenFunctionRegistry.SHEEP_CHANGE_COLOR.get())).
+                ordering(ORDER_EXTRA).
+                textLines(TextEntry.ready("display.animal_pen.color_ready",
+                    CustomIngredient.of(AnimalPenItemHelper.ITEM_BY_DYE.values().stream().map(ItemStack::new)))).
+                build()));
 
-        // Shearing
+        // Shearing and attack drops depends on wool color.
+        List<AnimalInteraction> shearing = new ArrayList<>(16);
+        List<AnimalInteraction> attack = new ArrayList<>(17);
+
+        attack.add(this.generateAttackTextDisplays(PEN_ATTACK_TOOLS, CustomIngredient.EMPTY));
+
         for (DyeColor value : DyeColor.values())
         {
-            interactions.add(AnimalInteractionBuilder.create("shearing").
+            CustomIngredient wool = CustomIngredient.of(AnimalPenItemHelper.ITEM_BY_DYE.get(value));
+            ConditionEntry colorRequirement =
+                new ConditionEntry.MobCondition("Color", Operator.EQ, new IntValue(value.getId()));
+
+            shearing.add(AnimalInteractionBuilder.create("shearing").
                 ingredient(CustomIngredient.merge(CustomIngredient.of(Items.SHEARS),
                     CustomIngredient.of(AnimalPenTags.FORGE_SHEARS),
                     CustomIngredient.of(AnimalPenTags.COMMON_SHEARS))).
                 lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/shear/wool"), 320, true)).
-                conditions(new ConditionEntry.MobCondition("Color", Operator.EQ, new IntValue(value.getId()))).
+                requirements(colorRequirement).
                 consume(new ConsumerEntry.Damage(1)).
                 cooldown(new CooldownEntry.Static(1200)).
                 sound(SoundEvents.SHEEP_SHEAR.getLocation()).
                 redstoneBit(2).
+                ordering(ORDER_PRODUCE).
                 runFunctions(FunctionKey.of(AnimalPenFunctionRegistry.MOB_SET_SHEARED.get(), null, true)).
                 finishFunctions(FunctionKey.of(AnimalPenFunctionRegistry.MOB_SET_SHEARED.get(), null, false)).
-                textLines(TextEntry.ready("display.animal_pen.full_ready",
-                    CustomIngredient.of(AnimalPenItemHelper.ITEM_BY_DYE.get(value)))).
-                textLines(TextEntry.cooldown("display.animal_pen.wool_cooldown",
-                    CustomIngredient.of(AnimalPenItemHelper.ITEM_BY_DYE.get(value)))).
+                textLines(TextEntry.ready("display.animal_pen.full_ready", wool)).
+                textLines(TextEntry.cooldown("display.animal_pen.wool_cooldown", wool)).
                 build());
+
+            attack.add(this.generateAttackTextDisplays(PEN_ATTACK_TOOLS,
+                CustomIngredient.merge(CustomIngredient.of(Items.MUTTON, Items.COOKED_MUTTON), wool),
+                colorRequirement));
         }
 
-        // Dye
-        interactions.add(AnimalInteractionBuilder.create("dye").
-            ingredient(CustomIngredient.of(Items.WHITE_DYE,
-                Items.ORANGE_DYE,
-                Items.MAGENTA_DYE,
-                Items.LIGHT_BLUE_DYE,
-                Items.YELLOW_DYE,
-                Items.LIME_DYE,
-                Items.PINK_DYE,
-                Items.GRAY_DYE,
-                Items.LIGHT_GRAY_DYE,
-                Items.CYAN_DYE,
-                Items.PURPLE_DYE,
-                Items.BLUE_DYE,
-                Items.BROWN_DYE,
-                Items.GREEN_DYE,
-                Items.RED_DYE,
-                Items.BLACK_DYE)).
-            consume(new ConsumerEntry.Replace()).
-            sound(SoundEvents.DYE_USE.getLocation()).
-            runFunctions(FunctionKey.of(AnimalPenFunctionRegistry.SHEEP_CHANGE_COLOR.get())).
-            textLines(TextEntry.ready("display.animal_pen.color_ready",
-                CustomIngredient.of(AnimalPenItemHelper.ITEM_BY_DYE.values().stream().map(ItemStack::new)))).
-            build());
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.SHEEP, "shearing", shearing);
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.SHEEP, "attack", attack);
 
-        // Attack
-        interactions.add(AnimalInteractionBuilder.create("attack").
-            conditions(new ConditionEntry.ProtectionCondition()).
-            textLines(new TextEntry("display.animal_pen.protected",
-                "display.animal_pen.full_protected",
-                PEN_ATTACK_TOOLS,
-                CustomIngredient.EMPTY,
-                TextEntryVisibility.NOT_MATCH)).
-            textLines(new TextEntry("display.animal_pen.attack",
-                "display.animal_pen.full_attack",
-                PEN_ATTACK_TOOLS,
-                CustomIngredient.of(Items.MUTTON, Items.COOKED_MUTTON, Items.WHITE_WOOL),
-                TextEntryVisibility.READY)).
-            build());
-
-        // ambient
-        interactions.add(this.generateAmbientSound(SoundEvents.SHEEP_AMBIENT));
-
-        JsonElement json = AnimalInteractionEntry.CODEC.
-            encodeStart(JsonOps.INSTANCE, AnimalInteractionEntry.of(EntityType.SHEEP, interactions)).
-            getOrThrow(false, IllegalStateException::new);
-
-        Path file = basePath.resolve("sheep.json");
-        Files.createDirectories(file.getParent());
-        DataProvider.save(GSON, cache, json, file);
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.SHEEP, "ambient",
+            List.of(this.generateAmbientSound(SoundEvents.SHEEP_AMBIENT)));
     }
 
 
     private void generateTurtle(Path basePath, HashCache cache) throws IOException
     {
-        List<AnimalInteraction> interactions = new ArrayList<>(2);
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.TURTLE, "feeding",
+            this.generateFood(CustomIngredient.of(Items.SEAGRASS),
+                true,
+                List.of(new TextEntry("",
+                        "display.animal_pen.scute_ready",
+                        CustomIngredient.EMPTY,
+                        CustomIngredient.of(Items.SCUTE),
+                        TextEntryVisibility.READY),
+                    new TextEntry("",
+                        "display.animal_pen.scute_cooldown",
+                        CustomIngredient.EMPTY,
+                        CustomIngredient.of(Items.SCUTE),
+                        TextEntryVisibility.COOLDOWN,
+                        "[cooldown]")),
+                FunctionKey.of(AnimalPenFunctionRegistry.TURTLE_DROP_SCUTE.get())));
 
-        // Food
-        interactions.addAll(this.generateFood(CustomIngredient.of(Items.SEAGRASS),
-            true,
-            List.of(new TextEntry("",
-                    "display.animal_pen.scute_ready",
-                    CustomIngredient.EMPTY,
-                    CustomIngredient.of(Items.SCUTE),
-                    TextEntryVisibility.READY),
-                new TextEntry("",
-                    "display.animal_pen.scute_cooldown",
-                    CustomIngredient.EMPTY,
-                    CustomIngredient.of(Items.SCUTE),
-                    TextEntryVisibility.COOLDOWN,
-                    "[cooldown]")),
-            FunctionKey.of(AnimalPenFunctionRegistry.TURTLE_DROP_SCUTE.get())));
+        this.generateInteractionsPerInteractionName(basePath, cache, EntityType.TURTLE, "eggs",
+            List.of(AnimalInteractionBuilder.create("eggs").
+                ingredient(CustomIngredient.of(Items.BUCKET)).
+                lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/bucket/turtle_egg"), 320, true)).
+                cooldown(new CooldownEntry.Linear(6000, -20, 200)).
+                sound(SoundEvents.TURTLE_LAY_EGG.getLocation()).
+                redstoneBit(2).
+                ordering(ORDER_PRODUCE).
+                textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.TURTLE_EGG))).
+                textLines(TextEntry.cooldown("display.animal_pen.egg_cooldown", CustomIngredient.of(Items.TURTLE_EGG))).
+                build()));
 
-        // Egg Dropping
-        interactions.add(AnimalInteractionBuilder.create("eggs").
-            ingredient(CustomIngredient.of(Items.BUCKET)).
-            lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/bucket/turtle_egg"), 320, true)).
-            cooldown(new CooldownEntry.Linear(6000, -20, 200)).
-            sound(SoundEvents.TURTLE_LAY_EGG.getLocation()).
-            redstoneBit(2).
-            textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.TURTLE_EGG))).
-            textLines(TextEntry.cooldown("display.animal_pen.egg_cooldown", CustomIngredient.of(Items.TURTLE_EGG))).
-            build());
-
-        // Attack
-        interactions.add(this.generateAttackTextDisplays(AQUARIUM_ATTACK_TOOLS,
-            CustomIngredient.of(Items.SEAGRASS)));
-
-        // ambient
-        interactions.add(this.generateAmbientSound(SoundEvents.TURTLE_SWIM));
-
-        JsonElement json = AnimalInteractionEntry.CODEC.
-            encodeStart(JsonOps.INSTANCE, AnimalInteractionEntry.of(EntityType.TURTLE, interactions)).
-            getOrThrow(false, IllegalStateException::new);
-
-        Path file = basePath.resolve("turtle.json");
-        Files.createDirectories(file.getParent());
-        DataProvider.save(GSON, cache, json, file);
+        this.generateAmbient(basePath, cache, EntityType.TURTLE, SoundEvents.TURTLE_SWIM,
+            AQUARIUM_ATTACK_TOOLS,
+            CustomIngredient.of(Items.SEAGRASS));
     }
 
 
@@ -828,46 +790,51 @@ public class AnimalInteractionProvider implements DataProvider
         CustomIngredient attackDrops)
         throws IOException
     {
-        List<AnimalInteraction> interactions = new ArrayList<>(2);
+        this.generateInteractionsPerInteractionName(basePath, cache, entityType, "feeding",
+            this.generateFood(CustomIngredient.of(Items.KELP, Items.SEAGRASS)));
+        this.generateInteractionsPerInteractionName(basePath, cache, entityType, "bucket",
+            List.of(this.generateBucketable(Items.WATER_BUCKET, resultItem, 2)));
 
-        // Food
-        interactions.addAll(this.generateFood(CustomIngredient.of(Items.KELP, Items.SEAGRASS)));
-        // Water Pickup
-        interactions.add(this.generateBucketable(Items.WATER_BUCKET, resultItem, 2));
-        // Attack
-        interactions.add(this.generateAttackTextDisplays(AQUARIUM_ATTACK_TOOLS, attackDrops));
+        SoundEvent ambientSound;
 
-        // ambient
         if (entityType == EntityType.COD)
         {
-            interactions.add(this.generateAmbientSound(SoundEvents.COD_AMBIENT));
+            ambientSound = SoundEvents.COD_AMBIENT;
         }
         else if (entityType == EntityType.PUFFERFISH)
         {
-            interactions.add(this.generateAmbientSound(SoundEvents.PUFFER_FISH_AMBIENT));
+            ambientSound = SoundEvents.PUFFER_FISH_AMBIENT;
         }
         else if (entityType == EntityType.SALMON)
         {
-            interactions.add(this.generateAmbientSound(SoundEvents.SALMON_AMBIENT));
+            ambientSound = SoundEvents.SALMON_AMBIENT;
         }
-        else if (entityType == EntityType.TROPICAL_FISH)
+        else
         {
-            interactions.add(this.generateAmbientSound(SoundEvents.TROPICAL_FISH_AMBIENT));
+            ambientSound = SoundEvents.TROPICAL_FISH_AMBIENT;
         }
 
-        JsonElement json = AnimalInteractionEntry.CODEC.
-            encodeStart(JsonOps.INSTANCE, AnimalInteractionEntry.of(entityType, interactions)).
-            getOrThrow(false, IllegalStateException::new);
-
-        Path file = basePath.resolve(entityType.arch$registryName().getPath() + ".json");
-        Files.createDirectories(file.getParent());
-        DataProvider.save(GSON, cache, json, file);
+        this.generateAmbient(basePath, cache, entityType, ambientSound, AQUARIUM_ATTACK_TOOLS, attackDrops);
     }
 
 
 // ---------------------------------------------------------------------
 // Section: Variables
 // ---------------------------------------------------------------------
+
+
+    /**
+     * Interaction ordering values. Lower values are processed and displayed first.
+     */
+    public static final int ORDER_FEEDING = 10;
+
+    public static final int ORDER_PRODUCE = 20;
+
+    public static final int ORDER_EXTRA = 30;
+
+    public static final int ORDER_ATTACK = 80;
+
+    public static final int ORDER_AMBIENT = 90;
 
 
     public static final CustomIngredient PEN_ATTACK_TOOLS =
