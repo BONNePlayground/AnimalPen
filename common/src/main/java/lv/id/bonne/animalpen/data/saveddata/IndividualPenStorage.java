@@ -15,6 +15,7 @@ import net.minecraft.world.level.storage.LevelResource;
 
 /**
  * This class manages animal pen data accessing, storing and deleting.
+ * All data is stored in overworld data storage, so cages keep their variants between dimensions.
  */
 public class IndividualPenStorage extends SavedData
 {
@@ -83,7 +84,7 @@ public class IndividualPenStorage extends SavedData
 
     public static IndividualPenStorage getOrCreate(ServerLevel level, UUID penId)
     {
-        return level.getDataStorage().computeIfAbsent(
+        return level.getServer().overworld().getDataStorage().computeIfAbsent(
             tag -> load(tag, penId),
             () -> new IndividualPenStorage(penId),
             storageKey(penId)
@@ -101,8 +102,9 @@ public class IndividualPenStorage extends SavedData
 
     public static void delete(ServerLevel level, UUID penId)
     {
-        level.getDataStorage().set(storageKey(penId), null);
+        level.getServer().overworld().getDataStorage().set(storageKey(penId), null);
 
+        // Overworld data folder is in the world root.
         File file = level.getServer()
             .getWorldPath(LevelResource.ROOT)
             .resolve("data")

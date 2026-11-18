@@ -20,9 +20,14 @@ public class AnimalPenCommands
         LiteralArgumentBuilder<CommandSourceStack> reload = Commands.literal("reload").
             executes(ctx ->
             {
-                AnimalPen.CONFIG_MANAGER.reloadConfig();
+                if (!AnimalPen.CONFIG_MANAGER.reloadConfig())
+                {
+                    ctx.getSource().sendFailure(
+                        Component.translatable("command.animal_pen.reload.failed"));
+                    return 0;
+                }
 
-                ctx.getSource().sendSuccess(Component.literal("Config file reloaded."), true);
+                ctx.getSource().sendSuccess(Component.translatable("command.animal_pen.reload.success"), true);
 
                 return 1;
             });
@@ -31,7 +36,7 @@ public class AnimalPenCommands
             executes(ctx ->
             {
                 AnimalPen.CONFIG_MANAGER.generateConfig();
-                ctx.getSource().sendSuccess(Component.literal("Config file reset."), true);
+                ctx.getSource().sendSuccess(Component.translatable("command.animal_pen.reset.success"), true);
                 return 1;
             });
 
