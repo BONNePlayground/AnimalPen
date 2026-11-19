@@ -54,6 +54,12 @@ public class ChangeDecorationData
 
         packetContext.queue(() ->
         {
+            if (!PacketUtils.canReach(packetContext.getPlayer(), blockPos))
+            {
+                // Too far from player.
+                return;
+            }
+
             Level level = packetContext.getPlayer().getLevel();
 
             if (level.getBlockEntity(blockPos) instanceof AbstractAnimalPenBlockEntity animalPen)

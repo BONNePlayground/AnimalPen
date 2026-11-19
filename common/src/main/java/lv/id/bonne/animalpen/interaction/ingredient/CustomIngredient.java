@@ -11,6 +11,7 @@ import java.util.*;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
+import lv.id.bonne.animalpen.util.AnimalPenItemHelper;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -76,7 +77,11 @@ public final class CustomIngredient implements Predicate<ItemStack>
             }
             else
             {
-                return Arrays.stream(this.itemStacks).anyMatch(checkStack -> isSameIgnoreDurability(checkStack, itemStack));
+                return Arrays.stream(this.itemStacks).
+                    filter(Objects::nonNull).
+                    anyMatch(checkStack ->
+                        isSameIgnoreDurability(checkStack, itemStack) &&
+                            AnimalPenItemHelper.tagMatches(checkStack, itemStack));
             }
         }
     }
@@ -163,6 +168,8 @@ public final class CustomIngredient implements Predicate<ItemStack>
 
                 if (tag != null)
                 {
+                    // Copy, so encoding does not modify ingredient item.
+                    tag = tag.copy();
                     tag.remove(ItemStack.TAG_DAMAGE);
 
                     if (tag.isEmpty())
@@ -170,6 +177,10 @@ public final class CustomIngredient implements Predicate<ItemStack>
                         // Vanilla items adds damage by default. If tag is empty do not save it.
                         return Either.left(value);
                     }
+
+                    ItemStack stack = item.item.copy();
+                    stack.setTag(tag);
+                    return Either.right(new ItemValue(stack));
                 }
 
                 return Either.right(item);
