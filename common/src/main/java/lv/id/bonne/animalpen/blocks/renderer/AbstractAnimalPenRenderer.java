@@ -87,6 +87,7 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
             animal.save(cloneTag);
 
             EntityType.create(cloneTag, tileEntity.getLevel()).
+                filter(entity -> entity instanceof Mob).
                 map(entity -> (Mob) entity).
                 ifPresent(clone ->
                 {

@@ -9,6 +9,7 @@ import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import net.fabricmc.api.EnvType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -74,6 +75,14 @@ public record AnimalInteractionSyncEntityPacket(ResourceKey<EntityType<?>> entit
     {
         if (ctx.get().getEnv() == EnvType.SERVER) return;
 
-        ctx.get().queue(() -> AnimalPenInteractionRegistry.register(pkt.entityId(), pkt.interactions()));
+        ctx.get().queue(() ->
+        {
+            if (Minecraft.getInstance().hasSingleplayerServer())
+            {
+                return;
+            }
+
+            AnimalPenInteractionRegistry.register(pkt.entityId(), pkt.interactions());
+        });
     }
 }
