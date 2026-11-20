@@ -47,8 +47,7 @@ public class IndividualPenStorage extends SavedData
     public void setVariants(List<CompoundTag> variants)
     {
         ListTag tag = new ListTag();
-        tag.addAll(variants);
-
+        variants.forEach(variant -> tag.add(variant.copy()));
         this.variants = tag;
         this.setDirty();
     }

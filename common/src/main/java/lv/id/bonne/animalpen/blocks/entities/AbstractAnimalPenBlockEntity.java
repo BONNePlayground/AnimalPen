@@ -158,11 +158,15 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
 
             Map<String, Long> cooldowns = AnimalPenItemHelper.getCooldowns(this.getItemStack());
 
-            Set<String> allKeys = new HashSet<>(cooldowns.keySet());
-
-            for (String key : allKeys)
+            if (!cooldowns.isEmpty())
             {
-                cooldowns.put(key, cooldowns.get(key) + this.level.getGameTime());
+                // Client stores the game time when cooldown ends.
+                Map<String, Long> clientCooldowns = new HashMap<>(cooldowns.size());
+                cooldowns.forEach((key, value) -> clientCooldowns.put(key, value + this.level.getGameTime()));
+
+                this.getItemStack().update(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get(),
+                    StoredMobData.EMPTY,
+                    data -> StoredMobData.of(data.animalCount(), data.properties(), clientCooldowns));
             }
         }
 
@@ -235,7 +239,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         boolean updated = this.getStoredAnimal().
             map(animal ->
             {
-                Map<String, Long> cooldowns = AnimalPenItemHelper.getCooldowns(this.getItemStack());
+                Map<String, Long> cooldowns = new HashMap<>(AnimalPenItemHelper.getCooldowns(this.getItemStack()));
                 boolean requiresUpdate = false;
 
                 if (this.level instanceof ServerLevel serverLevel)
@@ -283,9 +287,12 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
                     }
                 }
 
-                this.getItemStack().update(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get(),
-                    StoredMobData.EMPTY,
-                    data -> StoredMobData.of(data.animalCount(), data.properties(), cooldowns));
+                if (!cooldowns.equals(AnimalPenItemHelper.getCooldowns(this.getItemStack())))
+                {
+                    this.getItemStack().update(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get(),
+                        StoredMobData.EMPTY,
+                        data -> StoredMobData.of(data.animalCount(), data.properties(), cooldowns));
+                }
 
                 return requiresUpdate;
             }).
@@ -410,9 +417,13 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
                     return false;
                 }
 
-                // Set exact mob data
-                itemInHand.set(AnimalPenDataComponentRegistry.MOB_COMPONENT.get(),
-                    this.getItemStack().get(AnimalPenDataComponentRegistry.MOB_COMPONENT.get()));
+                StoredMob penMob = this.getItemStack().get(AnimalPenDataComponentRegistry.MOB_COMPONENT.get());
+
+                if (penMob != null)
+                {
+                    itemInHand.set(AnimalPenDataComponentRegistry.MOB_COMPONENT.get(),
+                        StoredMob.of(penMob.entityType(), penMob.tag()));
+                }
 
                 // Set mob count and compy cooldowns.
                 itemInHand.set(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get(),
@@ -490,7 +501,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
 
                     if (removedData != null && !removedData.cooldowns().isEmpty())
                     {
-                        Map<String, Long> cooldowns = AnimalPenItemHelper.getCooldowns(this.getItemStack());
+                        Map<String, Long> cooldowns = new HashMap<>(AnimalPenItemHelper.getCooldowns(this.getItemStack()));
 
                         // Take the biggest cooldown from both
                         removedData.cooldowns().forEach((key, value) -> cooldowns.put(key,

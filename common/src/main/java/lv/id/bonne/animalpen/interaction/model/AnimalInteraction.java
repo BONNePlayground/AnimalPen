@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -156,7 +157,7 @@ public record AnimalInteraction(@NotNull String id,
             return false;
         }
 
-        Map<String, Long> cooldowns = storedMobData.cooldowns();
+        Map<String, Long> cooldowns = new HashMap<>(storedMobData.cooldowns());
         cooldowns.put(this.id, this.cooldown.calculateCooldown(mobCount));
 
         // Need to put if it was missing before.

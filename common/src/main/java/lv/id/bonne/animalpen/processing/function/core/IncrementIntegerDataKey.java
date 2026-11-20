@@ -7,11 +7,11 @@
 package lv.id.bonne.animalpen.processing.function.core;
 
 
+import java.util.HashMap;
 import java.util.Map;
 
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.interaction.value.Value;
-import lv.id.bonne.animalpen.items.component.StoredMob;
 import lv.id.bonne.animalpen.items.component.StoredMobData;
 import lv.id.bonne.animalpen.processing.function.api.EntityFunction;
 import lv.id.bonne.animalpen.registries.AnimalPenDataComponentRegistry;
@@ -49,7 +49,7 @@ public class IncrementIntegerDataKey implements EntityFunction.ProcessEntityFunc
 
         int value = dataValue == null ? 1 : dataValue.getAsInt();
 
-        Map<String, Integer> properties = storedMobData.properties();
+        Map<String, Integer> properties = new HashMap<>(storedMobData.properties());
         properties.put(dataKey, properties.getOrDefault(dataKey, 0) + value);
 
         componentHolder.set(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get(),

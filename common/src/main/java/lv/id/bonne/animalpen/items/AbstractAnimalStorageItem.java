@@ -429,7 +429,7 @@ public abstract class AbstractAnimalStorageItem extends Item
         pos.add(DoubleTag.valueOf(releaseBlock.getY()));
         pos.add(DoubleTag.valueOf(releaseBlock.getZ() + 0.5));
 
-        CompoundTag animal = storedMob.tag();
+        CompoundTag animal = storedMob.tag().copy();
 
         animal.put("Pos", pos);
         animal.remove("UUID");

@@ -7,6 +7,7 @@
 package lv.id.bonne.animalpen.processing.function.core;
 
 
+import java.util.HashMap;
 import java.util.Map;
 
 import lv.id.bonne.animalpen.AnimalPen;
@@ -144,7 +145,7 @@ public class Feeding implements EntityFunction
         animalCount += added;
 
         // Save last increment into animal data
-        Map<String, Integer> properties = storedMobData.properties();
+        Map<String, Integer> properties = new HashMap<>(storedMobData.properties());
         properties.put(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, (int) added);
 
         serverLevel.sendParticles(
