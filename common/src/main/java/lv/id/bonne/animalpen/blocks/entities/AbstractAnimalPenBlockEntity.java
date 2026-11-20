@@ -133,6 +133,10 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         {
             this.ownerUUID = tag.getUUID(AnimalPenCompoundTags.TAG_OWNER_UUID);
         }
+        else
+        {
+            this.ownerUUID = null;
+        }
 
         this.protectedAmount = tag.getLong(AnimalPenCompoundTags.TAG_KEEP_AMOUNT);
 
@@ -221,6 +225,11 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
      */
     public void tick()
     {
+        if (this.level == null)
+        {
+            return;
+        }
+
         this.tickCounter++;
 
         boolean updated = this.getStoredAnimal().
@@ -254,9 +263,8 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
 
                     if (!requiresUpdate && !allKeys.isEmpty() && this.tickCounter % 100 == 0)
                     {
-                        // Trigger update every 5 seconds if there are cooldowns, as clients that visits
-                        // area may not have cooldowns loaded.
-                        requiresUpdate = true;
+                        // Mark chunk as changed every 5 seconds, so cooldown progress is saved.
+                        this.setChanged();
                     }
                 }
                 else
@@ -283,10 +291,10 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
             }).
             orElse(false);
 
+        // Tick death animation
         for (int i = 0; i < this.deathTicker.size(); i++)
         {
             this.deathTicker.set(i, this.deathTicker.get(i) + 1);
-            updated = true;
         }
 
         this.deathTicker.removeIf(integer -> integer > 20);
@@ -387,7 +395,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
                     return false;
                 }
 
-                long newCount = Math.min(currentCount - this.protectedAmount, currentCount / 2);
+                long newCount = Math.min(this.getRemovableAmount(), currentCount / 2);
 
                 if (newCount <= 0)
                 {
@@ -638,9 +646,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
             return;
         }
 
-        long amount = this.getAnimalCount();
-
-        if (amount <= this.protectedAmount)
+        if (this.getRemovableAmount() < 1)
         {
             AnimalPen.sendDebug("Protected amount reached");
             // Cannot attack anymore
@@ -712,8 +718,11 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
 
         animal.clearFire();
 
-        int reward = animal.getExperienceReward();
-        ExperienceOrb.award((ServerLevel) this.level, position.add(0.5, 1, 0.5), reward);
+        if (AnimalPen.config().isDropExperience())
+        {
+            int reward = animal.getExperienceReward();
+            ExperienceOrb.award((ServerLevel) this.level, position.add(0.5, 1, 0.5), reward);
+        }
 
         if (AnimalPen.config().isTriggerAdvancements())
         {
@@ -759,7 +768,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
 
         ItemStack mobItemStack = this.getItemStack();
         Optional<AnimalInteraction> interactionOptional =
-            AnimalPenInteractionRegistry.matchInteraction(animal, mobItemStack, itemInHand);
+            AnimalPenInteractionRegistry.matchInteraction(animal, mobItemStack, itemInHand, this);
 
         if (interactionOptional.isEmpty())
         {
@@ -798,7 +807,8 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
             consumedAmount = (int) itemConsumer.calculateConsumption(executor,
                 consumedItem,
                 animalCount,
-                interaction.even());
+                interaction.even(),
+                interaction.ingredient());
         }
 
         if (consumedAmount == 0)
@@ -825,7 +835,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         else
         {
             itemInHand = itemConsumer.
-                consumeItems(executor, lootItems, itemInHand, consumedAmount);
+                consumeItems(executor, lootItems, itemInHand, consumedAmount, interaction.ingredient());
         }
 
         if (interaction.sound() != null)
@@ -847,15 +857,23 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
             mobItemStack,
             this.getBlockPos());
 
+        AnimalPen.sendDebug("Animal Interaction finished");
+
         if (dataUpdate)
         {
-            AnimalPen.sendDebug("Animal Interaction finished");
-
             if (this.getAnimalCount() <= 0)
             {
                 mobItemStack.remove(AnimalPenDataComponentRegistry.MOB_COMPONENT.get());
                 mobItemStack.remove(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get());
                 mobItemStack.remove(AnimalPenDataComponentRegistry.MOB_VARIANT_COMPONENT.get());
+
+                StoredMobVariantKey removedVariant =
+                    mobItemStack.remove(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get());
+
+                if (removedVariant != null)
+                {
+                    IndividualPenStorage.delete(serverLevel, removedVariant.key());
+                }
 
                 Block.popResource(serverLevel, this.getBlockPos().above(), mobItemStack);
                 this.inventory.setItem(0, ItemStack.EMPTY);
@@ -868,12 +886,11 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
             }
 
             this.triggerUpdate();
-
-            // Trigger update.
-            return new InteractionResult(true, itemInHand);
         }
 
-        return InteractionResult.FAILED;
+        // Items are already consumed and loot is given, so interaction is successful even if
+        // animal data is not changed.
+        return new InteractionResult(true, itemInHand);
     }
 
 
@@ -925,7 +942,8 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         {
             if (!newCooldowns.containsKey(animalInteraction.id()) &&
                 animalInteraction.ingredient().isEmpty() &&
-                animalInteraction.matchAllConditions(componentHolder))
+                animalInteraction.matchRequirements(componentHolder, this) &&
+                animalInteraction.matchAllConditions(componentHolder, this))
             {
                 anyChanges |= this.triggerStartFunction(level,
                     mob,
@@ -1135,6 +1153,8 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
                 variantKey.withSize(storage.getVariants().size()));
         }
 
+        this.triggerUpdate();
+
         // Trigger screen Update
         NetworkManager.sendToPlayers(serverLevel.players().stream().
             filter(other -> other.blockPosition().distSqr(this.getBlockPos()) < 30).toList(),
@@ -1213,8 +1233,19 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
 
     public void setProtectedAmount(long amount)
     {
-        this.protectedAmount = amount;
+        this.protectedAmount = Math.max(0, amount);
         this.triggerUpdate();
+    }
+
+
+    /**
+     * This method returns how many animals can be removed without going below protected amount.
+     *
+     * @return The amount of animals that can be removed.
+     */
+    public long getRemovableAmount()
+    {
+        return Math.max(0, this.getAnimalCount() - this.protectedAmount);
     }
 
 
@@ -1396,16 +1427,18 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
             properties = Collections.emptyMap();
         }
 
+        boolean showAllTextLines = AnimalPen.config().isShowAllInteractions() || !shortText;
+
         this.getStoredAnimal().ifPresent(animal ->
             AnimalPenInteractionRegistry.getInteractions(animal).stream().
                 filter(animalInteraction -> !animalInteraction.textLines().isEmpty()).
-                filter(animalInteraction -> AnimalPen.config().isShowAllInteractions() ||
-                    !shortText ||
+                filter(animalInteraction -> animalInteraction.matchRequirements(this.getItemStack(), this)).
+                filter(animalInteraction -> showAllTextLines ||
                     animalInteraction.cooldown() != null &&
                         animalInteraction.cooldown().calculateCooldown(animalCount) != 0).
                 forEach(animalInteraction ->
                     {
-                        boolean matchConditions = animalInteraction.matchAllConditions(this.getItemStack());
+                        boolean matchConditions = animalInteraction.matchAllConditions(this.getItemStack(), this);
 
                         animalInteraction.textLines().forEach(line ->
                         {
@@ -1468,8 +1501,9 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
             {
                 if (interaction.redstoneSignal() > 0 &&
                     interaction.redstoneSignal() < 4 &&
-                    interaction.matchAllConditions(this.getItemStack()) &&
-                    !cooldowns.containsKey(interaction.id()))
+                    !cooldowns.containsKey(interaction.id()) &&
+                    interaction.matchRequirements(this.getItemStack(), this) &&
+                    interaction.matchAllConditions(this.getItemStack(), this))
                 {
                     returnValue |= (1 << interaction.redstoneSignal());
                 }

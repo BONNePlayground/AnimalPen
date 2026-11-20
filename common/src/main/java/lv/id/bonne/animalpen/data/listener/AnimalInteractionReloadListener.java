@@ -38,6 +38,7 @@ public class AnimalInteractionReloadListener extends SimpleJsonResourceReloadLis
         // Clear the registry before reloading new data.
         AnimalPenInteractionRegistry.clear();
 
+        // Sorted by id, so interactions from multiple files are registered in the same order on each reload.
         jsonMap.forEach((id, element) ->
         {
             DataResult<AnimalInteractionEntry> result = AnimalInteractionEntry.CODEC.parse(JsonOps.INSTANCE, element);
@@ -52,6 +53,9 @@ public class AnimalInteractionReloadListener extends SimpleJsonResourceReloadLis
                 AnimalPenInteractionRegistry.register(data.entityType().get(), animalInteraction);
             });
         });
+
+        // Sort once after loading, so processing can rely on the order.
+        AnimalPenInteractionRegistry.sort();
 
         AnimalPen.LOGGER.info(
             "Loaded " + AnimalPenInteractionRegistry.getAmount() + " animal interaction entries.");

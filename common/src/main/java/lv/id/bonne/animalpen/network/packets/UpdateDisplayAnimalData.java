@@ -31,6 +31,12 @@ public record UpdateDisplayAnimalData(BlockPos position, int index) implements C
 
         packetContext.queue(() ->
         {
+            if (!PacketUtils.canReach(packetContext.getPlayer(), blockPos))
+            {
+                // Too far from player.
+                return;
+            }
+
             if (packetContext.getPlayer() instanceof ServerPlayer serverPlayer &&
                 serverPlayer.serverLevel().getBlockEntity(blockPos) instanceof AbstractAnimalPenBlockEntity animalPen)
             {

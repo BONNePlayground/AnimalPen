@@ -44,6 +44,12 @@ public record ChangeDecorationData(BlockPos position, int index) implements Cust
                 return;
             }
 
+            if (!PacketUtils.canReach(packetContext.getPlayer(), blockPos))
+            {
+                // Too far from player.
+                return;
+            }
+
             Level level = packetContext.getPlayer().level();
 
             if (level.getBlockEntity(blockPos) instanceof AbstractAnimalPenBlockEntity animalPen)
