@@ -3,6 +3,7 @@ package lv.id.bonne.animalpen.processing.executor;
 
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
+import lv.id.bonne.animalpen.interaction.ingredient.CustomIngredient;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.registries.AnimalPenCriteriaTriggersRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenItemHelper;
@@ -35,13 +36,13 @@ public final class PlayerInteractionExecutor implements AnimalInteractionExecuto
 
 
     @Override
-    public int countAvailable(ItemStack item)
+    public int countAvailable(ItemStack item, CustomIngredient ingredient)
     {
         int count = 0;
 
         for (ItemStack containerItem : this.player.getInventory().items)
         {
-            if (ItemStack.isSameItem(containerItem, item))
+            if (AnimalInteractionExecutor.matches(containerItem, item, ingredient))
             {
                 count += containerItem.getCount();
             }
@@ -52,7 +53,7 @@ public final class PlayerInteractionExecutor implements AnimalInteractionExecuto
 
 
     @Override
-    public void consume(ItemStack consumedItem, int amount)
+    public void consume(ItemStack consumedItem, int amount, CustomIngredient ingredient)
     {
         if (this.player.getAbilities().instabuild || amount <= 0)
         {
@@ -61,7 +62,7 @@ public final class PlayerInteractionExecutor implements AnimalInteractionExecuto
 
         int removed = amount;
 
-        if (ItemStack.isSameItem(this.player.getItemInHand(this.hand), consumedItem))
+        if (AnimalInteractionExecutor.matches(this.player.getItemInHand(this.hand), consumedItem, ingredient))
         {
             if (consumedItem.getMaxStackSize() == 1)
             {
@@ -91,7 +92,7 @@ public final class PlayerInteractionExecutor implements AnimalInteractionExecuto
         {
             ItemStack stack = this.player.getInventory().getItem(i);
 
-            if (ItemStack.isSameItem(stack, consumedItem))
+            if (AnimalInteractionExecutor.matches(stack, consumedItem, ingredient))
             {
                 if (consumedItem.getMaxStackSize() == 1)
                 {

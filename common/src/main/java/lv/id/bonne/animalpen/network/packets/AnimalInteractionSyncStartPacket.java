@@ -6,6 +6,7 @@ import java.util.function.Supplier;
 import dev.architectury.networking.NetworkManager;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import net.fabricmc.api.EnvType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 
 
@@ -34,6 +35,11 @@ public record AnimalInteractionSyncStartPacket(int entityCount)
 
         ctx.get().queue(() ->
         {
+            if (Minecraft.getInstance().hasSingleplayerServer())
+            {
+                return;
+            }
+
             AnimalPenInteractionRegistry.clear();
             AnimalPenInteractionRegistry.setEntityCount(pkt.entityCount());
         });
