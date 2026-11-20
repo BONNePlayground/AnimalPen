@@ -44,7 +44,8 @@ public class Configuration
             this.growAviaryMob == null ||
             this.aviaryMobSize == null ||
             this.aviaryMobSize <= 0 ||
-            this.blockDispenserInteractions == null;
+            this.blockDispenserInteractions == null ||
+            this.dropExperience == null;
     }
 
 
@@ -116,6 +117,11 @@ public class Configuration
         if (this.blockDispenserInteractions == null || init)
         {
             this.blockDispenserInteractions = false;
+        }
+
+        if (this.dropExperience == null || init)
+        {
+            this.dropExperience = true;
         }
 
         if (init)
@@ -318,6 +324,17 @@ public class Configuration
     }
 
 
+    /**
+     * Is drop experience boolean.
+     *
+     * @return the boolean
+     */
+    public boolean isDropExperience()
+    {
+        return this.dropExperience;
+    }
+
+
     public static Configuration getDefaultConfig()
     {
         Configuration configuration = new Configuration();
@@ -508,6 +525,17 @@ public class Configuration
     }
 
 
+    /**
+     * Sets drop experience.
+     *
+     * @param dropExperience the drop experience
+     */
+    public void setDropExperience(boolean dropExperience)
+    {
+        this.dropExperience = dropExperience;
+    }
+
+
 // ---------------------------------------------------------------------
 // Section: variables
 // ---------------------------------------------------------------------
@@ -608,6 +636,12 @@ public class Configuration
     @Expose
     @SerializedName("block_dispenser_interaction")
     private Boolean blockDispenserInteractions;
+
+    @JsonComment("Allows to toggle if killing animals in pens, aviaries, and aquariums should drop experience.")
+    @JsonComment("Default value = true")
+    @Expose
+    @SerializedName("drop_experience")
+    private Boolean dropExperience;
 
     @JsonComment("Debug code to indicate problems.")
     @Expose
