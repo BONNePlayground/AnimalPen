@@ -43,7 +43,7 @@ public record RequestVariantData(BlockPos blockPos) implements CustomPacketPaylo
                 return;
             }
 
-            if (!PacketUtils.canReach(player, blockPos))
+            if (!player.canInteractWithBlock(blockPos, 1.0))
             {
                 // Too far from player.
                 return;

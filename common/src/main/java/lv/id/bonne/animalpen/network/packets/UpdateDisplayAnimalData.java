@@ -31,7 +31,7 @@ public record UpdateDisplayAnimalData(BlockPos position, int index) implements C
 
         packetContext.queue(() ->
         {
-            if (!PacketUtils.canReach(packetContext.getPlayer(), blockPos))
+            if (!packetContext.getPlayer().canInteractWithBlock(blockPos, 1.0))
             {
                 // Too far from player.
                 return;

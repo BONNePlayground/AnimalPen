@@ -44,7 +44,7 @@ public record ChangeDecorationData(BlockPos position, int index) implements Cust
                 return;
             }
 
-            if (!PacketUtils.canReach(packetContext.getPlayer(), blockPos))
+            if (!packetContext.getPlayer().canInteractWithBlock(blockPos, 1.0))
             {
                 // Too far from player.
                 return;

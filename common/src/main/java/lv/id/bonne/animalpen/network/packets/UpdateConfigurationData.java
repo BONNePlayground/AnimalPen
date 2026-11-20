@@ -38,7 +38,7 @@ public record UpdateConfigurationData(BlockPos position, long size, long protect
 
         packetContext.queue(() ->
         {
-            if (!PacketUtils.canReach(packetContext.getPlayer(), blockPos))
+            if (!packetContext.getPlayer().canInteractWithBlock(blockPos, 1.0))
             {
                 // Too far from player.
                 return;
