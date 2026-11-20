@@ -228,7 +228,7 @@ public class VariantsConfigScreen extends Screen
             UpdateConfigurationData.encode(this.parent.getPosition(),
                 this.displayAnimalAmount,
                 this.minimalAnimalCount,
-                this.enableProtection ? this.minecraft.player.getUUID() : null));
+                this.enableProtection));
     }
 
 
