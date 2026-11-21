@@ -89,7 +89,10 @@ public sealed interface CooldownEntry permits
         @Override
         public long calculateCooldown(long animalCount)
         {
-            return this.min + Randomized.RANDOM.nextInt(this.max - this.min + 1);
+            int low = Math.min(this.min, this.max);
+            int high = Math.max(this.min, this.max);
+
+            return Randomized.RANDOM.nextInt(low, high + 1);
         }
 
 

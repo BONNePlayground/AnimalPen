@@ -26,6 +26,7 @@ import lv.id.bonne.animalpen.network.packets.*;
 import lv.id.bonne.animalpen.registries.*;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
@@ -108,21 +109,7 @@ public final class AnimalPen
         NetworkManager.registerS2CPayloadType(AnimalInteractionSyncEndPacket.ID, AnimalInteractionSyncEndPacket.STREAM_CODEC);
         NetworkManager.registerS2CPayloadType(UpdateVariantScreenData.ID, UpdateVariantScreenData.STREAM_CODEC);
 
-        PlayerEvent.PLAYER_JOIN.register(player ->
-        {
-            Map<ResourceKey<EntityType<?>>, List<AnimalInteraction>> data = AnimalPenInteractionRegistry.getAll();
-
-            NetworkManager.sendToPlayer(player,
-                new AnimalInteractionSyncStartPacket(data.size()));
-
-            for (var entry : data.entrySet())
-            {
-                NetworkManager.sendToPlayer(player,
-                    new AnimalInteractionSyncEntityPacket(entry.getKey(), entry.getValue()));
-            }
-
-            NetworkManager.sendToPlayer(player, new AnimalInteractionSyncEndPacket());
-        });
+        PlayerEvent.PLAYER_JOIN.register(AnimalPen::syncInteractions);
 
         InteractionEvent.INTERACT_ENTITY.register((player, entity, hand) ->
         {
@@ -152,6 +139,29 @@ public final class AnimalPen
 
             return EventResult.pass();
         });
+    }
+
+
+    /**
+     * This method sends all animal interactions to given player.
+     * It is called when player joins and after datapacks are reloaded.
+     *
+     * @param player The player who receives interactions.
+     */
+    public static void syncInteractions(ServerPlayer player)
+    {
+        Map<ResourceKey<EntityType<?>>, List<AnimalInteraction>> data = AnimalPenInteractionRegistry.getAll();
+
+        NetworkManager.sendToPlayer(player,
+            new AnimalInteractionSyncStartPacket(data.size()));
+
+        for (var entry : data.entrySet())
+        {
+            NetworkManager.sendToPlayer(player,
+                new AnimalInteractionSyncEntityPacket(entry.getKey(), entry.getValue()));
+        }
+
+        NetworkManager.sendToPlayer(player, new AnimalInteractionSyncEndPacket());
     }
 
 
