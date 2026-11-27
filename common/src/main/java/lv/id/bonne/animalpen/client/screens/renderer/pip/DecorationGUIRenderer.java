@@ -64,7 +64,7 @@ public class DecorationGUIRenderer extends PictureInPictureRenderer<DecorationGU
             renderState.blockState(),
             pose,
             this.bufferSource,
-            LightTexture.FULL_BLOCK,
+            LightTexture.FULL_BRIGHT,
             OverlayTexture.NO_OVERLAY);
 
         pose.popPose();

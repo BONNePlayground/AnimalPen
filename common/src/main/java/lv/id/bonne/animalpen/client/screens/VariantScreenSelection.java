@@ -36,15 +36,12 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.CommonColors;
 import net.minecraft.util.Mth;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.TagValueOutput;
-import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.block.state.BlockState;
 
 
@@ -146,32 +143,19 @@ public class VariantScreenSelection extends Screen
 
         // Create display entity.
 
-        this.blockEntityInterface.getStoredAnimal().ifPresent(storedAnimal -> {
-            try (ProblemReporter.ScopedCollector scopedCollector =
-                     new ProblemReporter.ScopedCollector(storedAnimal.problemPath(), AnimalPen.LOGGER))
+        this.blockEntityInterface.getStoredAnimal().ifPresent(storedAnimal ->
+        {
+            if (storedAnimal.getType().create(this.minecraft.level, EntitySpawnReason.TRIGGERED) instanceof Mob mob)
             {
-                TagValueOutput tagValueOutput = TagValueOutput.createWithContext(scopedCollector,
-                    storedAnimal.registryAccess());
+                AnimalPenVariantHelper.loadMob(mob, AnimalPenVariantHelper.saveMob(storedAnimal));
+                this.displayEntity = mob;
 
-                storedAnimal.save(tagValueOutput);
+                float width = this.displayEntity.getBbWidth();
+                float height = this.displayEntity.getBbHeight();
 
-                ValueInput valueInput = TagValueInput.create(scopedCollector,
-                    storedAnimal.registryAccess(),
-                    tagValueOutput.buildResult());
+                float entitySize = Math.max(1F, Math.max(width, height));
 
-                EntityType.create(valueInput, this.minecraft.level, EntitySpawnReason.TRIGGERED).
-                    map(entity -> (LivingEntity) entity).
-                    ifPresent(entity ->
-                    {
-                        this.displayEntity = entity;
-
-                        float width = this.displayEntity.getBbWidth();
-                        float height = this.displayEntity.getBbHeight();
-
-                        float entitySize = Math.max(1F, Math.max(width, height));
-
-                        this.entityScale = 60F / entitySize * 0.8F;
-                    });
+                this.entityScale = 60F / entitySize * 0.8F;
             }
         });
 
@@ -393,7 +377,7 @@ public class VariantScreenSelection extends Screen
             this.title,
             this.leftPos + 88 - this.font.width(this.title) / 2,
             this.topPos + 3 + 7 - this.font.lineHeight / 2,
-            -1,
+            CommonColors.DARK_GRAY,
             false);
 
         this.renderTooltips(graphics, mouseX, mouseY, partialTicks);
@@ -1018,7 +1002,7 @@ public class VariantScreenSelection extends Screen
 
         // Update current client gui.
         this.cachedVariants.getCompound(this.selectedButton).ifPresent(variantTag ->
-            AnimalPenVariantHelper.loadMob((Mob) this.displayEntity, variantTag));
+            AnimalPenVariantHelper.loadMob(this.displayEntity, variantTag));
 
         this.selectedButton = -1;
     }
@@ -1066,22 +1050,14 @@ public class VariantScreenSelection extends Screen
         }
         else
         {
-            try (ProblemReporter.ScopedCollector scopedCollector =
-                     new ProblemReporter.ScopedCollector(this.displayEntity.problemPath(), AnimalPen.LOGGER))
-            {
-                TagValueOutput valueOutput =
-                    TagValueOutput.createWithContext(scopedCollector, this.displayEntity.registryAccess());
-                this.blockEntityInterface.getStoredAnimal().ifPresent(entity -> entity.save(valueOutput));
-                tag = valueOutput.buildResult();
-            }
+            tag = this.blockEntityInterface.getStoredAnimal().
+                map(AnimalPenVariantHelper::saveMob).
+                orElseGet(CompoundTag::new);
         }
 
-        try (ProblemReporter.ScopedCollector scopedCollector =
-                 new ProblemReporter.ScopedCollector(this.displayEntity.problemPath(), AnimalPen.LOGGER))
+        if (this.displayEntity != null)
         {
-            ValueInput valueInput =
-                TagValueInput.create(scopedCollector, this.displayEntity.registryAccess(), tag);
-            this.displayEntity.load(valueInput);
+            AnimalPenVariantHelper.loadMob(this.displayEntity, tag);
         }
 
         this.currentXOnEntity = 0;
@@ -1518,7 +1494,7 @@ public class VariantScreenSelection extends Screen
     /**
      * The entity that is rendered in menu.
      */
-    private LivingEntity displayEntity;
+    private Mob displayEntity;
 
     /**
      * The scale of the entity.
