@@ -7,6 +7,7 @@ import dev.architectury.networking.NetworkManager;
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import net.fabricmc.api.EnvType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -31,6 +32,11 @@ public record AnimalInteractionSyncStartPacket(int entityCount) implements Custo
 
         packetContext.queue(() ->
         {
+            if (Minecraft.getInstance().hasSingleplayerServer())
+            {
+                return;
+            }
+
             AnimalPenInteractionRegistry.clear();
             AnimalPenInteractionRegistry.setEntityCount(data.entityCount());
         });

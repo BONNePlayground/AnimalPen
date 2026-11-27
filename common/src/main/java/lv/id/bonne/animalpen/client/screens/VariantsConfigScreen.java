@@ -3,7 +3,6 @@ package lv.id.bonne.animalpen.client.screens;
 
 import java.util.Objects;
 
-import java.util.Optional;
 
 import dev.architectury.networking.NetworkManager;
 import lv.id.bonne.animalpen.AnimalPen;
@@ -209,7 +208,7 @@ public class VariantsConfigScreen extends Screen
         NetworkManager.sendToServer(new UpdateConfigurationData(this.parent.getPosition(),
             this.displayAnimalAmount,
             this.minimalAnimalCount,
-            Optional.ofNullable(this.enableProtection ? this.minecraft.player.getUUID() : null)));
+            this.enableProtection));
     }
 
 

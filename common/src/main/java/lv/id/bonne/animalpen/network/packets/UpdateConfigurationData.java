@@ -2,14 +2,11 @@ package lv.id.bonne.animalpen.network.packets;
 
 
 import org.jetbrains.annotations.NotNull;
-import java.util.Optional;
-import java.util.UUID;
 
 import dev.architectury.networking.NetworkManager;
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -19,8 +16,13 @@ import net.minecraft.world.level.Level;
 
 /**
  * This is a simple packet send from client to server to indicate that animal display size is changed.
+ *
+ * @param position The block position that is affected.
+ * @param size The new displaySize of entity.
+ * @param protectedAmount The amount of animals that cannot be removed from pen.
+ * @param protect Indicates if pen should be locked to the sender.
  */
-public record UpdateConfigurationData(BlockPos position, long size, long protectedAmount, Optional<UUID> uuid) implements CustomPacketPayload
+public record UpdateConfigurationData(BlockPos position, long size, long protectedAmount, boolean protect) implements CustomPacketPayload
 {
     /**
      * This method handles incoming packet on server.
@@ -32,10 +34,16 @@ public record UpdateConfigurationData(BlockPos position, long size, long protect
         BlockPos blockPos = data.position();
         long displaySize = data.size();
         long protectedAmount = data.protectedAmount();
-        Optional<UUID> owner = data.uuid();
+        boolean protect = data.protect();
 
         packetContext.queue(() ->
         {
+            if (!packetContext.getPlayer().canInteractWithBlock(blockPos, 1.0))
+            {
+                // Too far from player.
+                return;
+            }
+
             Level level = packetContext.getPlayer().level();
 
             if (level.getBlockEntity(blockPos) instanceof AbstractAnimalPenBlockEntity animalPen)
@@ -45,7 +53,8 @@ public record UpdateConfigurationData(BlockPos position, long size, long protect
                 {
                     animalPen.setAnimalDisplaySize(displaySize);
                     animalPen.setProtectedAmount(protectedAmount);
-                    animalPen.setOwner(owner.orElse(null));
+                    // Pen can be locked only to the player who sent the packet.
+                    animalPen.setOwner(protect ? packetContext.getPlayer().getUUID() : null);
                 }
             }
             else
@@ -72,7 +81,7 @@ public record UpdateConfigurationData(BlockPos position, long size, long protect
         BlockPos.STREAM_CODEC, UpdateConfigurationData::position,
         ByteBufCodecs.VAR_LONG, UpdateConfigurationData::size,
         ByteBufCodecs.VAR_LONG, UpdateConfigurationData::protectedAmount,
-        ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), UpdateConfigurationData::uuid,
+        ByteBufCodecs.BOOL, UpdateConfigurationData::protect,
         UpdateConfigurationData::new
     );
 }

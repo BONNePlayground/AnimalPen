@@ -12,6 +12,7 @@
     "MixinHoneycombItem",
     "MixinLevelChunk",
     "MixinLightingBolt",
+    "PlayerListReloadMixin",
     "SheepMixin",
     "accessors.EntityAccessor",
     "accessors.MushroomCowAccessor"
