@@ -85,6 +85,13 @@ public abstract class AbstractAnimalStorageItem extends Item
 
     public static void verifyComponentsAfterLoad(ItemStack itemStack)
     {
+        if (!itemStack.has(DataComponents.CUSTOM_DATA) &&
+            !itemStack.has(AnimalPenDataComponentRegistry.ENTITY_VARIANTS.get()) &&
+            !itemStack.has(DataComponents.ENTITY_DATA))
+        {
+            return;
+        }
+
         // Minecraft 1.20.4 < upgrade to 1.20.5+
         CustomData customData = itemStack.get(DataComponents.CUSTOM_DATA);
 
@@ -173,7 +180,7 @@ public abstract class AbstractAnimalStorageItem extends Item
 
         if (customEntityData != null)
         {
-            CompoundTag compoundTag = customEntityData.getUnsafe();
+            CompoundTag compoundTag = customEntityData.copyTagWithoutId();
 
             // Target animal count as other data is lost (cooldowns are not worth the effort)
             if (compoundTag.contains(AnimalPenCompoundTags.TAG_AMOUNT))

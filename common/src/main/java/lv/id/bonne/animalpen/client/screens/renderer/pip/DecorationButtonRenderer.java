@@ -8,12 +8,8 @@ package lv.id.bonne.animalpen.client.screens.renderer.pip;
 
 
 import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 import lv.id.bonne.animalpen.client.screens.renderer.state.DecorationButtonRenderState;
 import net.minecraft.client.Minecraft;
