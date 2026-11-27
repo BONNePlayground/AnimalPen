@@ -19,6 +19,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * This class manages animal pen data accessing, storing and deleting.
+ * All data is stored in overworld data storage, so cages keep their variants between dimensions.
  */
 public class IndividualPenStorage extends SavedData
 {
@@ -45,8 +46,7 @@ public class IndividualPenStorage extends SavedData
     public void setVariants(List<CompoundTag> variants)
     {
         ListTag tag = new ListTag();
-        tag.addAll(variants);
-
+        variants.forEach(variant -> tag.add(variant.copy()));
         this.variants = tag;
         this.setDirty();
     }
@@ -58,7 +58,7 @@ public class IndividualPenStorage extends SavedData
 
     public static IndividualPenStorage getOrCreate(ServerLevel level, UUID penId)
     {
-        return level.getDataStorage().computeIfAbsent(type(penId));
+        return level.getServer().overworld().getDataStorage().computeIfAbsent(type(penId));
     }
 
 

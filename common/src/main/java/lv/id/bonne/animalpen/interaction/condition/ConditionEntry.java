@@ -7,6 +7,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import org.jetbrains.annotations.NotNull;
 
 import lv.id.bonne.animalpen.AnimalPen;
+import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.interaction.value.*;
 import lv.id.bonne.animalpen.items.component.StoredMob;
 import lv.id.bonne.animalpen.items.component.StoredMobData;
@@ -21,15 +22,17 @@ import net.minecraft.util.StringRepresentable;
 public sealed interface ConditionEntry permits
     ConditionEntry.MobCondition,
     ConditionEntry.AmountCondition,
-    ConditionEntry.PropertiesCondition
+    ConditionEntry.PropertiesCondition,
+    ConditionEntry.ProtectionCondition
 {
     /**
      * This method checks if given tag fulfills required conditions.
      *
      * @param dataHolder The tag that contains all data.
+     * @param pen The block entity where animal is stored.
      * @return {@code true} if condition is matched, {@code false} otherwise.
      */
-    boolean matchCondition(DataComponentHolder dataHolder);
+    boolean matchCondition(DataComponentHolder dataHolder, AbstractAnimalPenBlockEntity pen);
 
 
     /**
@@ -38,7 +41,7 @@ public sealed interface ConditionEntry permits
     public record MobCondition(String key, Operator operator, Value value) implements ConditionEntry
     {
         @Override
-        public boolean matchCondition(DataComponentHolder dataHolder)
+        public boolean matchCondition(DataComponentHolder dataHolder, AbstractAnimalPenBlockEntity pen)
         {
             StoredMob storedMob = dataHolder.get(AnimalPenDataComponentRegistry.MOB_COMPONENT.get());
 
@@ -71,7 +74,7 @@ public sealed interface ConditionEntry permits
     public record AmountCondition(Operator operator, long value) implements ConditionEntry
     {
         @Override
-        public boolean matchCondition(DataComponentHolder dataHolder)
+        public boolean matchCondition(DataComponentHolder dataHolder, AbstractAnimalPenBlockEntity pen)
         {
             StoredMobData storedMobData = dataHolder.get(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get());
 
@@ -102,7 +105,7 @@ public sealed interface ConditionEntry permits
     public record PropertiesCondition(String key, Operator operator, Value value) implements ConditionEntry
     {
         @Override
-        public boolean matchCondition(DataComponentHolder dataHolder)
+        public boolean matchCondition(DataComponentHolder dataHolder, AbstractAnimalPenBlockEntity pen)
         {
             StoredMobData storedMobData = dataHolder.get(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get());
 
@@ -124,11 +127,28 @@ public sealed interface ConditionEntry permits
     }
 
 
+    /**
+     * This condition checks if animal can be removed from pen without going below its protected amount.
+     */
+    public record ProtectionCondition() implements ConditionEntry
+    {
+        @Override
+        public boolean matchCondition(DataComponentHolder dataHolder, AbstractAnimalPenBlockEntity pen)
+        {
+            return pen.getRemovableAmount() > 0;
+        }
+
+
+        public static final MapCodec<ProtectionCondition> CODEC = MapCodec.unit(new ProtectionCondition());
+    }
+
+
     enum ConditionType implements StringRepresentable
     {
         AMOUNT("amount"),
         MOB("mob"),
-        PROPERTIES("data");
+        PROPERTIES("data"),
+        PROTECTION("protection");
 
         ConditionType(String name)
         {
@@ -158,11 +178,13 @@ public sealed interface ConditionEntry permits
                 case ConditionEntry.AmountCondition ignored -> ConditionEntry.ConditionType.AMOUNT;
                 case ConditionEntry.MobCondition ignored -> ConditionEntry.ConditionType.MOB;
                 case ConditionEntry.PropertiesCondition ignored -> ConditionEntry.ConditionType.PROPERTIES;
+                case ConditionEntry.ProtectionCondition ignored -> ConditionEntry.ConditionType.PROTECTION;
             },
             type -> switch (type) {
                 case AMOUNT -> ConditionEntry.AmountCondition.CODEC;
                 case MOB -> ConditionEntry.MobCondition.CODEC;
                 case PROPERTIES -> ConditionEntry.PropertiesCondition.CODEC;
+                case PROTECTION -> ConditionEntry.ProtectionCondition.CODEC;
             }
         );
 }

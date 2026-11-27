@@ -8,6 +8,9 @@ package lv.id.bonne.animalpen.items.component;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.UnmodifiableView;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -22,6 +25,30 @@ public record StoredMobData(long animalCount, Map<String, Integer> properties, M
     {
         properties = new HashMap<>(properties);
         cooldowns  = new HashMap<>(cooldowns);
+    }
+
+
+    /**
+     * @return Read-only view of stored properties.
+     */
+    @Override
+    @UnmodifiableView
+    @NotNull
+    public Map<String, Integer> properties()
+    {
+        return Collections.unmodifiableMap(this.properties);
+    }
+
+
+    /**
+     * @return Read-only view of stored cooldowns.
+     */
+    @Override
+    @UnmodifiableView
+    @NotNull
+    public Map<String, Long> cooldowns()
+    {
+        return Collections.unmodifiableMap(this.cooldowns);
     }
 
 
