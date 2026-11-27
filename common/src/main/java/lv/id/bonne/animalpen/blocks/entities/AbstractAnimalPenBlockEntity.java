@@ -40,11 +40,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -59,6 +61,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -116,8 +119,17 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         this.deathTicker.clear();
         this.ownerUUID = null;
 
-        tag.getCompound(AnimalPenCompoundTags.TAG_INVENTORY).ifPresent(inventoryTag ->
-            ContainerHelper.loadAllItems(inventoryTag, this.inventory.getItems(), provider));
+        Tag inventoryTag = tag.get(AnimalPenCompoundTags.TAG_INVENTORY);
+
+        if (inventoryTag instanceof ListTag legacyInventory)
+        {
+            // Upgrade from < 1.20.5 versions, where inventory was saved as a list.
+            this.inventory.fromTag(legacyInventory, provider);
+        }
+        else if (inventoryTag instanceof CompoundTag inventoryCompound)
+        {
+            ContainerHelper.loadAllItems(inventoryCompound, this.inventory.getItems(), provider);
+        }
 
         tag.getIntArray(AnimalPenCompoundTags.TAG_DEATH_TICKER).ifPresent(deaths -> {
             for (int death : deaths)
@@ -132,10 +144,6 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         {
             DataResult<UUID> parse = UUIDUtil.CODEC.parse(NbtOps.INSTANCE, tag.get(AnimalPenCompoundTags.TAG_OWNER_UUID));
             this.ownerUUID = parse.result().orElse(null);
-        }
-        else
-        {
-            this.ownerUUID = null;
         }
 
         this.protectedAmount = tag.getLongOr(AnimalPenCompoundTags.TAG_KEEP_AMOUNT, 0);
@@ -1584,6 +1592,25 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         public boolean canPlaceItem(int slot, ItemStack stack)
         {
             return AbstractAnimalPenBlockEntity.this.validateItemStack(stack);
+        }
+
+
+        @Override
+        public void fromTag(ListTag listTag, HolderLookup.Provider provider)
+        {
+            this.clearContent();
+
+            for (int i = 0; i < listTag.size(); ++i)
+            {
+                CompoundTag tag = listTag.getCompoundOrEmpty(i);
+                ItemStack.parse(provider, tag).ifPresent(itemStack ->
+                {
+                    tag.getCompound("tag").ifPresent(oldTag ->
+                        itemStack.set(DataComponents.CUSTOM_DATA, CustomData.of(oldTag)));
+
+                    this.addItem(itemStack);
+                });
+            }
         }
 
 
