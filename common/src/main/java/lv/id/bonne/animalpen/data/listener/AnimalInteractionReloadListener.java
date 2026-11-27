@@ -43,6 +43,9 @@ public class AnimalInteractionReloadListener extends SimpleJsonResourceReloadLis
             });
         });
 
+        // Sort once after loading, so processing can rely on the order.
+        AnimalPenInteractionRegistry.sort();
+
         AnimalPen.LOGGER.info(
             "Loaded " + AnimalPenInteractionRegistry.getAmount() + " animal interaction entries.");
     }

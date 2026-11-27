@@ -66,9 +66,7 @@ public final class EntityFunctionEntry
         @Nullable String dataKey,
         @Nullable Value dataValue)
     {
-        // Try new interaction. If it fails, backup to old one.
-        return this.function.interactDispenser(level, inventory, index, item, amount, mob, componentHolder, pos, dataKey, dataValue)
-            || this.function.interactDispenser(level, inventory, item, amount, mob, componentHolder, pos, dataKey, dataValue);
+        return this.function.interactDispenser(level, inventory, index, item, amount, mob, componentHolder, pos, dataKey, dataValue);
     }
 
 
@@ -84,6 +82,12 @@ public final class EntityFunctionEntry
             level, mob, componentHolder, pos,
             dataKey, dataValue
         );
+    }
+
+
+    public long removedAnimals()
+    {
+        return this.function.removedAnimals();
     }
 
 

@@ -2,6 +2,7 @@ package lv.id.bonne.animalpen.processing.executor;
 
 
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
+import lv.id.bonne.animalpen.interaction.ingredient.CustomIngredient;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.util.AnimalPenItemHelper;
 import lv.id.bonne.animalpen.util.ItemTransferUtil;
@@ -31,7 +32,7 @@ public final class DispenserInteractionExecutor implements AnimalInteractionExec
 
 
     @Override
-    public int countAvailable(ItemStack item)
+    public int countAvailable(ItemStack item, CustomIngredient ingredient)
     {
         int count = 0;
 
@@ -39,7 +40,7 @@ public final class DispenserInteractionExecutor implements AnimalInteractionExec
         {
             ItemStack containerItem = this.container.getItem(i);
 
-            if (ItemStack.isSameItem(containerItem, item))
+            if (AnimalInteractionExecutor.matches(containerItem, item, ingredient))
             {
                 count += containerItem.getCount();
             }
@@ -50,18 +51,19 @@ public final class DispenserInteractionExecutor implements AnimalInteractionExec
 
 
     @Override
-    public void consume(ItemStack consumedItem, int amount)
+    public void consume(ItemStack consumedItem, int amount, CustomIngredient ingredient)
     {
         // Start with initial item index.
         int removed = this.removeAndReturnRemining(consumedItem,
             this.index,
-            amount);
+            amount,
+            ingredient);
 
         for (int i = 0; i < this.container.getContainerSize() && removed > 0; i++)
         {
             if (i != this.index)
             {
-                removed = this.removeAndReturnRemining(consumedItem, i, removed);
+                removed = this.removeAndReturnRemining(consumedItem, i, removed, ingredient);
             }
         }
     }
@@ -94,14 +96,17 @@ public final class DispenserInteractionExecutor implements AnimalInteractionExec
             if (result.isEmpty())
             {
                 consumedItem.shrink(1);
-                return lootItem;
+                result = lootItem;
             }
             else
             {
                 consumedItem.shrink(1);
                 this.drop(lootItem);
-                return result;
             }
+
+            // Put the new item in dispenser slot, as the old one is used up.
+            this.container.setItem(this.index, result);
+            return result;
         }
         else
         {
@@ -149,13 +154,17 @@ public final class DispenserInteractionExecutor implements AnimalInteractionExec
      * @param consumedItem the consumed item that need to be removed.
      * @param index the index of item that is removed from inventory
      * @param leftOver the left-over amount of items to be removed
+     * @param ingredient the interaction ingredient that items must match
      * @return the remining items that still requires removing from inventory.
      */
-    private int removeAndReturnRemining(ItemStack consumedItem, int index, int leftOver)
+    private int removeAndReturnRemining(ItemStack consumedItem,
+        int index,
+        int leftOver,
+        CustomIngredient ingredient)
     {
         ItemStack stack = this.container.getItem(index);
 
-        if (ItemStack.isSameItem(stack, consumedItem))
+        if (AnimalInteractionExecutor.matches(stack, consumedItem, ingredient))
         {
             if (consumedItem.getMaxStackSize() == 1)
             {

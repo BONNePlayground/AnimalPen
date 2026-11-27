@@ -7,6 +7,7 @@ import java.util.List;
 
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -19,6 +20,8 @@ public class AnimalPenRenderState extends BlockEntityRenderState
     {
         this.facing = Direction.NORTH;
         this.dyingEntity = new ArrayList<>();
+        this.cooldownLines = List.of();
+        this.cooldownIcons = List.of();
     }
 
 
@@ -56,4 +59,9 @@ public class AnimalPenRenderState extends BlockEntityRenderState
      * Needed for displaying the cooldown lines above entity
      */
     public List<Pair<ItemStack[], Component>> cooldownLines;
+
+    /**
+     * Resolved item models for icons in each cooldown line. Missing icons are null.
+     */
+    public List<ItemStackRenderState[]> cooldownIcons;
 }

@@ -3,7 +3,7 @@ package lv.id.bonne.animalpen.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonSyntaxException;
+import com.google.gson.JsonParseException;
 import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
@@ -81,7 +81,7 @@ public class ConfigurationManager
                 this.writeConfig(false);
             }
         }
-        catch (JsonSyntaxException var2)
+        catch (JsonParseException var2)
         {
             this.reset();
 
@@ -104,22 +104,29 @@ public class ConfigurationManager
 
 
     /**
-     * Reload config configuration.
+     * Reload config configuration. Current configuration is kept if file cannot be read or is invalid.
+     *
+     * @return {@code true} if config was reloaded, {@code false} otherwise.
      */
-    public void reloadConfig()
+    public boolean reloadConfig()
     {
         try (FileReader reader = new FileReader(this.getConfigFile()))
         {
-            this.configuration = this.gson.fromJson(reader, Configuration.class);
+            Configuration newConfiguration = this.gson.fromJson(reader, Configuration.class);
 
-            if (this.isInvalid())
+            if (newConfiguration == null || newConfiguration.isInvalid())
             {
-                AnimalPen.LOGGER.error("Failed to validate config.");
+                AnimalPen.LOGGER.error("Failed to validate config. Keeping previous config.");
+                return false;
             }
+
+            this.configuration = newConfiguration;
+            return true;
         }
-        catch (IOException var2)
+        catch (JsonParseException | IOException e)
         {
-            AnimalPen.LOGGER.error("Failed to read config. " + var2.getMessage());
+            AnimalPen.LOGGER.error("Failed to read config. Keeping previous config. " + e.getMessage());
+            return false;
         }
     }
 

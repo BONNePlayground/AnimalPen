@@ -85,6 +85,13 @@ public abstract class AbstractAnimalStorageItem extends Item
 
     public static void verifyComponentsAfterLoad(ItemStack itemStack)
     {
+        if (!itemStack.has(DataComponents.CUSTOM_DATA) &&
+            !itemStack.has(AnimalPenDataComponentRegistry.ENTITY_VARIANTS.get()) &&
+            !itemStack.has(DataComponents.ENTITY_DATA))
+        {
+            return;
+        }
+
         // Minecraft 1.20.4 < upgrade to 1.20.5+
         CustomData customData = itemStack.get(DataComponents.CUSTOM_DATA);
 
@@ -114,8 +121,8 @@ public abstract class AbstractAnimalStorageItem extends Item
                 CompoundTag cooldowns = animalData.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_COOLDOWN);
 
                 Map<String, Long> cooldownMap = new HashMap<>(cooldowns.size());
-                cooldowns.entrySet().forEach(key ->
-                    cooldownMap.put(key.getKey(), cooldowns.getLongOr(key.getKey(), 0L)));
+                cooldowns.keySet().forEach(key ->
+                    cooldownMap.put(key, cooldowns.getLongOr(key, 0L)));
 
                 animalData.remove(AnimalPenCompoundTags.TAG_AMOUNT);
                 animalData.remove(AnimalPenCompoundTags.TAG_COOLDOWN);
@@ -125,7 +132,7 @@ public abstract class AbstractAnimalStorageItem extends Item
                     propertiesMap.put(key, animalData.getIntOr(key, 0)));
 
                 itemStack.set(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get(),
-                    StoredMobData.of(animalCount, propertiesMap, new HashMap<>()));
+                    StoredMobData.of(animalCount, propertiesMap, cooldownMap));
             }
 
             // Target animal itself
@@ -173,7 +180,7 @@ public abstract class AbstractAnimalStorageItem extends Item
 
         if (customEntityData != null)
         {
-            CompoundTag compoundTag = customEntityData.getUnsafe();
+            CompoundTag compoundTag = customEntityData.copyTagWithoutId();
 
             // Target animal count as other data is lost (cooldowns are not worth the effort)
             if (compoundTag.contains(AnimalPenCompoundTags.TAG_AMOUNT))
@@ -414,7 +421,7 @@ public abstract class AbstractAnimalStorageItem extends Item
         pos.add(DoubleTag.valueOf(releaseBlock.getY()));
         pos.add(DoubleTag.valueOf(releaseBlock.getZ() + 0.5));
 
-        CompoundTag animalTag = storedMob.tag();
+        CompoundTag animalTag = storedMob.tag().copy();
 
         animalTag.put("Pos", pos);
         animalTag.remove("UUID");

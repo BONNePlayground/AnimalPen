@@ -31,6 +31,12 @@ public record RemoveDisplayAnimalData(BlockPos position, int index) implements C
 
         packetContext.queue(() ->
         {
+            if (!packetContext.getPlayer().isWithinBlockInteractionRange(blockPos, 1.0))
+            {
+                // Too far from player.
+                return;
+            }
+
             Level level = packetContext.getPlayer().level();
 
             if (level.getBlockEntity(blockPos) instanceof AbstractAnimalPenBlockEntity animalPen)

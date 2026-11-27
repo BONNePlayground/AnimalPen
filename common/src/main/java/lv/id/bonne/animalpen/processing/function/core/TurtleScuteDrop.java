@@ -9,6 +9,7 @@ package lv.id.bonne.animalpen.processing.function.core;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 
 import lv.id.bonne.animalpen.AnimalPen;
@@ -55,7 +56,7 @@ public class TurtleScuteDrop implements EntityFunction.ProcessEntityFunction
             return false;
         }
 
-        Map<String, Integer> properties = storedMobData.properties();
+        Map<String, Integer> properties = new HashMap<>(storedMobData.properties());
 
         int count;
 
