@@ -1149,11 +1149,8 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         storage.getVariants().remove(index);
         storage.setDirty();
 
-        if (!storage.getVariants().isEmpty())
-        {
-            itemStack.set(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get(),
-                variantKey.withSize(storage.getVariants().size()));
-        }
+        itemStack.set(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get(),
+            variantKey.withSize(storage.getVariants().size()));
 
         this.triggerUpdate();
 
