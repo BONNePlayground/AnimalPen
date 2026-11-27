@@ -90,8 +90,6 @@ public class AnimalPenVariantHelper
         }
 
         CompoundTag animalTag = AnimalPenVariantHelper.saveMob(animal);
-        animalTag.remove("Pos");
-        animalTag.remove("UUID");
 
         if (!storage.getVariants().contains(animalTag))
         {
@@ -313,6 +311,10 @@ public class AnimalPenVariantHelper
         {
             TagValueOutput tagValueOutput = TagValueOutput.createWithContext(scopedCollector, mob.registryAccess());
             mob.saveWithoutId(tagValueOutput);
+
+            // Remove Pos and UUID
+            tagValueOutput.discard("Pos");
+            tagValueOutput.discard("UUID");
 
             return tagValueOutput.buildResult();
         }
