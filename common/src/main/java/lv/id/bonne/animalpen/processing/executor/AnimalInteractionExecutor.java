@@ -1,6 +1,7 @@
 package lv.id.bonne.animalpen.processing.executor;
 
 
+import lv.id.bonne.animalpen.interaction.ingredient.CustomIngredient;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Mob;
@@ -12,10 +13,25 @@ import net.minecraft.world.item.ItemStack;
  */
 public interface AnimalInteractionExecutor
 {
-    int countAvailable(ItemStack item);
+    /**
+     * Counts items that are the same as given item and match interaction ingredient.
+     */
+    int countAvailable(ItemStack item, CustomIngredient ingredient);
 
 
-    void consume(ItemStack item, int amount);
+    /**
+     * Consumes items that are the same as given item and match interaction ingredient.
+     */
+    void consume(ItemStack item, int amount, CustomIngredient ingredient);
+
+
+    /**
+     * This method checks if stack can be consumed instead of given item.
+     */
+    static boolean matches(ItemStack stack, ItemStack item, CustomIngredient ingredient)
+    {
+        return ItemStack.isSameItem(stack, item) && ingredient.test(stack);
+    }
 
 
     void drop(ItemStack item);
