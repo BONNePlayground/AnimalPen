@@ -11,6 +11,7 @@ import com.mojang.math.Axis;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import java.util.ArrayList;
 import java.util.List;
 
 import lv.id.bonne.animalpen.AnimalPen;
@@ -32,12 +33,13 @@ import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.animal.Squid;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 
@@ -72,7 +74,6 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
         renderState.facing = blockEntity.getBlockState().getValue(AnimalPenBlock.FACING);
         renderState.animalDisplaySize = blockEntity.getAnimalDisplaySize();
         renderState.animalCount = blockEntity.getAnimalCount();
-        renderState.cooldownLines = blockEntity.getCooldownLines(true);
         renderState.level = blockEntity.getLevel();
 
         Mob animal = blockEntity.getStoredAnimal().orElse(null);
@@ -82,35 +83,127 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
             return;
         }
 
+        // Cooldown lines are built only when they are displayed, as it is called each frame.
+        if (this.minecraft.player != null && this.minecraft.player.isCrouching() ||
+            !AnimalPen.config().isShowCooldownsOnCrouch())
+        {
+            renderState.cooldownLines = blockEntity.getCooldownLines(true);
+            renderState.cooldownIcons = new ArrayList<>(renderState.cooldownLines.size());
+
+            renderState.cooldownLines.forEach(line ->
+                renderState.cooldownIcons.add(this.extractIcons(line.getLeft(), renderState.level)));
+        }
+
         // Stop animations
         this.configureAnimalPose(animal, blockEntity);
 
-        renderState.displayEntity = this.entityRenderer.extractEntity(animal, 0);
+        renderState.displayEntity = this.entityRenderer.extractEntity(animal, partialTick);
         renderState.displayEntity.lightCoords = renderState.lightCoords;
 
-        CompoundTag animalTag = AnimalPenVariantHelper.saveMob(animal);
+        if (blockEntity.getDeathTicker().isEmpty())
+        {
+            return;
+        }
 
-        // Summon entity per death on client and remove it once render state is created.
+        Mob dyingAnimal = this.getDyingAnimal(animal, blockEntity.getLevel());
+
+        if (dyingAnimal == null)
+        {
+            return;
+        }
+
+        // The same clone is reused for each death, as render state is extracted immediately.
         blockEntity.getDeathTicker().forEach(tick ->
         {
-            Entity clone = animal.getType().create(blockEntity.getLevel(), EntitySpawnReason.TRIGGERED);
+            dyingAnimal.deathTime = tick;
 
-            if (clone instanceof Mob mob)
-            {
-                AnimalPenVariantHelper.loadMob(mob, animalTag);
-                mob.setPose(Pose.DYING);
+            EntityRenderState entityRenderState = this.entityRenderer.extractEntity(dyingAnimal, partialTick);
+            entityRenderState.lightCoords = renderState.lightCoords;
 
-                mob.setPose(Pose.DYING);
-                mob.deathTime = tick;
-
-                EntityRenderState entityRenderState =
-                    this.entityRenderer.extractEntity(mob, partialTick);
-                entityRenderState.lightCoords = renderState.lightCoords;
-
-                renderState.dyingEntity.add(entityRenderState);
-                mob.remove(Entity.RemovalReason.DISCARDED);
-            }
+            renderState.dyingEntity.add(entityRenderState);
         });
+    }
+
+
+    /**
+     * This method returns cached dying animal clone for given animal. Clone is recreated only if entity type
+     * changes, and its data is reloaded only if source animal changes.
+     *
+     * @param animal The animal that dies.
+     * @param level The level where clone is created.
+     * @return The dying animal clone, or null if it cannot be created.
+     */
+    @Nullable
+    private Mob getDyingAnimal(Mob animal, Level level)
+    {
+        if (this.dyingAnimal == null || this.dyingAnimal.getType() != animal.getType())
+        {
+            Entity clone = animal.getType().create(level, EntitySpawnReason.TRIGGERED);
+            this.dyingAnimal = clone instanceof Mob mob ? mob : null;
+            this.dyingSource = null;
+        }
+
+        if (this.dyingAnimal == null)
+        {
+            return null;
+        }
+
+        if (this.dyingSource != animal)
+        {
+            AnimalPenVariantHelper.loadMob(this.dyingAnimal, AnimalPenVariantHelper.saveMob(animal));
+            this.dyingSource = animal;
+        }
+
+        this.dyingAnimal.setPose(Pose.DYING);
+
+        // Freeze entity rotation
+        this.dyingAnimal.yBodyRot = 0.0f;
+        this.dyingAnimal.setYRot(0.0f);
+        this.dyingAnimal.yHeadRot = 0.0f;
+        this.dyingAnimal.yHeadRotO = 0.0f;
+
+        this.dyingAnimal.tickCount = animal.tickCount;
+
+        if (animal instanceof Squid squid && this.dyingAnimal instanceof Squid dead)
+        {
+            dead.tentacleMovement = squid.tentacleMovement;
+            dead.oldTentacleMovement = squid.oldTentacleMovement;
+            dead.xBodyRot = squid.xBodyRot;
+            dead.xBodyRotO = squid.xBodyRotO;
+            dead.oldTentacleAngle = squid.oldTentacleAngle;
+            dead.tentacleAngle = squid.tentacleAngle;
+        }
+
+        return this.dyingAnimal;
+    }
+
+
+    /**
+     * This method resolves item models for cooldown line icons.
+     *
+     * @param items The icon items.
+     * @param level The level for item model.
+     * @return Array of two icons. Missing icons are null.
+     */
+    private ItemStackRenderState[] extractIcons(ItemStack[] items, Level level)
+    {
+        ItemStackRenderState[] icons = new ItemStackRenderState[2];
+
+        for (int i = 0; i < icons.length && i < items.length; i++)
+        {
+            if (items[i] != null)
+            {
+                icons[i] = new ItemStackRenderState();
+                this.itemModelResolver.updateForTopItem(icons[i],
+                    items[i],
+                    ItemDisplayContext.GROUND,
+                    level,
+                    null,
+                    0);
+            }
+        }
+
+        return icons;
     }
 
 
@@ -140,17 +233,11 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
             case EAST -> poseStack.mulPose(Axis.YP.rotationDegrees(270));
         }
 
-        // Optional: offset from the face of the block
-        poseStack.translate(0, 0, 0);
-
         this.renderAnimal(renderState, poseStack, submitNodeCollector, cameraRenderState);
         this.renderCounter(renderState, poseStack, submitNodeCollector, cameraRenderState);
 
-        if (this.minecraft.player != null && this.minecraft.player.isCrouching() ||
-            !AnimalPen.config().isShowCooldownsOnCrouch())
-        {
-            this.renderTextLines(renderState, poseStack, submitNodeCollector, cameraRenderState);
-        }
+        // Lines are empty if they should not be displayed.
+        this.renderTextLines(renderState, poseStack, submitNodeCollector, cameraRenderState);
 
         poseStack.popPose();
     }
@@ -289,7 +376,11 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
 
             // apply offset
             poseStack.translate(maxWidth, 0, 0);
-            this.renderTextLine(textList.get(i), renderState, poseStack, submitNodeCollector, cameraRenderState);
+            this.renderTextLine(textList.get(i),
+                renderState.cooldownIcons.get(i),
+                renderState,
+                poseStack,
+                submitNodeCollector);
 
             poseStack.popPose();
         }
@@ -363,14 +454,14 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
 
 
     private void renderTextLine(Pair<ItemStack[], Component> componentPair,
+        ItemStackRenderState[] icons,
         AnimalPenRenderState renderState,
         @NotNull PoseStack poseStack,
-        SubmitNodeCollector submitNodeCollector,
-        CameraRenderState cameraRenderState)
+        SubmitNodeCollector submitNodeCollector)
     {
         Component text = componentPair.getRight();
-        ItemStack first = componentPair.getLeft().length > 0 ? componentPair.getLeft()[0] : null;
-        ItemStack second = componentPair.getLeft().length > 1 ? componentPair.getLeft()[1] : null;
+        ItemStackRenderState first = icons[0];
+        ItemStackRenderState second = icons[1];
 
         // A bit of hacky way to compact drawing, as usually lang $s is separated with spaced.
         int whiteSpace = this.font.width(" ");
@@ -400,18 +491,7 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
                 poseStack.scale(-20f, -20f, 20f);
                 poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
 
-                // I know ths is incorrect, but I cannot be bothered to create list at the extraction
-                // to render it now...
-                ItemStackRenderState itemStackRenderState = new ItemStackRenderState();
-
-                this.itemModelResolver.updateForTopItem(itemStackRenderState,
-                    first,
-                    ItemDisplayContext.GROUND,
-                    renderState.level,
-                    null,
-                    0);
-
-                itemStackRenderState.submit(poseStack,
+                first.submit(poseStack,
                     submitNodeCollector,
                     renderState.lightCoords,
                     OverlayTexture.NO_OVERLAY,
@@ -436,18 +516,7 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
                 poseStack.scale(-20f, -20f, 20f);
                 poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
 
-                // I know ths is incorrect, but I cannot be bothered to create list at the extraction
-                // to render it now...
-                ItemStackRenderState itemStackRenderState = new ItemStackRenderState();
-
-                this.itemModelResolver.updateForTopItem(itemStackRenderState,
-                    second,
-                    ItemDisplayContext.GROUND,
-                    renderState.level,
-                    null,
-                    0);
-
-                itemStackRenderState.submit(poseStack,
+                second.submit(poseStack,
                     submitNodeCollector,
                     renderState.lightCoords,
                     OverlayTexture.NO_OVERLAY,
@@ -527,13 +596,6 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
     }
 
 
-    @Override
-    public int getViewDistance()
-    {
-        return BlockEntityRenderer.super.getViewDistance();
-    }
-
-
 // ---------------------------------------------------------------------
 // Section: Variables
 // ---------------------------------------------------------------------
@@ -546,4 +608,16 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
     private final EntityRenderDispatcher entityRenderer;
 
     private final ItemModelResolver itemModelResolver;
+
+    /**
+     * Cached clone that is used to render dying animals.
+     */
+    @Nullable
+    private Mob dyingAnimal;
+
+    /**
+     * The animal from which dying clone data was loaded.
+     */
+    @Nullable
+    private Mob dyingSource;
 }
