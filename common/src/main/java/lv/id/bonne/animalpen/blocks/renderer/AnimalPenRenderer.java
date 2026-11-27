@@ -11,10 +11,8 @@ import java.util.Optional;
 
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.entities.AnimalPenTileEntity;
-import lv.id.bonne.animalpen.mixin.accessors.EntityAccessor;
 import lv.id.bonne.animalpen.registries.AnimalPenMobAnimationsRegistry;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
 
 
@@ -58,8 +56,8 @@ public class AnimalPenRenderer extends AbstractAnimalPenRenderer<AnimalPenTileEn
     @Override
     public boolean shouldRender(AnimalPenTileEntity blockEntity, Vec3 vec3)
     {
-        return AnimalPen.config().isGrowAnimalPenMob() ||
-            super.shouldRender(blockEntity, vec3);
+        return !blockEntity.getInventory().isEmpty() &&
+            (AnimalPen.config().isGrowAnimalPenMob() || super.shouldRender(blockEntity, vec3));
     }
 
 

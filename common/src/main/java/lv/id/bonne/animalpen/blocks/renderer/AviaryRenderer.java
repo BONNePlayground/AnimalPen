@@ -12,10 +12,7 @@ import java.util.Optional;
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.entities.AviaryTileEntity;
 import lv.id.bonne.animalpen.registries.AnimalPenMobAnimationsRegistry;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ambient.Bat;
-import net.minecraft.world.entity.animal.Parrot;
 import net.minecraft.world.phys.Vec3;
 
 
@@ -59,8 +56,8 @@ public class AviaryRenderer extends AbstractAnimalPenRenderer<AviaryTileEntity>
     @Override
     public boolean shouldRender(AviaryTileEntity blockEntity, Vec3 vec3)
     {
-        return AnimalPen.config().isGrowAviaryMob() ||
-            super.shouldRender(blockEntity, vec3);
+        return !blockEntity.getInventory().isEmpty() &&
+            (AnimalPen.config().isGrowAviaryMob() || super.shouldRender(blockEntity, vec3));
     }
 
 
