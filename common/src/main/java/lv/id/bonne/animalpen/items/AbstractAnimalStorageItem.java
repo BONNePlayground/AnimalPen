@@ -114,8 +114,8 @@ public abstract class AbstractAnimalStorageItem extends Item
                 CompoundTag cooldowns = animalData.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_COOLDOWN);
 
                 Map<String, Long> cooldownMap = new HashMap<>(cooldowns.size());
-                cooldowns.entrySet().forEach(key ->
-                    cooldownMap.put(key.getKey(), cooldowns.getLongOr(key.getKey(), 0L)));
+                cooldowns.keySet().forEach(key ->
+                    cooldownMap.put(key, cooldowns.getLongOr(key, 0L)));
 
                 animalData.remove(AnimalPenCompoundTags.TAG_AMOUNT);
                 animalData.remove(AnimalPenCompoundTags.TAG_COOLDOWN);
@@ -125,7 +125,7 @@ public abstract class AbstractAnimalStorageItem extends Item
                     propertiesMap.put(key, animalData.getIntOr(key, 0)));
 
                 itemStack.set(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get(),
-                    StoredMobData.of(animalCount, propertiesMap, new HashMap<>()));
+                    StoredMobData.of(animalCount, propertiesMap, cooldownMap));
             }
 
             // Target animal itself
@@ -414,7 +414,7 @@ public abstract class AbstractAnimalStorageItem extends Item
         pos.add(DoubleTag.valueOf(releaseBlock.getY()));
         pos.add(DoubleTag.valueOf(releaseBlock.getZ() + 0.5));
 
-        CompoundTag animalTag = storedMob.tag();
+        CompoundTag animalTag = storedMob.tag().copy();
 
         animalTag.put("Pos", pos);
         animalTag.remove("UUID");
