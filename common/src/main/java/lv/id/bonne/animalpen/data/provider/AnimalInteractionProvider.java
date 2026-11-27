@@ -212,20 +212,20 @@ public class AnimalInteractionProvider implements DataProvider
                 CustomIngredient.of(ItemTags.CAMEL_HUSK_FOOD),
                 SoundEvents.CAMEL_HUSK_AMBIENT,
                 PEN_ATTACK_TOOLS,
-                CustomIngredient.EMPTY));
+                CustomIngredient.of(Items.ROTTEN_FLESH)));
 
             featureList.add(this.generateWithFoodAndAmbient(cache, EntityType.NAUTILUS,
                 CustomIngredient.of(ItemTags.NAUTILUS_FOOD),
                 false,
                 SoundEvents.NAUTILUS_AMBIENT,
                 AQUARIUM_ATTACK_TOOLS,
-                CustomIngredient.EMPTY));
+                CustomIngredient.of(Items.NAUTILUS_SHELL)));
             featureList.add(this.generateWithFoodAndAmbient(cache, EntityType.ZOMBIE_NAUTILUS,
                 CustomIngredient.of(ItemTags.NAUTILUS_FOOD),
                 false,
                 SoundEvents.ZOMBIE_NAUTILUS_AMBIENT,
                 AQUARIUM_ATTACK_TOOLS,
-                CustomIngredient.EMPTY));
+                CustomIngredient.of(Items.ROTTEN_FLESH)));
 
             // Entities with only ambient
             featureList.add(this.generateAmbient(cache, EntityType.BAT, SoundEvents.BAT_AMBIENT,
