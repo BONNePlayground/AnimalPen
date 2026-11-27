@@ -68,8 +68,7 @@ public record LootEntry(ResourceKey<LootTable> lootTable, int dropLimit, boolean
 
             if (randomItems.isEmpty())
             {
-                // Just a stop on infinite loop
-                break;
+                continue;
             }
 
             itemCount -= randomItems.stream().mapToInt(ItemStack::getCount).sum();

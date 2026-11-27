@@ -33,6 +33,13 @@ import net.minecraft.world.item.ItemUtils;
 public class BucketablePickup implements EntityFunction
 {
     @Override
+    public long removedAnimals()
+    {
+        return 1;
+    }
+
+
+    @Override
     public boolean interactPlayer(ServerPlayer player,
         InteractionHand interactionHand,
         ItemStack itemConsumed,

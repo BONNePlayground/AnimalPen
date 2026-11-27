@@ -60,7 +60,7 @@ public class DecorationGUIRenderer extends PictureInPictureRenderer<DecorationGU
 
         pose.translate(-0.5F, -0.5F, -0.5F);
 
-        Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.ITEMS_3D);
+        Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.LEVEL);
 
         ((MinecraftAccessor) Minecraft.getInstance()).getBlockModelResolver().
             update(modelState,

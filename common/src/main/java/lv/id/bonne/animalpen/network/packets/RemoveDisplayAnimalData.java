@@ -29,6 +29,12 @@ public record RemoveDisplayAnimalData(BlockPos position, int index) implements C
         BlockPos blockPos = data.position();
         int index = data.index();
 
+        if (!player.isWithinBlockInteractionRange(blockPos, 1.0))
+        {
+            // Too far from player.
+            return;
+        }
+
         ServerLevel level = player.level();
 
         if (level.getBlockEntity(blockPos) instanceof AbstractAnimalPenBlockEntity animalPen)

@@ -63,8 +63,8 @@ public class AviaryRenderer extends AbstractAnimalPenRenderer<AviaryTileEntity>
     @Override
     public boolean shouldRender(AviaryTileEntity blockEntity, Vec3 vec3)
     {
-        return AnimalPen.config().isGrowAviaryMob() ||
-            super.shouldRender(blockEntity, vec3);
+        return !blockEntity.getInventory().isEmpty() &&
+            (AnimalPen.config().isGrowAviaryMob() || super.shouldRender(blockEntity, vec3));
     }
 
 
