@@ -16,7 +16,6 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.item.v1.BlockTransformerEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
-import net.minecraft.core.Holder;
 import net.minecraft.core.component.BlockTransformer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.sounds.SoundEvents;
@@ -24,6 +23,8 @@ import net.minecraft.world.item.component.BlockTransformers;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
+import net.minecraft.world.level.levelgen.feature.stateproviders.CopyPropertiesProvider;
+import net.minecraft.world.level.levelgen.feature.stateproviders.RuleBasedStateProvider;
 
 
 public final class AnimalPenFabric implements ModInitializer
@@ -65,20 +66,16 @@ public final class AnimalPenFabric implements ModInitializer
                 Supplier<Block> from = copper.get(states[i]);
                 Supplier<Block> to = copper.get(states[i - 1]);
 
-                if (from == null || to == null)
+                if (from != null && to != null)
                 {
-                    continue;
-                }
-
-                transforms.add(
-                    BlockTransformer.BlockTransformData.builder(
-                            BlockPredicate.matchesBlocks(from.get()),
-                            to.get()
-                        ).
-                        sound(Holder.direct(SoundEvents.AXE_SCRAPE.value())).
+                    transforms.add(BlockTransformer.BlockTransformData.
+                        builder(RuleBasedStateProvider.builder().
+                            ifTrueThenProvide(BlockPredicate.matchesBlocks(from.get()),
+                                new CopyPropertiesProvider(to.get())).build()).
+                        sound(SoundEvents.AXE_SCRAPE).
                         particle(BlockTransformer.TransformParticle.SCRAPE).
-                        build()
-                );
+                        build());
+                }
             }
 
             for (WeatheringCopper.WeatherState state : states)
@@ -86,20 +83,16 @@ public final class AnimalPenFabric implements ModInitializer
                 Supplier<Block> from = waxed.get(state);
                 Supplier<Block> to = copper.get(state);
 
-                if (from == null || to == null)
+                if (from != null && to != null)
                 {
-                    continue;
-                }
-
-                transforms.add(
-                    BlockTransformer.BlockTransformData.builder(
-                            BlockPredicate.matchesBlocks(from.get()),
-                            to.get()
-                        ).
-                        sound(Holder.direct(SoundEvents.AXE_WAX_OFF.value())).
+                    transforms.add(BlockTransformer.BlockTransformData.
+                        builder(RuleBasedStateProvider.builder().
+                            ifTrueThenProvide(BlockPredicate.matchesBlocks(from.get()),
+                                new CopyPropertiesProvider(to.get())).build()).
+                        sound(SoundEvents.AXE_WAX_OFF).
                         particle(BlockTransformer.TransformParticle.WAX_OFF).
-                        build()
-                );
+                        build());
+                }
             }
         });
     }

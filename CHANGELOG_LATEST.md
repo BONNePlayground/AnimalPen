@@ -19,3 +19,4 @@
 - Fixes bucketable interactions bypassing the protected animal amount.
 - Fixes duplicated animal variants when merging two containers.
 - Fixes turtle scute drop amount when the pen reaches the maximal animal amount.
+- Fixes aviary transformation from one phase to another. 

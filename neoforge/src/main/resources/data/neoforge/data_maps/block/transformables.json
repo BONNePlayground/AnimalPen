@@ -1,0 +1,116 @@
+{
+  "values": {
+    "animal_pen:exposed_copper_aviary": {
+      "transformer": "minecraft:axe",
+      "transform_data": {
+        "block_state_provider": {
+          "type": "minecraft:rule_based",
+          "rules": [
+            {
+              "if_true": { "type": "minecraft:matching_blocks", "blocks": "animal_pen:exposed_copper_aviary" },
+              "then": { "type": "minecraft:copy_properties", "source": { "id": "animal_pen:copper_aviary" } }
+            }
+          ]
+        },
+        "particle": "scrape",
+        "sound": "minecraft:item.axe.scrape"
+      }
+    },
+    "animal_pen:weathered_copper_aviary": {
+      "transformer": "minecraft:axe",
+      "transform_data": {
+        "block_state_provider": {
+          "type": "minecraft:rule_based",
+          "rules": [
+            {
+              "if_true": { "type": "minecraft:matching_blocks", "blocks": "animal_pen:weathered_copper_aviary" },
+              "then": { "type": "minecraft:copy_properties", "source": { "id": "animal_pen:exposed_copper_aviary" } }
+            }
+          ]
+        },
+        "particle": "scrape",
+        "sound": "minecraft:item.axe.scrape"
+      }
+    },
+    "animal_pen:oxidized_copper_aviary": {
+      "transformer": "minecraft:axe",
+      "transform_data": {
+        "block_state_provider": {
+          "type": "minecraft:rule_based",
+          "rules": [
+            {
+              "if_true": { "type": "minecraft:matching_blocks", "blocks": "animal_pen:oxidized_copper_aviary" },
+              "then": { "type": "minecraft:copy_properties", "source": { "id": "animal_pen:weathered_copper_aviary" } }
+            }
+          ]
+        },
+        "particle": "scrape",
+        "sound": "minecraft:item.axe.scrape"
+      }
+    },
+    "animal_pen:waxed_copper_aviary": {
+      "transformer": "minecraft:axe",
+      "transform_data": {
+        "block_state_provider": {
+          "type": "minecraft:rule_based",
+          "rules": [
+            {
+              "if_true": { "type": "minecraft:matching_blocks", "blocks": "animal_pen:waxed_copper_aviary" },
+              "then": { "type": "minecraft:copy_properties", "source": { "id": "animal_pen:copper_aviary" } }
+            }
+          ]
+        },
+        "particle": "wax_off",
+        "sound": "minecraft:item.axe.wax_off"
+      }
+    },
+    "animal_pen:waxed_exposed_copper_aviary": {
+      "transformer": "minecraft:axe",
+      "transform_data": {
+        "block_state_provider": {
+          "type": "minecraft:rule_based",
+          "rules": [
+            {
+              "if_true": { "type": "minecraft:matching_blocks", "blocks": "animal_pen:waxed_exposed_copper_aviary" },
+              "then": { "type": "minecraft:copy_properties", "source": { "id": "animal_pen:exposed_copper_aviary" } }
+            }
+          ]
+        },
+        "particle": "wax_off",
+        "sound": "minecraft:item.axe.wax_off"
+      }
+    },
+    "animal_pen:waxed_weathered_copper_aviary": {
+      "transformer": "minecraft:axe",
+      "transform_data": {
+        "block_state_provider": {
+          "type": "minecraft:rule_based",
+          "rules": [
+            {
+              "if_true": { "type": "minecraft:matching_blocks", "blocks": "animal_pen:waxed_weathered_copper_aviary" },
+              "then": { "type": "minecraft:copy_properties", "source": { "id": "animal_pen:weathered_copper_aviary" } }
+            }
+          ]
+        },
+        "particle": "wax_off",
+        "sound": "minecraft:item.axe.wax_off"
+      }
+    },
+    "animal_pen:waxed_oxidized_copper_aviary": {
+      "transformer": "minecraft:axe",
+      "transform_data": {
+        "block_state_provider": {
+          "type": "minecraft:rule_based",
+          "rules": [
+            {
+              "if_true": { "type": "minecraft:matching_blocks", "blocks": "animal_pen:waxed_oxidized_copper_aviary" },
+              "then": { "type": "minecraft:copy_properties", "source": { "id": "animal_pen:oxidized_copper_aviary" } }
+            }
+          ]
+        },
+        "particle": "wax_off",
+        "sound": "minecraft:item.axe.wax_off"
+      }
+    }
+  }
+}
