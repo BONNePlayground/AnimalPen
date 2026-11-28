@@ -4,7 +4,6 @@ package lv.id.bonne.animalpen.client.screens;
 import java.util.Objects;
 
 import org.jetbrains.annotations.NotNull;
-import java.util.Optional;
 
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.network.packets.UpdateConfigurationData;
@@ -226,7 +225,7 @@ public class VariantsConfigScreen extends Screen
         Services.NETWORK.sendToServer(new UpdateConfigurationData(this.parent.getPosition(),
             this.displayAnimalAmount,
             this.minimalAnimalCount,
-            Optional.ofNullable(this.enableProtection ? this.minecraft.player.getUUID() : null)));
+            this.enableProtection));
     }
 
 

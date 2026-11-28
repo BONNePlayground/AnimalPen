@@ -211,6 +211,16 @@ public class AnimalPenConfigScreen
             build());
 
         general.addEntry(entryBuilder.
+            startBooleanToggle(Component.translatable("option.animal_pen.drop_experience"),
+                AnimalPen.config().isDropExperience()).
+            setDefaultValue(true).
+            setTooltip(tooltips("option.animal_pen.drop_experience.tooltip")).
+            setRequirement(LOCAL_OR_OP_REQUIREMENT).
+            setSaveConsumer(newValue ->
+                AnimalPen.config().setDropExperience(newValue)).
+            build());
+
+        general.addEntry(entryBuilder.
             startBooleanToggle(Component.translatable("option.animal_pen.debug"),
                 AnimalPen.config().isDebug()).
             setDefaultValue(false).

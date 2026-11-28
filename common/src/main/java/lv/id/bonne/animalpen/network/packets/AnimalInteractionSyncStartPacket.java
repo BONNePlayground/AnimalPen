@@ -5,6 +5,7 @@ import org.jetbrains.annotations.NotNull;
 
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -26,7 +27,7 @@ public record AnimalInteractionSyncStartPacket(int entityCount) implements Custo
      */
     public static void handle(AnimalInteractionSyncStartPacket data, Player player)
     {
-        if (!player.level().isClientSide())
+        if (!player.level().isClientSide() || Minecraft.getInstance().hasSingleplayerServer())
         {
             return;
         }
