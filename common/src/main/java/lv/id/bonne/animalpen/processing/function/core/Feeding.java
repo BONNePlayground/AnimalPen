@@ -7,6 +7,7 @@
 package lv.id.bonne.animalpen.processing.function.core;
 
 
+import java.util.HashMap;
 import java.util.Map;
 
 import lv.id.bonne.animalpen.AnimalPen;
@@ -127,20 +128,23 @@ public class Feeding implements EntityFunction
             return;
         }
 
+        long added;
+
         if (animalCount + amount > maximalAnimalCount)
         {
             // Yeah, food is consumed but well... I do not know how to do it.
-            amount = (int) (maximalAnimalCount - animalCount);
-            animalCount = maximalAnimalCount;
+            added = maximalAnimalCount - animalCount;
         }
         else
         {
-            animalCount += amount;
+            added = amount;
         }
 
+        animalCount += added;
+
         // Save last increment into animal data
-        Map<String, Integer> properties = storedMobData.properties();
-        properties.put(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, amount);
+        Map<String, Integer> properties = new HashMap<>(storedMobData.properties());
+        properties.put(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, (int) added);
 
         serverLevel.sendParticles(
             ParticleTypes.HEART,

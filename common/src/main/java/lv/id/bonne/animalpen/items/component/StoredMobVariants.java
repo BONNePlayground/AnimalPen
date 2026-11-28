@@ -9,7 +9,10 @@ package lv.id.bonne.animalpen.items.component;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.UnmodifiableView;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -26,6 +29,18 @@ public record StoredMobVariants(List<CompoundTag> variants)
         variants = variants.stream().
             map(CompoundTag::copy).
             collect(Collectors.toCollection(ArrayList::new));
+    }
+
+
+    /**
+     * @return Read-only view of stored variants.
+     */
+    @Override
+    @UnmodifiableView
+    @NotNull
+    public List<CompoundTag> variants()
+    {
+        return Collections.unmodifiableList(this.variants);
     }
 
 

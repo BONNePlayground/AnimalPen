@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 import lv.id.bonne.animalpen.AnimalPen;
+import lv.id.bonne.animalpen.items.component.StoredMobVariantKey;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
@@ -18,6 +19,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * This class manages animal pen data accessing, storing and deleting.
+ * All data is stored in overworld data storage, so cages keep their variants between dimensions.
  */
 public class IndividualPenStorage extends SavedData
 {
@@ -45,8 +47,7 @@ public class IndividualPenStorage extends SavedData
     public void setVariants(List<CompoundTag> variants)
     {
         ListTag tag = new ListTag();
-        tag.addAll(variants);
-
+        variants.forEach(variant -> tag.add(variant.copy()));
         this.variants = tag;
         this.setDirty();
     }
@@ -55,6 +56,15 @@ public class IndividualPenStorage extends SavedData
     public static IndividualPenStorage getOrCreate(ServerLevel level, UUID penId)
     {
         return level.getServer().getDataStorage().computeIfAbsent(type(penId));
+    }
+
+
+    public static void delete(ServerLevel serverLevel, StoredMobVariantKey variantKey)
+    {
+        if (variantKey != null && variantKey.key() != null)
+        {
+            IndividualPenStorage.delete(serverLevel, variantKey.key());
+        }
     }
 
 

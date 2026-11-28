@@ -8,6 +8,8 @@ package lv.id.bonne.animalpen.util;
 
 
 import com.google.common.collect.Maps;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.UnmodifiableView;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -29,7 +31,7 @@ public class AnimalPenItemHelper
     /**
      * This method returns flower effect if given item stack has one.
      */
-    public static Optional<SuspiciousStewEffects> getEffectFromItemStack(ItemStack itemStack)
+    public static Optional<SuspiciousStewEffects> getEffectFromItemStack(@NotNull ItemStack itemStack)
     {
         Item item = itemStack.getItem();
 
@@ -46,7 +48,7 @@ public class AnimalPenItemHelper
     /**
      * This method replaces given type of bucket with a proper outcome bucket.
      */
-    public static ItemStack replacement(ItemStack itemStack)
+    public static ItemStack replacement(@NotNull ItemStack itemStack)
     {
         if (itemStack.is(Items.AXOLOTL_BUCKET) ||
             itemStack.is(Items.COD_BUCKET) ||
@@ -73,6 +75,7 @@ public class AnimalPenItemHelper
     /**
      * Item tag accessor from resource location value used in DataGen.
      */
+    @NotNull
     public static TagKey<Item> itemTag(Identifier value)
     {
         return TagKey.create(Registries.ITEM, value);
@@ -82,6 +85,7 @@ public class AnimalPenItemHelper
     /**
      * Item tag accessor from string value used in DataGen.
      */
+    @NotNull
     public static TagKey<Item> itemTag(String value)
     {
         return itemTag(Identifier.tryParse(value));
@@ -91,16 +95,18 @@ public class AnimalPenItemHelper
     /**
      * This method returns stored cooldowns from given data component holder.
      * @param componentHolder - the data component holder.
-     * @return Map of stored cooldowns.
+     * @return Read-only map of stored cooldowns. Copy it before making changes.
      */
-    public static Map<String, Long> getCooldowns(DataComponentHolder componentHolder)
+    @UnmodifiableView
+    @NotNull
+    public static Map<String, Long> getCooldowns(@NotNull DataComponentHolder componentHolder)
     {
         var component = componentHolder.get(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get());
         return component != null ? component.cooldowns() : new HashMap<>();
     }
 
 
-    public static long getMobCount(DataComponentHolder componentHolder)
+    public static long getMobCount(@NotNull DataComponentHolder componentHolder)
     {
         var component = componentHolder.get(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get());
         return component != null ? component.animalCount() : 0L;

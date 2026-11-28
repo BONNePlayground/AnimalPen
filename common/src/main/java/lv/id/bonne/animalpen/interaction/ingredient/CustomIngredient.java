@@ -79,7 +79,9 @@ public final class CustomIngredient implements Predicate<ItemStack>
             }
             else
             {
-                return Arrays.stream(this.itemStackTemplates).anyMatch(checkStack -> isSameIgnoreDurability(checkStack, itemStack));
+                return Arrays.stream(this.itemStackTemplates).
+                    filter(Objects::nonNull).
+                    anyMatch(checkStack -> isSameIgnoreDurability(checkStack, itemStack));
             }
         }
     }
