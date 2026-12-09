@@ -2,15 +2,12 @@ package lv.id.bonne.animalpen.network.packets;
 
 
 import org.jetbrains.annotations.NotNull;
-import java.util.Objects;
 
 import dev.architectury.networking.NetworkManager;
 import lv.id.bonne.animalpen.AnimalPen;
-import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
+import lv.id.bonne.animalpen.client.AnimalPenClient;
 import net.fabricmc.api.EnvType;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
@@ -29,20 +26,7 @@ public record AnimalInteractionSyncEndPacket() implements CustomPacketPayload
     {
         if (packetContext.getEnv() == EnvType.SERVER) return;
 
-        packetContext.queue(() ->
-        {
-            if (Minecraft.getInstance().hasSingleplayerServer())
-            {
-                return;
-            }
-
-            if (!AnimalPenInteractionRegistry.containsAllEntities())
-            {
-                AnimalPen.LOGGER.error("Entity count mismatch between server and client.");
-                Objects.requireNonNull(Minecraft.getInstance().player).sendSystemMessage(
-                    Component.translatable("network.animal_pen.missing_entities_form_server"));
-            }
-        });
+        packetContext.queue(AnimalPenClient::handleInteractionSyncEnd);
     }
 
 

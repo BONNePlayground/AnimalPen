@@ -83,17 +83,6 @@ public final class AnimalPen
             new AnimalInteractionReloadListener(),
             AnimalPen.resourceOf("animal_interactions"));
 
-        EnvExecutor.runInEnv(Env.SERVER, () -> AnimalPen::initializeServer);
-    }
-
-
-    private static void initializeServer()
-    {
-        NetworkManager.registerS2CPayloadType(AnimalInteractionSyncStartPacket.ID, AnimalInteractionSyncStartPacket.STREAM_CODEC);
-        NetworkManager.registerS2CPayloadType(AnimalInteractionSyncEntityPacket.ID, AnimalInteractionSyncEntityPacket.STREAM_CODEC);
-        NetworkManager.registerS2CPayloadType(AnimalInteractionSyncEndPacket.ID, AnimalInteractionSyncEndPacket.STREAM_CODEC);
-        NetworkManager.registerS2CPayloadType(UpdateVariantScreenData.ID, UpdateVariantScreenData.STREAM_CODEC);
-
         PlayerEvent.PLAYER_JOIN.register(AnimalPen::syncInteractions);
 
         InteractionEvent.INTERACT_ENTITY.register((player, entity, hand) ->
@@ -124,6 +113,21 @@ public final class AnimalPen
 
             return EventResult.pass();
         });
+
+        EnvExecutor.runInEnv(Env.SERVER, () -> AnimalPen::initializeServer);
+    }
+
+
+    private static void initializeServer()
+    {
+        NetworkManager.registerS2CPayloadType(AnimalInteractionSyncStartPacket.ID,
+            AnimalInteractionSyncStartPacket.STREAM_CODEC);
+        NetworkManager.registerS2CPayloadType(AnimalInteractionSyncEntityPacket.ID,
+            AnimalInteractionSyncEntityPacket.STREAM_CODEC);
+        NetworkManager.registerS2CPayloadType(AnimalInteractionSyncEndPacket.ID,
+            AnimalInteractionSyncEndPacket.STREAM_CODEC);
+        NetworkManager.registerS2CPayloadType(UpdateVariantScreenData.ID,
+            UpdateVariantScreenData.STREAM_CODEC);
     }
 
 
