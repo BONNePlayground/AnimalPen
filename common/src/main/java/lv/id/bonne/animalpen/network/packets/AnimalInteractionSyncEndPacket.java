@@ -1,16 +1,12 @@
 package lv.id.bonne.animalpen.network.packets;
 
 
-import java.util.Objects;
 import java.util.function.Supplier;
 
 import dev.architectury.networking.NetworkManager;
-import lv.id.bonne.animalpen.AnimalPen;
-import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
+import lv.id.bonne.animalpen.client.AnimalPenClient;
 import net.fabricmc.api.EnvType;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.chat.Component;
 
 
 /**
@@ -33,19 +29,6 @@ public record AnimalInteractionSyncEndPacket()
     {
         if (ctx.get().getEnv() == EnvType.SERVER) return;
 
-        ctx.get().queue(() ->
-        {
-            if (Minecraft.getInstance().hasSingleplayerServer())
-            {
-                return;
-            }
-
-            if (!AnimalPenInteractionRegistry.containsAllEntities())
-            {
-                AnimalPen.LOGGER.error("Entity count mismatch between server and client.");
-                Objects.requireNonNull(Minecraft.getInstance().player).sendSystemMessage(
-                    Component.translatable("network.animal_pen.missing_entities_form_server"));
-            }
-        });
+        ctx.get().queue(AnimalPenClient::handleInteractionSyncEnd);
     }
-}
+}

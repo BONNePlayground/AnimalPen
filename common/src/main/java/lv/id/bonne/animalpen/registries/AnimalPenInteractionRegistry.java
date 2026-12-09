@@ -1,6 +1,8 @@
 package lv.id.bonne.animalpen.registries;
 
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Unmodifiable;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -23,19 +25,21 @@ public class AnimalPenInteractionRegistry
      */
     public static void clear()
     {
-        DATA.clear();
+        DATA = new ConcurrentHashMap<>();
     }
 
 
     /**
-     * Register the given animal resource id and its interaction data.
+     * Replaces all registry data with given data. Registry is replaced at once, so in singleplayer the client
+     * never sees partially loaded data while the server reloads it.
      *
-     * @param id the animal resource id
-     * @param data the interaction data
+     * @param data the map of animal resource ids and their interaction data
      */
-    public static void register(EntityType<?> id, AnimalInteraction data)
+    public static void replaceAll(Map<EntityType<?>, List<AnimalInteraction>> data)
     {
-        DATA.computeIfAbsent(id, loc -> new ArrayList<>(3)).add(data);
+        Map<EntityType<?>, List<AnimalInteraction>> newData = new ConcurrentHashMap<>();
+        data.forEach((id, interactions) -> newData.put(id, AnimalPenInteractionRegistry.sorted(interactions)));
+        DATA = newData;
     }
 
 
@@ -47,19 +51,24 @@ public class AnimalPenInteractionRegistry
      */
     public static void register(EntityType<?> id, List<AnimalInteraction> data)
     {
-        List<AnimalInteraction> sortedData = new ArrayList<>(data);
-        sortedData.sort(ORDERING);
-        DATA.put(id, sortedData);
+        DATA.put(id, AnimalPenInteractionRegistry.sorted(data));
     }
 
 
     /**
-     * Sorts interactions of each entity by their ordering. It should be called once after all interactions are
-     * registered, so processing does not need to sort them each time.
+     * Returns unmodifiable copy of given interactions sorted by their ordering, so processing does not need to
+     * sort them each time.
+     *
+     * @param data the interaction data
+     * @return sorted unmodifiable list of interactions
      */
-    public static void sort()
+    @Unmodifiable
+    @NotNull
+    private static List<AnimalInteraction> sorted(List<AnimalInteraction> data)
     {
-        DATA.values().forEach(interactions -> interactions.sort(ORDERING));
+        List<AnimalInteraction> sortedData = new ArrayList<>(data);
+        sortedData.sort(ORDERING);
+        return List.copyOf(sortedData);
     }
 
 
@@ -82,14 +91,7 @@ public class AnimalPenInteractionRegistry
      */
     public static Map<EntityType<?>, List<AnimalInteraction>> getAll()
     {
-        Map<EntityType<?>, List<AnimalInteraction>> snapshot = new HashMap<>();
-
-        for (var entry : DATA.entrySet())
-        {
-            snapshot.put(entry.getKey(), List.copyOf(entry.getValue()));
-        }
-
-        return Collections.unmodifiableMap(snapshot);
+        return Map.copyOf(DATA);
     }
 
 
@@ -113,7 +115,9 @@ public class AnimalPenInteractionRegistry
         ItemStack itemInHand,
         AbstractAnimalPenBlockEntity pen)
     {
-        if (!DATA.containsKey(mob.getType()))
+        List<AnimalInteraction> interactions = DATA.get(mob.getType());
+
+        if (interactions == null)
         {
             return Optional.empty();
         }
@@ -121,8 +125,6 @@ public class AnimalPenInteractionRegistry
         CompoundTag cooldowns = mobNBT.
             getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
             getCompound(AnimalPenCompoundTags.TAG_COOLDOWN);
-
-        List<AnimalInteraction> interactions = DATA.get(mob.getType());
 
         return interactions.stream().
             filter(interaction -> !cooldowns.contains(interaction.id())).
@@ -141,12 +143,7 @@ public class AnimalPenInteractionRegistry
      */
     public static Collection<AnimalInteraction> getInteractions(Mob mob)
     {
-        if (!DATA.containsKey(mob.getType()))
-        {
-            return Collections.emptyList();
-        }
-
-        return Collections.unmodifiableCollection(DATA.get(mob.getType()));
+        return DATA.getOrDefault(mob.getType(), Collections.emptyList());
     }
 
 
@@ -180,7 +177,7 @@ public class AnimalPenInteractionRegistry
     private static int entityCount;
 
     /**
-     * The registry of animal interactions.
+     * The registry of animal interactions. Lists inside it are never changed, the map is replaced on reload.
      */
-    private static final Map<EntityType<?>, List<AnimalInteraction>> DATA = new ConcurrentHashMap<>();
+    private static volatile Map<EntityType<?>, List<AnimalInteraction>> DATA = new ConcurrentHashMap<>();
 }
