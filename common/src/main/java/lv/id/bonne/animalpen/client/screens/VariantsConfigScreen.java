@@ -156,11 +156,12 @@ public class VariantsConfigScreen extends Screen
         super.render(graphics, mouseX, mouseY, partialTick);
 
         // Draw title
-        graphics.drawCenteredString(this.font,
+        graphics.drawString(this.font,
             this.title,
             (this.width / 2 - this.font.width(this.title) / 2),
             (this.topPos + Y_OFFSET_TITLE),
-            4210752);
+            4210752,
+            false);
     }
 
     @Override
