@@ -28,6 +28,7 @@ import lv.id.bonne.animalpen.network.packets.RemoveDisplayAnimalData;
 import lv.id.bonne.animalpen.network.packets.RequestVariantData;
 import lv.id.bonne.animalpen.network.packets.UpdateDisplayAnimalData;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -49,6 +50,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -312,6 +314,38 @@ public class VariantScreenSelection extends Screen
     public BlockPos getPosition()
     {
         return this.position;
+    }
+
+
+    /**
+     * This method processes variant data packet from server. It updates screen only if player has opened
+     * selection screen for given position.
+     *
+     * @param player The player who received packet.
+     * @param position The position of animal pen.
+     * @param variants The list of variants.
+     */
+    public static void handleUpdate(Player player, BlockPos position, @Nullable ListTag variants)
+    {
+        if (player != Minecraft.getInstance().player)
+        {
+            return;
+        }
+
+        if (!(Minecraft.getInstance().screen instanceof VariantScreenSelection screenSelection))
+        {
+            // only if player has opened selection screen
+            return;
+        }
+
+        if (!screenSelection.getPosition().equals(position))
+        {
+            // Only if it is the same screen
+            return;
+        }
+
+        // Trigger update on screen
+        screenSelection.update(variants);
     }
 
 
