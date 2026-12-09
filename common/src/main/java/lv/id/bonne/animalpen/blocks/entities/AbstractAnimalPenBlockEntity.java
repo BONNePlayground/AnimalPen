@@ -512,10 +512,15 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
                             data -> StoredMobData.of(data.animalCount(), data.properties(), cooldowns));
                     }
 
+                    // Not all variants may be moved, so remove storage of cleared cage
                     StoredMobVariantKey removedVariant =
                         itemInHand.remove(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get());
+                    StoredMobVariantKey penVariant =
+                        this.getItemStack().get(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get());
 
-                    if (removedVariant != null && this.level instanceof ServerLevel serverLevel)
+                    if (removedVariant != null &&
+                        !(penVariant != null && penVariant.key().equals(removedVariant.key())) &&
+                        this.level instanceof ServerLevel serverLevel)
                     {
                         IndividualPenStorage.delete(serverLevel, removedVariant.key());
                     }

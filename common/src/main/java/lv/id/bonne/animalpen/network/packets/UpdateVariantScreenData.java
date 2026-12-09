@@ -17,7 +17,6 @@ import io.netty.buffer.ByteBuf;
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.client.screens.VariantScreenSelection;
 import net.fabricmc.api.EnvType;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -40,35 +39,13 @@ public record UpdateVariantScreenData(@NotNull BlockPos position, @Nullable List
      */
     public static void handle(UpdateVariantScreenData data, NetworkManager.PacketContext packetContext)
     {
-        BlockPos blockPos = data.position();
-
         if (packetContext.getEnv() == EnvType.SERVER)
         {
             return;
         }
 
         packetContext.queue(() ->
-        {
-            if (packetContext.getPlayer() != Minecraft.getInstance().player)
-            {
-                return;
-            }
-
-            if (!(Minecraft.getInstance().screen instanceof VariantScreenSelection screenSelection))
-            {
-                // only if player has opened selection screen
-                return;
-            }
-
-            if (!screenSelection.getPosition().equals(blockPos))
-            {
-                // Only if it is the same screen
-                return;
-            }
-
-            // Trigger update on screen
-            screenSelection.update(data.variants());
-        });
+            VariantScreenSelection.handleUpdate(packetContext.getPlayer(), data.position(), data.variants()));
     }
 
 

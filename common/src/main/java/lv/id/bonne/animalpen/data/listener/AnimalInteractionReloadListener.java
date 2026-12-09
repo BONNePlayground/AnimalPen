@@ -6,14 +6,17 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
-import java.util.Map;
+import java.util.*;
 
 import lv.id.bonne.animalpen.AnimalPen;
+import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.entity.EntityType;
 
 
 /**
@@ -35,27 +38,28 @@ public class AnimalInteractionReloadListener extends SimpleJsonResourceReloadLis
         ResourceManager resourceManager,
         ProfilerFiller profiler)
     {
-        // Clear the registry before reloading new data.
-        AnimalPenInteractionRegistry.clear();
+        Map<ResourceKey<EntityType<?>>, List<AnimalInteraction>> newData = new HashMap<>();
 
-        // Sorted by id, so interactions from multiple files are registered in the same order on each reload.
         jsonMap.forEach((id, element) ->
         {
             DataResult<AnimalInteractionEntry> result = AnimalInteractionEntry.CODEC.parse(JsonOps.INSTANCE, element);
 
-            AnimalInteractionEntry data = result.getOrThrow(message ->
-            {
-                AnimalPen.LOGGER.error("Failed to parse animal interaction entry from {}: {}", id, message);
-                return null;
-            });
-
-            data.interactions().forEach(animalInteraction -> {
-                AnimalPenInteractionRegistry.register(data.entityType().get(), animalInteraction);
-            });
+            result.ifError(error ->
+                    AnimalPen.LOGGER.error("Failed to parse animal interaction entry from {}: {}",
+                        id,
+                        error.message())).
+                ifSuccess(entry ->
+                {
+                    if (entry.isActive())
+                    {
+                        newData.computeIfAbsent(entry.entityType().get(), type -> new ArrayList<>(3)).
+                            addAll(entry.interactions());
+                    }
+                });
         });
 
-        // Sort once after loading, so processing can rely on the order.
-        AnimalPenInteractionRegistry.sort();
+        // Registry sorts interactions by their ordering.
+        AnimalPenInteractionRegistry.replaceAll(newData);
 
         AnimalPen.LOGGER.info(
             "Loaded " + AnimalPenInteractionRegistry.getAmount() + " animal interaction entries.");
