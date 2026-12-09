@@ -395,7 +395,6 @@ public class VariantScreenSelection extends Screen
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks)
     {
-        this.renderTransparentBackground(graphics);
         this.updateButtonPositions();
 
         super.render(graphics, mouseX, mouseY, partialTicks);
@@ -426,9 +425,9 @@ public class VariantScreenSelection extends Screen
      * @param graphics The pose stack
      */
     @Override
-    public void renderTransparentBackground(GuiGraphics graphics)
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks)
     {
-        super.renderTransparentBackground(graphics);
+        super.renderBackground(graphics, mouseX, mouseY, partialTicks);
 
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         int offsetX = this.leftPos;
