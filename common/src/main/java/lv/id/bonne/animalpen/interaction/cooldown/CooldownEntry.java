@@ -7,7 +7,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import org.jetbrains.annotations.NotNull;
 import java.util.Random;
 
-import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
 
 
@@ -43,8 +42,8 @@ public sealed interface CooldownEntry permits
             long value = this.base + animalCount * this.delta;
 
             return this.delta >= 0 ?
-                (int) Mth.clamp(value, this.base, this.limit) :
-                (int) Mth.clamp(value, this.limit, this.base);
+                (int) (value < this.base ? this.base : Math.min(value, this.limit)) :
+                (int) (value < this.limit ? this.limit : Math.min(value, this.base));
         }
 
 

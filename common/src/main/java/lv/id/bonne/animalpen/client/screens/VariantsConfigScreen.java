@@ -20,7 +20,7 @@ import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.CommonColors;
@@ -85,9 +85,9 @@ public class VariantsConfigScreen extends Screen
             MINIMAL_ANIMAL_COUNT)
         {
             @Override
-            public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int i, int j, float f)
+            public void extractWidgetRenderState(GuiGraphicsExtractor graphics)
             {
-                super.extractWidgetRenderState(graphics, i, j, f);
+                super.extractWidgetRenderState(graphics);
 
                 graphics.text(VariantsConfigScreen.this.font,
                     MINIMAL_ANIMAL_COUNT,
@@ -153,9 +153,9 @@ public class VariantsConfigScreen extends Screen
 
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    public void extractRenderState(GuiGraphicsExtractor graphics)
     {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
 
         // Draw title
         graphics.text(this.font,
@@ -168,11 +168,11 @@ public class VariantsConfigScreen extends Screen
 
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int i, int j, float f)
+    public void extractBackground(GuiGraphicsExtractor graphics)
     {
-        super.extractBackground(graphics, i, j, f);
+        super.extractBackground(graphics);
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, TEXTURE, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
     }
 
 
@@ -276,9 +276,9 @@ public class VariantsConfigScreen extends Screen
 
 
         @Override
-        public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int i, int j, float f)
+        public void extractWidgetRenderState(GuiGraphicsExtractor graphics)
         {
-            super.extractWidgetRenderState(graphics, i, j, f);
+            super.extractWidgetRenderState(graphics);
 
             Component size = Component.translatable(
                 "gui.animal_pen.variant_selection_screen.configure.entity_size",
@@ -392,7 +392,7 @@ public class VariantsConfigScreen extends Screen
 
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor guiGraphics, int i, int j, float f)
+        protected void extractContents(GuiGraphicsExtractor guiGraphics)
         {
             Minecraft minecraft = Minecraft.getInstance();
             Font font = minecraft.font;
@@ -408,7 +408,7 @@ public class VariantsConfigScreen extends Screen
 
             int k = 15;
             Objects.requireNonNull(font);
-            guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, resourceLocation, this.getX(), this.getY(), k, k);
+            guiGraphics.blitSprite(GuiPipeline.TEXTURED, resourceLocation, this.getX(), this.getY(), k, k);
 
             guiGraphics.text(font,
                 PROTECTION,

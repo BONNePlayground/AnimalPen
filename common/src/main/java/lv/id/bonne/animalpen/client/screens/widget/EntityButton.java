@@ -7,11 +7,11 @@
 package lv.id.bonne.animalpen.client.screens.widget;
 
 
-import lv.id.bonne.animalpen.mixin.accessors.EntityAccessor;
+import lv.id.bonne.animalpen.util.MimicInWaterEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.*;
@@ -44,7 +44,7 @@ public class EntityButton extends Button
                         {
                             animal.setPose(Pose.SWIMMING);
                             animal.setSwimming(true);
-                            ((EntityAccessor) animal).setWasTouchingWater(true);
+                            ((MimicInWaterEntity) animal).animalPen$setInWater(true);
                         }
                     }
 
@@ -55,12 +55,12 @@ public class EntityButton extends Button
 
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks)
+    protected void extractContents(GuiGraphicsExtractor graphics)
     {
         if (!this.visible) return;
 
         // Render background slot container
-        int backgroundColor = this.isHoveredOrFocused() ? 0xFF444444 : 0xFF222222;
+        int backgroundColor = (this.isHovered() || this.isFocused()) ? 0xFF444444 : 0xFF222222;
         int borderColor = 0xFF8B8B8B;
         graphics.fill(this.getX(), this.getY(), this.getX() + this.width, this.getY() + this.height, borderColor);
         graphics.fill(this.getX() + 1, this.getY() + 1, this.getX() + this.width - 1, this.getY() + this.height - 1, backgroundColor);
@@ -78,15 +78,13 @@ public class EntityButton extends Button
             float targetSize = 24.0F;
             float scale = targetSize / maxDimension;
 
-            InventoryScreen.extractEntityInInventoryFollowsMouse(graphics,
+            EntityPortraitWidget.extractEntityInInventoryFollowsMouse(graphics,
                 this.getX() + 2,
                 this.getY() + 2,
                 this.getX() + 44,
                 this.getY() + 44,
                 (int) scale,
                 0f,
-                this.getX() + 100,
-                this.getY() + 22,
                 this.cachedEntity);
         }
     }

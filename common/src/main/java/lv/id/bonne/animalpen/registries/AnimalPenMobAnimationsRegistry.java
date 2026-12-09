@@ -101,7 +101,7 @@ public class AnimalPenMobAnimationsRegistry
                 parrot.oFlapSpeed = parrot.flapSpeed;
 
                 parrot.flapSpeed += (float) 4 * 0.3F;
-                parrot.flapSpeed = Mth.clamp(parrot.flapSpeed, 0.0F, 1.0F);
+                parrot.flapSpeed = Math.clamp(parrot.flapSpeed, 0.0F, 1.0F);
 
                 parrot.flap += 1.8f;
             }

@@ -22,6 +22,8 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
+import net.minecraft.client.core.registries.ClientRegistries;
 
 
 @EventBusSubscriber(modid = AnimalPen.MOD_ID, value = Dist.CLIENT)
@@ -41,6 +43,14 @@ public class AnimalPenNeoForgeClient
             IConfigScreenFactory.class,
             () -> (arg, screen) -> AnimalPenConfigScreen.createConfigScreen(screen)
         );
+    }
+
+
+    @SubscribeEvent
+    public static void onRegister(RegisterEvent event)
+    {
+        event.register(ClientRegistries.BLOCK_ENTITY_RENDERER, helper ->
+            AnimalPenClient.registerBlockEntityRenderers(helper::register));
     }
 
 

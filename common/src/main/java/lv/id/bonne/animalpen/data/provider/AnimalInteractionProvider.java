@@ -103,7 +103,7 @@ public class AnimalInteractionProvider implements DataProvider
             // Only food animals
             featureList.add(this.generateWithFoodAndAmbient(cache, EntityTypes.CAT,
                 CustomIngredient.of(ItemTags.CAT_FOOD),
-                SoundEvents.CAT_SOUNDS.get(CatSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound().value()));
+                SoundEvents.CAT_SOUNDS.get(CatSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound().orElseThrow().value()));
             featureList.add(this.generateWithFoodAndAmbient(cache, EntityTypes.DOLPHIN,
                 CustomIngredient.of(ItemTags.NAUTILUS_FOOD),
                 false,
@@ -129,7 +129,7 @@ public class AnimalInteractionProvider implements DataProvider
                 SoundEvents.PANDA_AMBIENT));
             featureList.add(this.generateWithFoodAndAmbient(cache, EntityTypes.PIG,
                 CustomIngredient.of(ItemTags.PIG_FOOD),
-                SoundEvents.PIG_SOUNDS.get(PigSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound().value()));
+                SoundEvents.PIG_SOUNDS.get(PigSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound().orElseThrow().value()));
             featureList.add(this.generateWithFoodAndAmbient(cache, EntityTypes.RABBIT,
                 CustomIngredient.of(ItemTags.RABBIT_FOOD),
                 SoundEvents.RABBIT_AMBIENT));
@@ -149,7 +149,7 @@ public class AnimalInteractionProvider implements DataProvider
 
             featureList.add(this.generateWithFoodAndAmbient(cache, EntityTypes.WOLF,
                 CustomIngredient.merge(CustomIngredient.of(ItemTags.WOLF_FOOD)),
-                SoundEvents.WOLF_SOUNDS.get(WolfSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound().value()));
+                SoundEvents.WOLF_SOUNDS.get(WolfSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound().orElseThrow().value()));
 
             CustomIngredient horseFood = CustomIngredient.of(ItemTags.HORSE_FOOD);
             featureList.add(this.generateWithFoodAndAmbient(cache, EntityTypes.DONKEY, horseFood,
@@ -388,7 +388,7 @@ public class AnimalInteractionProvider implements DataProvider
         // ambient
         interactions.add(this.generateAmbientSound(
             SoundEvents.CHICKEN_SOUNDS.get(ChickenSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound()
-                .value()));
+                .orElseThrow().value()));
 
         JsonElement json = AnimalInteractionEntry.CODEC.
             encodeStart(JsonOps.INSTANCE,
@@ -511,7 +511,7 @@ public class AnimalInteractionProvider implements DataProvider
             build());
         // ambient
         interactions.add(this.generateAmbientSound(
-            SoundEvents.COW_SOUNDS.get(CowSoundVariants.SoundSet.CLASSIC).ambientSound().value()));
+            SoundEvents.COW_SOUNDS.get(CowSoundVariants.SoundSet.CLASSIC).ambientSound().orElseThrow().value()));
 
         JsonElement json = AnimalInteractionEntry.CODEC.
             encodeStart(JsonOps.INSTANCE,
@@ -575,7 +575,7 @@ public class AnimalInteractionProvider implements DataProvider
             build());
         // ambient
         interactions.add(this.generateAmbientSound(
-            SoundEvents.COW_SOUNDS.get(CowSoundVariants.SoundSet.CLASSIC).ambientSound().value()));
+            SoundEvents.COW_SOUNDS.get(CowSoundVariants.SoundSet.CLASSIC).ambientSound().orElseThrow().value()));
 
         JsonElement json = AnimalInteractionEntry.CODEC.
             encodeStart(JsonOps.INSTANCE,

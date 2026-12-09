@@ -12,6 +12,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import java.util.List;
+import java.util.Optional;
 
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.AnimalPenBlock;
@@ -34,7 +35,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
+import net.minecraft.util.Unit;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -85,7 +88,7 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
         // Stop animations
         this.configureAnimalPose(animal, blockEntity);
 
-        renderState.displayEntity = this.entityRenderer.extractEntity(animal, 0);
+        renderState.displayEntity = this.entityRenderer.extractEntity(animal, partialTick);
         renderState.displayEntity.lightCoords = renderState.lightCoords;
 
         CompoundTag animalTag = AnimalPenVariantHelper.saveMob(animal);
@@ -307,59 +310,55 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
 
         // A bit of hacky way to compact drawing, as usually lang $s is separated with spaced.
         int whiteSpace = this.font.width(" ");
-        boolean isFirst = true;
-
-        double width = 0;
 
         // Process each text part
-        for (Component part : text.toFlatList(Style.EMPTY))
+        var visitor = new FormattedText.StyledContentConsumer<Unit>()
         {
-            String content = part.getString();
+            boolean isFirst = true;
 
-            if (content.equals("\uE000"))
+            double width = 0;
+
+
+            @Override
+            public Optional<Unit> accept(Style style, String content)
             {
-                if (first == null)
+                if (content.isEmpty())
                 {
-                    // Skip rendering as icon is missing.
-                    continue;
+                    return Optional.empty();
                 }
 
-                if (!isFirst)
+                if (content.equals("\uE000") || content.equals("\uE001"))
                 {
-                    // move closer to previous part to overlap white space.
-                    width -= whiteSpace;
+                    ItemStack icon = content.equals("\uE000") ? first : second;
+
+                    // Skip rendering if icon is missing.
+                    if (icon != null)
+                    {
+                        if (!this.isFirst)
+                        {
+                            // move closer to previous part to overlap white space.
+                            this.width -= whiteSpace;
+                        }
+
+                        // Render the item
+                        this.width += 16 - whiteSpace;
+                        this.isFirst = false;
+                    }
+                }
+                else
+                {
+                    // Render regular text
+                    this.width += AbstractAnimalPenRenderer.this.font.width(FormattedText.of(content, style));
+                    this.isFirst = false;
                 }
 
-                // Render the first item
-                width += 16 - whiteSpace;
+                return Optional.empty();
             }
-            else if (content.equals("\uE001"))
-            {
-                if (second == null)
-                {
-                    // Skip rendering as icon is missing.
-                    continue;
-                }
+        };
 
-                if (!isFirst)
-                {
-                    // move closer to previous part to overlap white space.
-                    width -= whiteSpace;
-                }
+        text.visitUnbounded(visitor, Style.EMPTY);
 
-                // Render the second item (if available)
-                width += 16 - whiteSpace;
-            }
-            else
-            {
-                // Render regular text
-                width += this.font.width(part);
-            }
-
-            isFirst = false;
-        }
-
-        return width;
+        return visitor.width;
     }
 
 
@@ -375,112 +374,95 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
 
         // A bit of hacky way to compact drawing, as usually lang $s is separated with spaced.
         int whiteSpace = this.font.width(" ");
-        boolean isFirst = true;
-
-        int leftOffset = 0;
 
         // Process each text part
-        for (Component part : text.toFlatList(Style.EMPTY))
+        var visitor = new FormattedText.StyledContentConsumer<Unit>()
         {
-            // apply offset
-            poseStack.translate(leftOffset, 0, 0);
-            String content = part.getString();
+            boolean isFirst = true;
 
-            if (content.equals("\uE000"))
+            int leftOffset = 0;
+
+
+            @Override
+            public Optional<Unit> accept(Style style, String content)
             {
-                if (first == null)
+                if (content.isEmpty())
                 {
-                    leftOffset = isFirst ? 0 : -whiteSpace;
-                    // Skip rendering as icon is missing.
-                    continue;
+                    return Optional.empty();
                 }
 
-                // Render the first item
-                poseStack.pushPose();
-                // image is 20x smaller and flipped than text
-                poseStack.scale(-20f, -20f, 20f);
-                poseStack.rotate(Axis.YP.rotationDegrees(180.0F));
+                // apply offset
+                poseStack.translate(this.leftOffset, 0, 0);
 
-                // I know ths is incorrect, but I cannot be bothered to create list at the extraction
-                // to render it now...
-                ItemStackRenderState itemStackRenderState = new ItemStackRenderState();
-
-                this.itemModelResolver.updateForTopItem(itemStackRenderState,
-                    first,
-                    ItemDisplayContext.GROUND,
-                    renderState.level,
-                    null,
-                    0);
-
-                itemStackRenderState.submit(poseStack,
-                    submitNodeCollector,
-                    renderState.lightCoords,
-                    OverlayTexture.NO_OVERLAY,
-                    0);
-
-                poseStack.popPose();
-
-                leftOffset = 8 - whiteSpace;
-            }
-            else if (content.equals("\uE001"))
-            {
-                if (second == null)
+                if (content.equals("\uE000") || content.equals("\uE001"))
                 {
-                    leftOffset = isFirst ? 0 : -whiteSpace;
-                    // Skip rendering as icon is missing.
-                    continue;
+                    ItemStack icon = content.equals("\uE000") ? first : second;
+
+                    if (icon == null)
+                    {
+                        // Skip rendering as icon is missing.
+                        this.leftOffset = this.isFirst ? 0 : -whiteSpace;
+                    }
+                    else
+                    {
+                        // Render the item
+                        poseStack.pushPose();
+                        // image is 20x smaller and flipped than text
+                        poseStack.scale(-20f, -20f, 20f);
+                        poseStack.rotate(Axis.YP.rotationDegrees(180.0F));
+
+                        // I know ths is incorrect, but I cannot be bothered to create list at the extraction
+                        // to render it now...
+                        ItemStackRenderState itemStackRenderState = new ItemStackRenderState();
+
+                        AbstractAnimalPenRenderer.this.itemModelResolver.updateForTopItem(itemStackRenderState,
+                            icon,
+                            ItemDisplayContext.GROUND,
+                            renderState.level,
+                            null,
+                            0);
+
+                        itemStackRenderState.submit(poseStack,
+                            submitNodeCollector,
+                            renderState.lightCoords,
+                            OverlayTexture.NO_OVERLAY,
+                            0);
+
+                        poseStack.popPose();
+
+                        this.leftOffset = 8 - whiteSpace;
+                        this.isFirst = false;
+                    }
+                }
+                else
+                {
+                    // Render regular text
+                    Component part = Component.literal(content).withStyle(style);
+
+                    poseStack.pushPose();
+
+                    submitNodeCollector.submitText(poseStack,
+                        0F,
+                        -6,
+                        part.getVisualOrderText(),
+                        false,
+                        Font.DisplayMode.NORMAL,
+                        renderState.lightCoords,
+                        -1,
+                        0,
+                        0);
+
+                    poseStack.popPose();
+
+                    this.leftOffset = AbstractAnimalPenRenderer.this.font.width(part);
+                    this.isFirst = false;
                 }
 
-                // Render the second item
-                poseStack.pushPose();
-                // image is 20x smaller and flipped than text
-                poseStack.scale(-20f, -20f, 20f);
-                poseStack.rotate(Axis.YP.rotationDegrees(180.0F));
-
-                // I know ths is incorrect, but I cannot be bothered to create list at the extraction
-                // to render it now...
-                ItemStackRenderState itemStackRenderState = new ItemStackRenderState();
-
-                this.itemModelResolver.updateForTopItem(itemStackRenderState,
-                    second,
-                    ItemDisplayContext.GROUND,
-                    renderState.level,
-                    null,
-                    0);
-
-                itemStackRenderState.submit(poseStack,
-                    submitNodeCollector,
-                    renderState.lightCoords,
-                    OverlayTexture.NO_OVERLAY,
-                    0);
-
-                poseStack.popPose();
-
-                leftOffset = 8 - whiteSpace;
+                return Optional.empty();
             }
-            else
-            {
-                // Render regular text
-                poseStack.pushPose();
+        };
 
-                submitNodeCollector.submitText(poseStack,
-                    0F,
-                    -6,
-                    part.getVisualOrderText(),
-                    false,
-                    Font.DisplayMode.NORMAL,
-                    renderState.lightCoords,
-                    -1,
-                    0,
-                    0);
-
-                poseStack.popPose();
-
-                leftOffset = this.font.width(part);
-            }
-
-            isFirst = false;
-        }
+        text.visitUnbounded(visitor, Style.EMPTY);
     }
 
 
@@ -511,7 +493,9 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
     {
         // Freeze entity rotation
         animal.yBodyRot = 0.0f;
+        animal.yBodyRotO = 0.0f;
         animal.setYRot(0.0f);
+        animal.yRotO = 0.0f;
         animal.yHeadRot = 0.0f;
         animal.yHeadRotO = 0.0f;
 

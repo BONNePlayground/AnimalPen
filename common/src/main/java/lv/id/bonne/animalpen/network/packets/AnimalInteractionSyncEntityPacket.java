@@ -9,6 +9,7 @@ import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -58,7 +59,7 @@ public record AnimalInteractionSyncEntityPacket(ResourceKey<EntityType<?>> entit
         StreamCodec.composite(
             ResourceKey.streamCodec(Registries.ENTITY_TYPE),
             AnimalInteractionSyncEntityPacket::entityId,
-            ByteBufCodecs.fromCodec(AnimalInteraction.CODEC.listOf()),
+            ByteBufCodecs.fromCodec(AnimalInteraction.CODEC.listOf(), NbtAccounter::defaultQuota),
             AnimalInteractionSyncEntityPacket::interactions,
             AnimalInteractionSyncEntityPacket::new
         );

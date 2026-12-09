@@ -26,7 +26,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.WoodType;
@@ -85,7 +85,7 @@ public class AnimalPenBlockRegistry
                 BlockBehaviour.Properties.of().
                     mapColor(mapColor).
                     strength(1.0f).
-                    sound(woodType.soundType()).
+                    sound(woodType.blockSoundSet()).
                     noOcclusion().
                     requiredFeatures(flags).
                     setId(ResourceKey.create(Registries.BLOCK,
@@ -122,7 +122,7 @@ public class AnimalPenBlockRegistry
                 () -> new AviaryBlock(
                     BlockBehaviour.Properties.ofFullCopy(Blocks.LOOM).
                         strength(1.0f).
-                        sound(SoundType.COPPER).
+                        sound(BlockSoundSets.COPPER).
                         noOcclusion().
                         setId(ResourceKey.create(Registries.BLOCK, resourceId))));
 
@@ -136,7 +136,7 @@ public class AnimalPenBlockRegistry
                     weatherState,
                     BlockBehaviour.Properties.ofFullCopy(Blocks.LOOM).
                         strength(1.0f).
-                        sound(SoundType.COPPER).
+                        sound(BlockSoundSets.COPPER).
                         noOcclusion().
                         setId(ResourceKey.create(Registries.BLOCK, resourceId))));
 
@@ -175,7 +175,7 @@ public class AnimalPenBlockRegistry
         () -> new AquariumBlock(
             BlockBehaviour.Properties.ofFullCopy(Blocks.LOOM).
                 strength(1.0f).
-                sound(SoundType.GLASS).
+                sound(BlockSoundSets.GLASS).
                 noOcclusion().
                 setId(ResourceKey.create(Registries.BLOCK,
                     AnimalPen.resourceOf("aquarium_block")))
@@ -186,7 +186,7 @@ public class AnimalPenBlockRegistry
         () -> new AviaryBlock(
             BlockBehaviour.Properties.ofFullCopy(Blocks.LOOM).
                 strength(1.0f).
-                sound(SoundType.METAL).
+                sound(BlockSoundSets.METAL).
                 noOcclusion().
                 setId(ResourceKey.create(Registries.BLOCK,
                     AnimalPen.resourceOf("aviary")))
@@ -198,7 +198,7 @@ public class AnimalPenBlockRegistry
         () -> new AviaryBlock(
             BlockBehaviour.Properties.ofFullCopy(Blocks.LOOM).
                 strength(1.0f).
-                sound(SoundType.METAL).
+                sound(BlockSoundSets.METAL).
                 noOcclusion().
                 setId(ResourceKey.create(Registries.BLOCK,
                     AnimalPen.resourceOf("gold_aviary")))

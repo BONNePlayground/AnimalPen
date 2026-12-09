@@ -14,7 +14,6 @@ import lv.id.bonne.animalpen.interaction.ingredient.CustomIngredient;
 import lv.id.bonne.animalpen.interaction.loot.LootEntry;
 import lv.id.bonne.animalpen.interaction.textentry.TextEntry;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 
 
 /**
@@ -183,7 +182,7 @@ public class AnimalInteractionBuilder
             AnimalPen.LOGGER.error("REDSTONE BIT value is out of bounds.");
         }
 
-        this.redstoneBit = Mth.clamp(redstoneBit, 0, 4);
+        this.redstoneBit = Math.clamp(redstoneBit, 0, 4);
         return this;
     }
 

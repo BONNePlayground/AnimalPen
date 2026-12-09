@@ -8,13 +8,14 @@ import org.joml.Matrix3x2fStack;
 import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.client.screens.renderer.state.DecorationGUIRenderState;
 import lv.id.bonne.animalpen.client.screens.widget.DecorationButton;
 import lv.id.bonne.animalpen.client.screens.widget.EntityButton;
-import lv.id.bonne.animalpen.mixin.accessors.EntityAccessor;
+import lv.id.bonne.animalpen.util.MimicInWaterEntity;
 import lv.id.bonne.animalpen.mixin.accessors.GuiGraphicsAccessor;
 import lv.id.bonne.animalpen.network.packets.ChangeDecorationData;
 import lv.id.bonne.animalpen.network.packets.RemoveDisplayAnimalData;
@@ -22,23 +23,25 @@ import lv.id.bonne.animalpen.network.packets.RequestVariantData;
 import lv.id.bonne.animalpen.network.packets.UpdateDisplayAnimalData;
 import lv.id.bonne.animalpen.platform.Services;
 import lv.id.bonne.animalpen.util.AnimalPenVariantHelper;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.util.Mth;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.Unit;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.item.ItemStack;
@@ -323,10 +326,14 @@ public class VariantScreenSelection extends Screen
 
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks)
+    public void extractRenderState(GuiGraphicsExtractor graphics)
     {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTicks = graphics.partialTicks();
+
         this.updateButtonPositions();
-        super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+        super.extractRenderState(graphics);
 
         this.renderOtherButtons(graphics, mouseX, mouseY);
         this.renderScrollBar(graphics, mouseX, mouseY);
@@ -359,7 +366,7 @@ public class VariantScreenSelection extends Screen
         int offsetX = this.leftPos;
         int offsetY = this.topPos;
 //
-        graphics.blit(RenderPipelines.GUI_TEXTURED,
+        graphics.blit(GuiPipeline.TEXTURED,
             TEXTURE,
             offsetX,
             offsetY,
@@ -390,7 +397,7 @@ public class VariantScreenSelection extends Screen
         for (int i = 0; i < this.buttons.size(); i++)
         {
             Button button = this.buttons.get(i);
-            button.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+            button.extractRenderState(graphics);
 
             // If this is the selected button, render a green border around it
             if (i == this.selectedButton)
@@ -433,7 +440,7 @@ public class VariantScreenSelection extends Screen
             orElse(true))
         {
             // Render icon instead of delete button.
-            graphics.blit(RenderPipelines.GUI_TEXTURED,
+            graphics.blit(GuiPipeline.TEXTURED,
                 TEXTURE,
                 this.deleteButton.getX() + 1,
                 this.deleteButton.getY() + 1,
@@ -445,7 +452,7 @@ public class VariantScreenSelection extends Screen
             256);
 
             // Render icon instead of apply button.
-            graphics.blit(RenderPipelines.GUI_TEXTURED,
+            graphics.blit(GuiPipeline.TEXTURED,
                 TEXTURE,
                 this.applyButton.getX() + 1,
                 this.applyButton.getY() + 1,
@@ -458,7 +465,7 @@ public class VariantScreenSelection extends Screen
         }
 
         // Render configure icon.
-        graphics.blit(RenderPipelines.GUI_TEXTURED,
+        graphics.blit(GuiPipeline.TEXTURED,
             TEXTURE,
             this.configureButton.getX(),
             this.configureButton.getY(),
@@ -496,7 +503,7 @@ public class VariantScreenSelection extends Screen
             scrollPosition = this.bodyTopPos;
         }
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED,
+        graphics.blit(GuiPipeline.TEXTURED,
             TEXTURE,
             this.leftPos + 9,
             scrollPosition,
@@ -556,7 +563,7 @@ public class VariantScreenSelection extends Screen
         {
             animal.setPose(Pose.SWIMMING);
             animal.setSwimming(true);
-            ((EntityAccessor) animal).setWasTouchingWater(true);
+            ((MimicInWaterEntity) animal).animalPen$setInWater(true);
         }
 
         int scale = (int) this.entityScale;
@@ -566,7 +573,7 @@ public class VariantScreenSelection extends Screen
             this.leftPos + 73 + 96, this.bodyTopPos + 92
         );
 
-        InventoryScreen.extractEntityInInventoryFollowsMouse(
+        EntityPortraitWidget.extractEntityInInventoryFollowsMouse(
             graphics,
             this.leftPos + 73,
             this.bodyTopPos,
@@ -574,8 +581,6 @@ public class VariantScreenSelection extends Screen
             this.bodyTopPos + 92,
             scale,
             0.0F,
-            mouseX,
-            mouseY,
             this.displayEntity
         );
 
@@ -593,7 +598,7 @@ public class VariantScreenSelection extends Screen
      */
     private void renderCooldown(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks)
     {
-        graphics.blit(RenderPipelines.GUI_TEXTURED,
+        graphics.blit(GuiPipeline.TEXTURED,
             COOLDOWN_TEXTURE,
             this.leftPos - 12,
             this.topPos + (this.imageHeight - 18) / 2,
@@ -606,7 +611,7 @@ public class VariantScreenSelection extends Screen
 
         if (this.isCooldownOpened)
         {
-            graphics.blit(RenderPipelines.GUI_TEXTURED,
+            graphics.blit(GuiPipeline.TEXTURED,
                 COOLDOWN_TEXTURE,
                 this.leftPos - 12 - this.cooldownWidth,
                 this.topPos,
@@ -635,7 +640,7 @@ public class VariantScreenSelection extends Screen
 
     private void renderDecoration(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks)
     {
-        graphics.blit(RenderPipelines.GUI_TEXTURED,
+        graphics.blit(GuiPipeline.TEXTURED,
             COOLDOWN_TEXTURE,
             this.leftPos + this.imageWidth + 1,
             this.topPos + (this.imageHeight - 18) / 2,
@@ -648,7 +653,7 @@ public class VariantScreenSelection extends Screen
 
         if (this.isDecorationOpened)
         {
-            graphics.blit(RenderPipelines.GUI_TEXTURED,
+            graphics.blit(GuiPipeline.TEXTURED,
                 COOLDOWN_TEXTURE,
                 this.leftPos + this.imageWidth + 12,
                 this.topPos,
@@ -688,7 +693,7 @@ public class VariantScreenSelection extends Screen
                 );
             }
 
-            this.decorationButtons.forEach(b -> b.extractRenderState(graphics, mouseX, mouseY, partialTicks));
+            this.decorationButtons.forEach(b -> b.extractRenderState(graphics));
         }
     }
 
@@ -698,14 +703,14 @@ public class VariantScreenSelection extends Screen
      *
      * @param graphics The pose stack.
      * @param componentPair The pair that contains icons and text
-     * @param leftOffset Offset from left side.
+     * @param startOffset Offset from left side.
      * @param y The offset from top side.
      * @param mouseX The mouse X location.
      * @param mouseY The mouse Y location.
      */
     private void renderTextLine(@NotNull GuiGraphicsExtractor graphics,
         Pair<ItemStack[], Component> componentPair,
-        int leftOffset,
+        int startOffset,
         int y,
         int mouseX,
         int mouseY)
@@ -719,66 +724,66 @@ public class VariantScreenSelection extends Screen
 
         // A bit of hacky way to compact drawing, as usually lang $s is separated with spaced.
         int whiteSpace = this.font.width(" ");
-        boolean isFirst = true;
 
         // Process each text part
-        for (Component part : text.toFlatList(Style.EMPTY))
+        var visitor = new FormattedText.StyledContentConsumer<Unit>()
         {
-            String content = part.getString();
+            boolean isFirst = true;
 
-            if (content.equals("\uE000"))
+            int leftOffset = startOffset;
+
+
+            @Override
+            public Optional<Unit> accept(Style style, String content)
             {
-                if (first == null)
+                if (content.isEmpty())
                 {
-                    // Skip rendering as icon is missing.
-                    continue;
+                    return Optional.empty();
                 }
 
-                if (!isFirst)
+                Font font = VariantScreenSelection.this.font;
+
+                if (content.equals("\uE000") || content.equals("\uE001"))
                 {
-                    // move closer to previous part to overlap white space.
-                    leftOffset -= whiteSpace;
+                    ItemStack icon = content.equals("\uE000") ? first : second;
+
+                    // Skip rendering if icon is missing.
+                    if (icon != null)
+                    {
+                        if (!this.isFirst)
+                        {
+                            // move closer to previous part to overlap white space.
+                            this.leftOffset -= whiteSpace;
+                        }
+
+                        // Render the item
+                        graphics.item(icon, this.leftOffset, y);
+                        itemPositions.add(Pair.of(icon, new Rect2i(this.leftOffset, y, 16, 16)));
+                        this.leftOffset += 16 - whiteSpace;
+                        this.isFirst = false;
+                    }
+                }
+                else
+                {
+                    // Render regular text
+                    Component part = Component.literal(content).withStyle(style);
+
+                    graphics.text(font,
+                        part,
+                        this.leftOffset,
+                        y + font.lineHeight / 2 + 2,
+                        -1,
+                        true);
+
+                    this.leftOffset += font.width(part);
+                    this.isFirst = false;
                 }
 
-                // Render the first item
-                graphics.item(first, leftOffset, y);
-                itemPositions.add(Pair.of(first, new Rect2i(leftOffset, y, 16, 16)));
-                leftOffset += 16 - whiteSpace;
+                return Optional.empty();
             }
-            else if (content.equals("\uE001"))
-            {
-                if (second == null)
-                {
-                    // Skip rendering as icon is missing.
-                    continue;
-                }
+        };
 
-                if (!isFirst)
-                {
-                    // move closer to previous part to overlap white space.
-                    leftOffset -= whiteSpace;
-                }
-
-                // Render the second item (if available)
-                graphics.item(second, leftOffset, y);
-                itemPositions.add(Pair.of(second, new Rect2i(leftOffset, y, 16, 16)));
-                leftOffset += 16 - whiteSpace;
-            }
-            else
-            {
-                // Render regular text
-                graphics.text(this.font,
-                    part,
-                    leftOffset,
-                    y + this.font.lineHeight / 2 + 2,
-                    -1,
-                    true);
-
-                leftOffset += this.font.width(part);
-            }
-
-            isFirst = false;
-        }
+        text.visitUnbounded(visitor, Style.EMPTY);
 
         // Handle tooltips for all item positions
         for (Pair<ItemStack, Rect2i> itemPos : itemPositions)
@@ -1073,7 +1078,7 @@ public class VariantScreenSelection extends Screen
         {
             // Adjust scroll with a consistent step size
             this.currentVariantScroll = (float) ((double) this.currentVariantScroll - amount / 10.0);
-            this.currentVariantScroll = Mth.clamp(this.currentVariantScroll, 0.0F, 1.0F);
+            this.currentVariantScroll = Math.clamp(this.currentVariantScroll, 0.0F, 1.0F);
             this.updateButtonPositions();
             return true;
         }
@@ -1090,7 +1095,7 @@ public class VariantScreenSelection extends Screen
             // Calculate normalized scroll position (0.0 to 1.0)
             this.currentVariantScroll = ((float) mouseButtonEvent.y() - (float) this.bodyTopPos) /
                 ((float) (scrollBottom - this.bodyTopPos));
-            this.currentVariantScroll = Mth.clamp(this.currentVariantScroll, 0.0F, 1.0F);
+            this.currentVariantScroll = Math.clamp(this.currentVariantScroll, 0.0F, 1.0F);
             this.updateButtonPositions();
             return true;
         }
@@ -1237,13 +1242,13 @@ public class VariantScreenSelection extends Screen
         if (buttonTop < this.bodyTopPos)
         {
             float newScrollPos = (this.bodyTopPos - buttonTop) / areaDifference;
-            this.currentVariantScroll = Mth.clamp(this.currentVariantScroll - newScrollPos, 0.0f, 1.0f);
+            this.currentVariantScroll = Math.clamp(this.currentVariantScroll - newScrollPos, 0.0f, 1.0f);
             this.updateButtonPositions();
         }
         else if (buttonBottom > this.bodyTopPos + this.buttonAreaHeight)
         {
             float newScrollPos = (buttonBottom - this.bodyTopPos - buttonAreaHeight) / areaDifference;
-            this.currentVariantScroll = Mth.clamp(this.currentVariantScroll + newScrollPos, 0.0f, 1.0f);
+            this.currentVariantScroll = Math.clamp(this.currentVariantScroll + newScrollPos, 0.0f, 1.0f);
             this.updateButtonPositions();
         }
     }

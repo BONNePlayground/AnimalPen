@@ -38,7 +38,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public class DispenserMixin
 {
     @Inject(method = "dispenseFrom", at = @At(value = "INVOKE",
-        target = "Lnet/minecraft/world/level/block/DispenserBlock;getDispenseMethod(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/core/dispenser/DispenseItemBehavior;"),
+        target = "Lnet/minecraft/world/level/block/DispenserBlock;getDispenseMethods(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;"),
         cancellable = true)
     private void animalPen$customDispenseFromAction(ServerLevel level,
         BlockState state,

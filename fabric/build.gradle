@@ -16,9 +16,10 @@ dependencies {
 
     runtimeOnly("eu.pb4:placeholder-api:${rootProject.placeholder_api_version}")
 
-    compileOnlyApi("mezz.jei:jei-${minecraft_version}-fabric-api:${rootProject.jei_version}")
+    compileOnlyApi("mezz.jei:jei-${rootProject.jei_minecraft_version}-fabric-api:${rootProject.jei_version}")
     // at runtime, use the full JEI jar for Fabric
-    runtimeOnly("mezz.jei:jei-${minecraft_version}-fabric:${rootProject.jei_version}")
+    // TODO: enable when JEI is released for 26.4
+    // runtimeOnly("mezz.jei:jei-${rootProject.jei_minecraft_version}-fabric:${rootProject.jei_version}")
 }
 
 fabricApi {
@@ -83,7 +84,7 @@ modrinth {
     versionName = "${rootProject.version}-${rootProject.minecraft_version}-Fabric"
     versionType = "release"
     uploadFile = tasks.named("jar").get().archiveFile.get().asFile
-    gameVersions = ["26.3"]
+    gameVersions = ["26.4"]
     loaders = ["fabric"]
     dependencies {
         required.project "fabric-api"
@@ -110,7 +111,7 @@ tasks.register('curseforge', TaskPublishCurseForge) {
     mainFile.changelogType = 'text'
     mainFile.releaseType = 'release'
 
-    mainFile.addGameVersion("26.3")
+    mainFile.addGameVersion("26.4")
     mainFile.addModLoader("Fabric")
     mainFile.addJavaVersion("Java 25")
     mainFile.addEnvironment("Server", "Client")

@@ -6,6 +6,7 @@
   "mixins": [
     "AquariumBlockCollisionPrevention",
     "DispenserMixin",
+    "EntityInWaterMixin",
     "FixAllayPickup",
     "FixChestedHorseInteraction",
     "FixHorseInteraction",
@@ -16,7 +17,6 @@
     "MixinLevelChunk",
     "MixinLightingBolt",
     "SheepMixin",
-    "accessors.EntityAccessor",
     "accessors.MushroomCowAccessor"
   ],
   "client": [

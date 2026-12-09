@@ -7,13 +7,15 @@
 package lv.id.bonne.animalpen.blocks.renderer;
 
 
-import java.util.Optional;
+import org.jetbrains.annotations.Nullable;
 
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.entities.AquariumTileEntity;
-import lv.id.bonne.animalpen.mixin.accessors.EntityAccessor;
+import lv.id.bonne.animalpen.blocks.renderer.state.AnimalPenRenderState;
+import lv.id.bonne.animalpen.util.MimicInWaterEntity;
 import lv.id.bonne.animalpen.registries.AnimalPenMobAnimationsRegistry;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
@@ -24,6 +26,25 @@ public class AquariumRenderer extends AbstractAnimalPenRenderer<AquariumTileEnti
     public AquariumRenderer(BlockEntityRendererProvider.Context context)
     {
         super(context);
+    }
+
+
+    @Override
+    public void extractRenderState(AquariumTileEntity blockEntity,
+        AnimalPenRenderState renderState,
+        float partialTick,
+        Vec3 position,
+        @Nullable ModelFeatureRenderer.CrumblingOverlay crumblingOverlay)
+    {
+        super.extractRenderState(blockEntity, renderState, partialTick, position, crumblingOverlay);
+
+        // Animals in aquarium should not cast shadows.
+        if (renderState.displayEntity != null)
+        {
+            renderState.displayEntity.shadowPieces.clear();
+        }
+
+        renderState.dyingEntity.forEach(state -> state.shadowPieces.clear());
     }
 
 
@@ -60,9 +81,9 @@ public class AquariumRenderer extends AbstractAnimalPenRenderer<AquariumTileEnti
     {
         animal.setPose(Pose.SWIMMING);
         animal.setSwimming(true);
-        ((EntityAccessor) animal).setWasTouchingWater(true);
-        animal.walkAnimation.update(0.2f, 0.4f, 1f);
+        ((MimicInWaterEntity) animal).animalPen$setInWater(true);
 
+        // Animation must advance once per tick, not once per frame.
         if (animal.tickCount == tileEntity.getTickCounter())
         {
             return;
@@ -70,10 +91,18 @@ public class AquariumRenderer extends AbstractAnimalPenRenderer<AquariumTileEnti
 
         super.configureAnimalPose(animal, tileEntity);
 
-        // The animation speed is required for some entities to display their swimming animation
+        // The animation speed is required for some entities to display their swimming animation.
+        // Custom animator replaces the default one, so walk animation is not updated twice per tick.
+        MobDisplayAnimator animator = AnimalPenMobAnimationsRegistry.AQUARIUM_ANIMATIONS.get(animal.getType());
 
-        Optional.ofNullable(AnimalPenMobAnimationsRegistry.AQUARIUM_ANIMATIONS.get(animal.getType())).
-            ifPresent(animator -> animator.animate(animal));
+        if (animator != null)
+        {
+            animator.animate(animal);
+        }
+        else
+        {
+            animal.walkAnimation.update(0.2f, 0.4f, 1f);
+        }
     }
 
 

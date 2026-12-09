@@ -12,6 +12,8 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.core.Registry;
 
 
 public final class AnimalPenFabricClient implements ClientModInitializer
@@ -20,6 +22,8 @@ public final class AnimalPenFabricClient implements ClientModInitializer
     public void onInitializeClient()
     {
         AnimalPenClient.init();
+        AnimalPenClient.registerBlockEntityRenderers((id, provider) ->
+            Registry.register(BuiltInClientRegistries.BLOCK_ENTITY_RENDERER, id, provider));
 
         BlockColorRegistry.register(List.of(new WaterTankColor()), AnimalPenBlockRegistry.AQUARIUM.get());
 

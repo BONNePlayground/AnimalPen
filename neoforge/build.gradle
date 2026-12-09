@@ -13,9 +13,10 @@ dependencies {
 
     implementation "me.shedaniel.cloth:cloth-config-neoforge:${rootProject.cloth_config_version}"
 
-    compileOnlyApi("mezz.jei:jei-${minecraft_version}-neoforge-api:${rootProject.jei_version}")
+    compileOnlyApi("mezz.jei:jei-${rootProject.jei_minecraft_version}-neoforge-api:${rootProject.jei_version}")
     // at runtime, use the full JEI jar for Forge
-    runtimeOnly("mezz.jei:jei-${minecraft_version}-neoforge:${rootProject.jei_version}")
+    // TODO: enable when JEI is released for 26.4
+    // runtimeOnly("mezz.jei:jei-${rootProject.jei_minecraft_version}-neoforge:${rootProject.jei_version}")
 }
 
 neoForge {
@@ -83,7 +84,7 @@ modrinth {
     versionName = "${rootProject.version}-${rootProject.minecraft_version}-NeoForge"
     versionType = "release"
     uploadFile = tasks.named("jar").get().archiveFile.get().asFile
-    gameVersions = ["26.3"]
+    gameVersions = ["26.4"]
     loaders = ["neoforge"]
     dependencies {
         optional.project "patchouli"
@@ -111,7 +112,7 @@ tasks.register('curseforge', TaskPublishCurseForge) {
     mainFile.changelogType = "text"
     mainFile.releaseType = "release"
 
-    mainFile.addGameVersion("26.3")
+    mainFile.addGameVersion("26.4")
     mainFile.addModLoader("NeoForge")
     mainFile.addJavaVersion("Java 25")
     mainFile.addEnvironment("Client", "Server")

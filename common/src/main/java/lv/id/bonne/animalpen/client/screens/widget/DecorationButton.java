@@ -28,12 +28,12 @@ public class DecorationButton extends Button
 
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks)
+    public void extractContents(GuiGraphicsExtractor graphics)
     {
         if (!this.visible) return;
 
         // Render background slot container
-        int backgroundColor = this.isHoveredOrFocused() ? 0xFF444444 : 0xFF222222;
+        int backgroundColor = (this.isHovered() || this.isFocused()) ? 0xFF444444 : 0xFF222222;
         int borderColor = 0xFF8B8B8B;
         graphics.fill(this.getX(), this.getY(), this.getX() + this.width, this.getY() + this.height, borderColor);
         graphics.fill(this.getX() + 1, this.getY() + 1, this.getX() + this.width - 1, this.getY() + this.height - 1, backgroundColor);
