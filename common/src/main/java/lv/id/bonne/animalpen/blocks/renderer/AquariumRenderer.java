@@ -82,7 +82,7 @@ public class AquariumRenderer extends AbstractAnimalPenRenderer<AquariumTileEnti
     @Override
     public boolean shouldRender(AquariumTileEntity blockEntity, Vec3 vec3)
     {
-        return AnimalPen.config().isGrowAquariumMob() ||
-            super.shouldRender(blockEntity, vec3);
+        return !blockEntity.getInventory().isEmpty() &&
+            (AnimalPen.config().isGrowAquariumMob() || super.shouldRender(blockEntity, vec3));
     }
 }

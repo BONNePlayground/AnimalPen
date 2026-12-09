@@ -6,11 +6,9 @@ import java.util.function.Supplier;
 
 import dev.architectury.networking.NetworkManager;
 import lv.id.bonne.animalpen.AnimalPen;
+import lv.id.bonne.animalpen.client.AnimalPenClient;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
-import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import net.fabricmc.api.EnvType;
-import net.minecraft.client.Minecraft;
-import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
@@ -74,15 +72,6 @@ public record AnimalInteractionSyncEntityPacket(ResourceLocation entityId, List<
     {
         if (ctx.get().getEnv() == EnvType.SERVER) return;
 
-        ctx.get().queue(() ->
-        {
-            if (Minecraft.getInstance().hasSingleplayerServer())
-            {
-                return;
-            }
-
-            Registry.ENTITY_TYPE.getOptional(pkt.entityId()).ifPresent(
-                entityType -> AnimalPenInteractionRegistry.register(entityType, pkt.interactions()));
-        });
+        ctx.get().queue(() -> AnimalPenClient.handleInteractionSyncEntity(pkt.entityId(), pkt.interactions()));
     }
-}
+}

@@ -4,9 +4,8 @@ package lv.id.bonne.animalpen.network.packets;
 import java.util.function.Supplier;
 
 import dev.architectury.networking.NetworkManager;
-import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
+import lv.id.bonne.animalpen.client.AnimalPenClient;
 import net.fabricmc.api.EnvType;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 
 
@@ -33,15 +32,6 @@ public record AnimalInteractionSyncStartPacket(int entityCount)
     {
         if (ctx.get().getEnv() == EnvType.SERVER) return;
 
-        ctx.get().queue(() ->
-        {
-            if (Minecraft.getInstance().hasSingleplayerServer())
-            {
-                return;
-            }
-
-            AnimalPenInteractionRegistry.clear();
-            AnimalPenInteractionRegistry.setEntityCount(pkt.entityCount());
-        });
+        ctx.get().queue(() -> AnimalPenClient.handleInteractionSyncStart(pkt.entityCount()));
     }
-}
+}
