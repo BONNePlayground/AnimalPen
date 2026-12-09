@@ -151,9 +151,13 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
             StoredMob storedMob = this.getItemStack().
                 get(AnimalPenDataComponentRegistry.MOB_COMPONENT.get());
 
-            if (storedMob != null)
+            if (storedMob != null && this.storedAnimal.getType() == storedMob.entityType())
             {
                 this.storedAnimal.load(storedMob.tag());
+            }
+            else
+            {
+                this.storedAnimal = null;
             }
 
             Map<String, Long> cooldowns = AnimalPenItemHelper.getCooldowns(this.getItemStack());
@@ -693,11 +697,12 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
             item.remove(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get());
             item.remove(AnimalPenDataComponentRegistry.MOB_VARIANT_COMPONENT.get());
 
-            if (item.has(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get()) &&
-                level instanceof ServerLevel serverLevel)
+            StoredMobVariantKey removedVariant =
+                item.remove(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get());
+
+            if (removedVariant != null && level instanceof ServerLevel serverLevel)
             {
-                IndividualPenStorage.delete(serverLevel,
-                    item.get(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get()));
+                IndividualPenStorage.delete(serverLevel, removedVariant.key());
             }
 
             Block.popResource(level, this.getBlockPos().above(), item);
@@ -1365,30 +1370,19 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
      */
     public Optional<Mob> getStoredAnimal()
     {
-        if (this.level == null)
+        if (this.level != null)
         {
-            return Optional.ofNullable(this.storedAnimal);
-        }
-        else
-        {
-            ItemStack itemStack = this.getItemStack();
+            StoredMob storedMob =
+                this.getItemStack().get(AnimalPenDataComponentRegistry.MOB_COMPONENT.get());
 
-            if (this.storedAnimal == null && !itemStack.isEmpty())
+            if (storedMob == null ||
+                this.storedAnimal != null && this.storedAnimal.getType() != storedMob.entityType())
             {
-                StoredMob customData = itemStack.get(AnimalPenDataComponentRegistry.MOB_COMPONENT.get());
+                this.storedAnimal = null;
+            }
 
-                if (customData == null)
-                {
-                    return Optional.ofNullable(this.storedAnimal);
-                }
-
-                StoredMob storedMob = itemStack.get(AnimalPenDataComponentRegistry.MOB_COMPONENT.get());
-
-                if (storedMob == null)
-                {
-                    return Optional.empty();
-                }
-
+            if (this.storedAnimal == null && storedMob != null)
+            {
                 Entity entity = storedMob.entityType().create(this.level);
 
                 if (entity instanceof Mob mob)
@@ -1396,10 +1390,6 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
                     mob.load(storedMob.tag());
                     this.storedAnimal = mob;
                 }
-            }
-            else if (this.storedAnimal != null && itemStack.isEmpty())
-            {
-                this.storedAnimal = null;
             }
         }
 
