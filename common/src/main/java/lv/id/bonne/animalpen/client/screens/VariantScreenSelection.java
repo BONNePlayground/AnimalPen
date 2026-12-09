@@ -1022,12 +1022,15 @@ public class VariantScreenSelection extends Screen
      */
     private void handleApplyButton(Button button)
     {
+        if (this.selectedButton < 0 || this.selectedButton >= this.cachedVariants.size())
+        {
+            return;
+        }
+
         // Send message to server
         NetworkManager.sendToServer(UpdateDisplayAnimalData.ID,
             UpdateDisplayAnimalData.encode(this.position, this.selectedButton));
-        // Update current client gui.
-        this.displayEntity.load(
-            this.blockEntityInterface.getEntityVariants().getCompound(this.selectedButton));
+        this.displayEntity.load(this.cachedVariants.getCompound(this.selectedButton));
 
         this.selectedButton = -1;
     }
@@ -1061,9 +1064,9 @@ public class VariantScreenSelection extends Screen
                     orElse(true);
         }
 
-        if (this.cachedVariants.size() < this.selectedButton)
+        if (this.selectedButton >= this.cachedVariants.size())
         {
-            // just a small protection
+            // Variants were changed by server, and screen is not re-initialized yet.
             return;
         }
 
