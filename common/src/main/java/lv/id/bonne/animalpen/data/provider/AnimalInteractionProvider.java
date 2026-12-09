@@ -853,7 +853,7 @@ public class AnimalInteractionProvider implements DataProvider
             ingredient(CustomIngredient.of(Items.MAGMA_BLOCK)).
             lootEntry(LootEntry.of(AnimalPen.resourceOf("animal_interactions/magma_cube/froglight"))).
             consume(new ConsumerEntry.Consume(true)).
-            conditions(new ConditionEntry.MobCondition("variant", Operator.MATCH, new StringValue(variant))).
+            requirements(new ConditionEntry.MobCondition("variant", Operator.MATCH, new StringValue(variant))).
             cooldown(new CooldownEntry.Linear(6000, -20, 200)).
             sound(SoundEvents.FROG_EAT.getLocation()).
             redstoneBit(2).
