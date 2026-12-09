@@ -59,8 +59,8 @@ public class AnimalPenRenderer extends AbstractAnimalPenRenderer<AnimalPenTileEn
     @Override
     public boolean shouldRender(AnimalPenTileEntity blockEntity, Vec3 vec3)
     {
-        return AnimalPen.config().isGrowAnimalPenMob() ||
-            super.shouldRender(blockEntity, vec3);
+        return !blockEntity.getInventory().isEmpty() &&
+            (AnimalPen.config().isGrowAnimalPenMob() || super.shouldRender(blockEntity, vec3));
     }
 
 
