@@ -7,6 +7,9 @@
 package lv.id.bonne.animalpen.client;
 
 
+import java.util.List;
+import java.util.Objects;
+
 import dev.architectury.event.EventResult;
 import dev.architectury.event.events.common.InteractionEvent;
 import dev.architectury.hooks.level.entity.PlayerHooks;
@@ -20,13 +23,18 @@ import lv.id.bonne.animalpen.blocks.renderer.AnimalPenRenderer;
 import lv.id.bonne.animalpen.blocks.renderer.AquariumRenderer;
 import lv.id.bonne.animalpen.blocks.renderer.AviaryRenderer;
 import lv.id.bonne.animalpen.client.screens.VariantScreenSelection;
+import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
+import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPenMobAnimationsRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPenBlockRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPenTileEntityRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
 
 
 public class AnimalPenClient
@@ -98,5 +106,59 @@ public class AnimalPenClient
 
         // Register custom animations for each entity.
         AnimalPenMobAnimationsRegistry.init();
+    }
+
+
+    /**
+     * Clears local interaction registry and sets entity count that client should receive.
+     *
+     * @param entityCount The entity count player should receive.
+     */
+    public static void handleInteractionSyncStart(int entityCount)
+    {
+        if (Minecraft.getInstance().hasSingleplayerServer())
+        {
+            return;
+        }
+
+        AnimalPenInteractionRegistry.clear();
+        AnimalPenInteractionRegistry.setEntityCount(entityCount);
+    }
+
+
+    /**
+     * Registers interactions of given entity in local interaction registry.
+     *
+     * @param entityId The id of entity.
+     * @param interactions The list of interactions for entity.
+     */
+    public static void handleInteractionSyncEntity(ResourceKey<EntityType<?>> entityId,
+        List<AnimalInteraction> interactions)
+    {
+        if (Minecraft.getInstance().hasSingleplayerServer())
+        {
+            return;
+        }
+
+        AnimalPenInteractionRegistry.register(entityId, interactions);
+    }
+
+
+    /**
+     * Validates if client received all entities from server.
+     */
+    public static void handleInteractionSyncEnd()
+    {
+        if (Minecraft.getInstance().hasSingleplayerServer())
+        {
+            return;
+        }
+
+        if (!AnimalPenInteractionRegistry.containsAllEntities())
+        {
+            AnimalPen.LOGGER.error("Entity count mismatch between server and client.");
+            Objects.requireNonNull(Minecraft.getInstance().player).sendSystemMessage(
+                Component.translatable("network.animal_pen.missing_entities_form_server"));
+        }
     }
 }
