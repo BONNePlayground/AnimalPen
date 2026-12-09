@@ -486,6 +486,20 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
                         this.level,
                         player,
                         errorSender);
+
+                    // Not all variants may be moved, so remove storage of cleared cage
+                    CompoundTag penTag = this.getItemStack().getOrCreateTag();
+
+                    if (itemTag.hasUUID(AnimalPenCompoundTags.TAG_STORAGE_ID) &&
+                        !(penTag.hasUUID(AnimalPenCompoundTags.TAG_STORAGE_ID) &&
+                            penTag.getUUID(AnimalPenCompoundTags.TAG_STORAGE_ID).
+                                equals(itemTag.getUUID(AnimalPenCompoundTags.TAG_STORAGE_ID))) &&
+                        this.level instanceof ServerLevel serverLevel)
+                    {
+                        IndividualPenStorage.delete(serverLevel,
+                            itemTag.getUUID(AnimalPenCompoundTags.TAG_STORAGE_ID));
+                    }
+
                     itemInHand.setTag(new CompoundTag());
 
                     if (this.level != null && !this.level.isClientSide())
