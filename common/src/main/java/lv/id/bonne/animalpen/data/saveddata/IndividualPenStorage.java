@@ -2,7 +2,6 @@ package lv.id.bonne.animalpen.data.saveddata;
 
 
 import java.io.File;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -116,7 +115,27 @@ public class IndividualPenStorage extends SavedData
 
     public static void delete(ServerLevel level, UUID penId)
     {
-        IndividualPenStorage.getOrCreate(level, penId).setVariants(Collections.emptyList());
+        File file = level.getServer().
+            getWorldPath(LevelResource.ROOT).
+            resolve("data").
+            resolve(IndividualPenStorage.storageKey(penId) + ".dat").
+            toFile();
+
+        if (file.exists() && !file.delete())
+        {
+            AnimalPen.LOGGER.warn("Could not delete pen data file for {}", penId);
+        }
+
+        IndividualPenStorage storage = level.getServer().overworld().
+            getDataStorage().get(IndividualPenStorage.factory(penId),
+                IndividualPenStorage.storageKey(penId));
+
+        if (storage != null)
+        {
+            // Prevent file from saving.
+            storage.variants = new ListTag();
+            storage.setDirty(false);
+        }
     }
 
 
