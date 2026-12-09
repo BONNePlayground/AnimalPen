@@ -6,14 +6,16 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
-import java.util.Map;
+import java.util.*;
 
 import lv.id.bonne.animalpen.AnimalPen;
+import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.entity.EntityType;
 
 
 /**
@@ -35,10 +37,8 @@ public class AnimalInteractionReloadListener extends SimpleJsonResourceReloadLis
         ResourceManager resourceManager,
         ProfilerFiller profiler)
     {
-        // Clear the registry before reloading new data.
-        AnimalPenInteractionRegistry.clear();
+        Map<EntityType<?>, List<AnimalInteraction>> newData = new HashMap<>();
 
-        // Sorted by id, so interactions from multiple files are registered in the same order on each reload.
         jsonMap.forEach((id, element) ->
         {
             DataResult<AnimalInteractionEntry> result = AnimalInteractionEntry.CODEC.parse(JsonOps.INSTANCE, element);
@@ -52,14 +52,14 @@ public class AnimalInteractionReloadListener extends SimpleJsonResourceReloadLis
                 {
                     if (entry.isActive())
                     {
-                        entry.interactions().forEach(interaction ->
-                            AnimalPenInteractionRegistry.register(entry.entityType().get(), interaction));
+                        newData.computeIfAbsent(entry.entityType().get(), type -> new ArrayList<>(3)).
+                            addAll(entry.interactions());
                     }
                 });
         });
 
-        // Sort once after loading, so processing can rely on the order.
-        AnimalPenInteractionRegistry.sort();
+        // Registry sorts interactions by their ordering.
+        AnimalPenInteractionRegistry.replaceAll(newData);
 
         AnimalPen.LOGGER.info(
             "Loaded " + AnimalPenInteractionRegistry.getAmount() + " animal interaction entries.");
