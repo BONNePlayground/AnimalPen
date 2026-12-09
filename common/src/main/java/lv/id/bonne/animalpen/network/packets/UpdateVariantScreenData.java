@@ -14,7 +14,6 @@ import java.util.function.Supplier;
 import dev.architectury.networking.NetworkManager;
 import lv.id.bonne.animalpen.client.screens.VariantScreenSelection;
 import net.fabricmc.api.EnvType;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -37,27 +36,7 @@ public record UpdateVariantScreenData(@NotNull BlockPos position, @Nullable List
         }
 
         packetContext.queue(() ->
-        {
-            if (packetContext.getPlayer() != Minecraft.getInstance().player)
-            {
-                return;
-            }
-
-            if (!(Minecraft.getInstance().screen instanceof VariantScreenSelection screenSelection))
-            {
-                // only if player has opened selection screen
-                return;
-            }
-
-            if (!screenSelection.getPosition().equals(this.position))
-            {
-                // Only if it is the same screen
-                return;
-            }
-
-            // Trigger update on screen
-            screenSelection.update(this.variants);
-        });
+            VariantScreenSelection.handleUpdate(packetContext.getPlayer(), this.position, this.variants));
     }
 
 
