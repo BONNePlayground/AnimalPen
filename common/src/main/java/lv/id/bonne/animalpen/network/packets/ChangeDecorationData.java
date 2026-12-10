@@ -35,6 +35,12 @@ public record ChangeDecorationData(BlockPos position, int index) implements Cust
         int index = data.index();
         BlockPos blockPos = data.position();
 
+        if (!player.isWithinBlockInteractionRange(blockPos, 1.0))
+        {
+            // Too far from player.
+            return;
+        }
+
         ServerLevel level = player.level();
 
         if (level.getBlockEntity(blockPos) instanceof AbstractAnimalPenBlockEntity animalPen)

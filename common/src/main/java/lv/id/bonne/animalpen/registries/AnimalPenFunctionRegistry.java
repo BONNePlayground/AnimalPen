@@ -39,15 +39,6 @@ public class AnimalPenFunctionRegistry
         () -> new EntityFunctionEntry(new Feeding(true))
     );
 
-    /**
-     * This is replaced with `mob_set_sheared` and left just as backup.
-     */
-    @Deprecated
-    public static final Supplier<EntityFunctionEntry> SHEEP_SET_SHEARED = Services.REGISTRY.registerFunction(
-        AnimalPen.resourceOf("sheep_set_sheared"),
-        () -> new EntityFunctionEntry(new MobSetSheared())
-    );
-
     public static final Supplier<EntityFunctionEntry> MOB_SET_SHEARED = Services.REGISTRY.registerFunction(
         AnimalPen.resourceOf("mob_set_sheared"),
         () -> new EntityFunctionEntry(new MobSetSheared())
@@ -71,15 +62,6 @@ public class AnimalPenFunctionRegistry
     public static final Supplier<EntityFunctionEntry> MOOSHROOM_REMOVE_EFFECT = Services.REGISTRY.registerFunction(
         AnimalPen.resourceOf("mooshroom_remove_effect"),
         () -> new EntityFunctionEntry(new MooshroomEffectRemove())
-    );
-
-    /**
-     * This is replaced with `bucketable_pickup` and left just as backup.
-     */
-    @Deprecated
-    public static final Supplier<EntityFunctionEntry> WATER_BUCKET_PICKUP = Services.REGISTRY.registerFunction(
-        AnimalPen.resourceOf("water_bucket_pickup"),
-        () -> new EntityFunctionEntry(new BucketablePickup())
     );
 
     public static final Supplier<EntityFunctionEntry> BUCKETABLE_PICKUP = Services.REGISTRY.registerFunction(

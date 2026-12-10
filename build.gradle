@@ -26,6 +26,7 @@ tasks.register("generateDatapack", Zip) {
     // ── shared resources from common ─────────────────────────────────────
     if (findProject(":common") != null) {
 
+        // ── generated data files (datagen writes them into common) ──────────
         from("${project(":common").projectDir}/src/main/generated") {
             include "data/minecraft/**"
             include "data/animal_pen/loot_table/animal_interactions/**"

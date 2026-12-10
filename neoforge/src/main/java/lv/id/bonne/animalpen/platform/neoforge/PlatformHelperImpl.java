@@ -6,7 +6,6 @@ import java.util.function.Supplier;
 
 import lv.id.bonne.animalpen.platform.services.IPlatformHelper;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
@@ -15,6 +14,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
 
 public class PlatformHelperImpl implements IPlatformHelper
@@ -58,6 +58,6 @@ public class PlatformHelperImpl implements IPlatformHelper
     @Override
     public boolean isFake(Player player)
     {
-        return player instanceof ServerPlayer && player.getClass() != ServerPlayer.class;
+        return player instanceof FakePlayer;
     }
 }

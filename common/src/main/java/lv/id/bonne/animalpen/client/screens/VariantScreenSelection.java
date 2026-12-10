@@ -10,20 +10,21 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import lv.id.bonne.animalpen.platform.Services;
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.client.screens.renderer.state.DecorationGUIRenderState;
 import lv.id.bonne.animalpen.client.screens.widget.DecorationButton;
 import lv.id.bonne.animalpen.client.screens.widget.EntityButton;
 import lv.id.bonne.animalpen.util.MimicInWaterEntity;
+import lv.id.bonne.animalpen.client.screens.widget.PageButton;
 import lv.id.bonne.animalpen.mixin.accessors.GuiGraphicsAccessor;
 import lv.id.bonne.animalpen.network.packets.ChangeDecorationData;
 import lv.id.bonne.animalpen.network.packets.RemoveDisplayAnimalData;
 import lv.id.bonne.animalpen.network.packets.RequestVariantData;
 import lv.id.bonne.animalpen.network.packets.UpdateDisplayAnimalData;
-import lv.id.bonne.animalpen.platform.Services;
 import lv.id.bonne.animalpen.util.AnimalPenVariantHelper;
-import net.minecraft.client.gui.Font;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -36,19 +37,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.util.ProblemReporter;
-import net.minecraft.util.Unit;
+import net.minecraft.util.CommonColors;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.TagValueOutput;
-import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.block.state.BlockState;
 
 
@@ -150,35 +146,23 @@ public class VariantScreenSelection extends Screen
 
         // Create display entity.
 
-        this.blockEntityInterface.getStoredAnimal().ifPresent(storedAnimal -> {
-            try (ProblemReporter.ScopedCollector scopedCollector =
-                     new ProblemReporter.ScopedCollector(storedAnimal.problemPath(), AnimalPen.LOGGER))
+        this.blockEntityInterface.getStoredAnimal().ifPresent(storedAnimal ->
+        {
+            if (storedAnimal.getType().create(this.minecraft.level,
+                new EntitySpawnRequest(EntitySpawnReason.LOAD, true)) instanceof Mob mob)
             {
-                TagValueOutput tagValueOutput = TagValueOutput.createWithContext(scopedCollector,
-                    storedAnimal.registryAccess());
+                AnimalPenVariantHelper.loadMob(mob, AnimalPenVariantHelper.saveMob(storedAnimal));
+                this.displayEntity = mob;
+                // Id cannot be 0, and I do not want to assign real value from other entities.
+                // Hope this does not create issues.
+                this.displayEntity.setId(-1);
 
-                storedAnimal.save(tagValueOutput);
+                float width = this.displayEntity.getBbWidth();
+                float height = this.displayEntity.getBbHeight();
 
-                ValueInput valueInput = TagValueInput.create(scopedCollector,
-                    storedAnimal.registryAccess(),
-                    tagValueOutput.buildResult());
+                float entitySize = Math.max(1F, Math.max(width, height));
 
-                EntityType.create(valueInput, this.minecraft.level, new EntitySpawnRequest(EntitySpawnReason.LOAD, true)).
-                    map(entity -> (LivingEntity) entity).
-                    ifPresent(entity ->
-                    {
-                        this.displayEntity = entity;
-                        // Id cannot be 0, and I do not want to assign real value from other entities.
-                        // Hope this does not create issues.
-                        this.displayEntity.setId(-1);
-
-                        float width = this.displayEntity.getBbWidth();
-                        float height = this.displayEntity.getBbHeight();
-
-                        float entitySize = Math.max(1F, Math.max(width, height));
-
-                        this.entityScale = 60F / entitySize * 0.8F;
-                    });
+                this.entityScale = 60F / entitySize * 0.8F;
             }
         });
 
@@ -207,13 +191,71 @@ public class VariantScreenSelection extends Screen
         int panelX = this.leftPos + this.imageWidth + 12 + 8 + 5;
         int panelY = this.topPos + this.imageHeight - 50;
 
+        // Free space for buttons inside decoration panel.
+        int availableWidth = this.decorationWidth - 2 * 8 - 2 * 5;
+
         List<BlockState> decorations = this.blockEntityInterface.getDecorations();
 
-        for (int index = 0; index < decorations.size(); index++)
+        int perPage = (availableWidth + 5) / 30;
+        int firstIndex = 0;
+
+        int panelLeft = this.leftPos + this.imageWidth + 12;
+
+        if (decorations.size() > perPage)
+        {
+            // Add paging for decorations
+            int previousX = panelLeft + 8 + 1 + 2;
+            int nextX = panelLeft + 139 - 2 - 10;
+
+            int rowSpace = nextX - (previousX + 10);
+            perPage = (rowSpace + 5) / 30;
+
+            int pageCount = (decorations.size() + perPage - 1) / perPage;
+            this.decorationPage = Math.max(0, Math.min(this.decorationPage, pageCount - 1));
+            firstIndex = this.decorationPage * perPage;
+
+            Button previousButton = this.addWidget(new PageButton(previousX,
+                panelY,
+                10,
+                25,
+                false,
+                b ->
+                {
+                    this.decorationPage--;
+                    this.init();
+                }));
+            previousButton.active = this.decorationPage > 0;
+            this.decorationButtons.add(previousButton);
+
+            Button nextButton = this.addWidget(new PageButton(nextX,
+                panelY,
+                10,
+                25,
+                true,
+                b ->
+                {
+                    this.decorationPage++;
+                    this.init();
+                }));
+            nextButton.active = this.decorationPage < pageCount - 1;
+            this.decorationButtons.add(nextButton);
+
+            panelX = previousX + 10 + (rowSpace - (perPage * 30 - 5)) / 2;
+        }
+        else
+        {
+            // Center decorations.
+            int innerWidth = 139 - (8 + 1);
+            panelX = panelLeft + 8 + 1 + (innerWidth - (decorations.size() * 30 - 5)) / 2;
+        }
+
+        int lastIndex = Math.min(firstIndex + perPage, decorations.size());
+
+        for (int index = firstIndex; index < lastIndex; index++)
         {
             final int decorationIndex = index;
 
-            this.decorationButtons.add(this.addWidget(new DecorationButton(panelX + 30 * index,
+            this.decorationButtons.add(this.addWidget(new DecorationButton(panelX + 30 * (index - firstIndex),
                 panelY,
                 25,
                 25,
@@ -348,7 +390,7 @@ public class VariantScreenSelection extends Screen
             this.title,
             this.leftPos + 88 - this.font.width(this.title) / 2,
             this.topPos + 3 + 7 - this.font.lineHeight / 2,
-            -1,
+            CommonColors.DARK_GRAY,
             false);
 
         this.renderTooltips(graphics, mouseX, mouseY, partialTicks);
@@ -629,9 +671,11 @@ public class VariantScreenSelection extends Screen
                 int leftOffset = this.leftPos - this.cooldownWidth;
                 int top = this.topPos + this.font.lineHeight;
 
-                for (int i = 0; i < textList.size(); i++)
+                int rightBorder = this.leftPos - 12 - this.cooldownWidth + 139;
+
+                for (Pair<ItemStack[], Component> line : textList)
                 {
-                    this.renderTextLine(graphics, textList.get(i), leftOffset, top + i * 16, mouseX, mouseY);
+                    top += this.renderTextLine(graphics, line, leftOffset, rightBorder, top, mouseX, mouseY);
                 }
             }
         }
@@ -699,18 +743,22 @@ public class VariantScreenSelection extends Screen
 
 
     /**
-     * This method renders text component and inserts icons in their correct spots.
+     * This method renders text component and inserts icons in their correct spots. Text is wrapped
+     * into multiple rows if it does not fit till right border.
      *
      * @param graphics The pose stack.
      * @param componentPair The pair that contains icons and text
-     * @param startOffset Offset from left side.
+     * @param leftOffset Offset from left side.
+     * @param rightBorder The right side after which text is wrapped.
      * @param y The offset from top side.
      * @param mouseX The mouse X location.
      * @param mouseY The mouse Y location.
+     * @return The height of rendered text line.
      */
-    private void renderTextLine(@NotNull GuiGraphicsExtractor graphics,
+    private int renderTextLine(@NotNull GuiGraphicsExtractor graphics,
         Pair<ItemStack[], Component> componentPair,
-        int startOffset,
+        int leftOffset,
+        int rightBorder,
         int y,
         int mouseX,
         int mouseY)
@@ -719,71 +767,116 @@ public class VariantScreenSelection extends Screen
         ItemStack first = componentPair.getLeft().length > 0 ? componentPair.getLeft()[0] : null;
         ItemStack second = componentPair.getLeft().length > 1 ? componentPair.getLeft()[1] : null;
 
+        // Layout parts first, as row height depends on if row contains an icon.
+        List<LinePart> parts = new ArrayList<>();
+        List<Boolean> rowHasIcon = new ArrayList<>();
+        rowHasIcon.add(false);
+
+        int whiteSpace = this.font.width(" ");
+        boolean isFirst = true;
+        int x = leftOffset;
+        int row = 0;
+
+        // Collect styled text parts, as components can be nested.
+        List<Pair<Style, String>> styledParts = new ArrayList<>();
+
+        text.visitUnbounded((style, content) ->
+        {
+            if (!content.isEmpty())
+            {
+                styledParts.add(Pair.of(style, content));
+            }
+
+            return Optional.empty();
+        }, Style.EMPTY);
+
+        for (Pair<Style, String> styledPart : styledParts)
+        {
+            Style style = styledPart.getLeft();
+            String content = styledPart.getRight();
+
+            if (content.equals("\uE000") || content.equals("\uE001"))
+            {
+                ItemStack icon = content.equals("\uE000") ? first : second;
+
+                // Skip rendering if icon is missing.
+                if (icon != null && !icon.isEmpty())
+                {
+                    if (!isFirst)
+                    {
+                        x -= whiteSpace;
+                    }
+
+                    if (x + 16 > rightBorder && x > leftOffset)
+                    {
+                        // Icon does not fit. Move to next row.
+                        row++;
+                        rowHasIcon.add(false);
+                        x = leftOffset;
+                    }
+
+                    parts.add(new LinePart(icon, null, x, row));
+                    rowHasIcon.set(row, true);
+                    x += 16 - whiteSpace;
+                    isFirst = false;
+                }
+            }
+            else
+            {
+                // Find legacy color code to carry it for next line
+                String activeCodes = "";
+
+                // Split text into words, keeping spaces, so it could be wrapped.
+                for (String word : content.split("(?<= )"))
+                {
+                    Component wordComponent = Component.literal(activeCodes + word).setStyle(style);
+                    int wordWidth = this.font.width(wordComponent);
+                    activeCodes = this.updateFormattingCodes(activeCodes, word);
+
+                    if (x + this.font.width(word.stripTrailing()) > rightBorder && x > leftOffset)
+                    {
+                        row++;
+                        rowHasIcon.add(false);
+                        x = leftOffset;
+                    }
+
+                    parts.add(new LinePart(null, wordComponent, x, row));
+                    x += wordWidth;
+                }
+
+                isFirst = false;
+            }
+        }
+
+        // Calculate row positions. Rows with icons are taller.
+        int[] rowY = new int[rowHasIcon.size()];
+        int height = 0;
+
+        for (int i = 0; i < rowHasIcon.size(); i++)
+        {
+            rowY[i] = y + height;
+            height += rowHasIcon.get(i) ? 16 : this.font.lineHeight + 1;
+        }
+
         // Track positions of rendered items for tooltip detection
         List<Pair<ItemStack, Rect2i>> itemPositions = new ArrayList<>();
 
-        // A bit of hacky way to compact drawing, as usually lang $s is separated with spaced.
-        int whiteSpace = this.font.width(" ");
-
-        // Process each text part
-        var visitor = new FormattedText.StyledContentConsumer<Unit>()
+        for (LinePart part : parts)
         {
-            boolean isFirst = true;
+            int partY = rowY[part.row()];
 
-            int leftOffset = startOffset;
-
-
-            @Override
-            public Optional<Unit> accept(Style style, String content)
+            if (part.icon() != null)
             {
-                if (content.isEmpty())
-                {
-                    return Optional.empty();
-                }
-
-                Font font = VariantScreenSelection.this.font;
-
-                if (content.equals("\uE000") || content.equals("\uE001"))
-                {
-                    ItemStack icon = content.equals("\uE000") ? first : second;
-
-                    // Skip rendering if icon is missing.
-                    if (icon != null)
-                    {
-                        if (!this.isFirst)
-                        {
-                            // move closer to previous part to overlap white space.
-                            this.leftOffset -= whiteSpace;
-                        }
-
-                        // Render the item
-                        graphics.item(icon, this.leftOffset, y);
-                        itemPositions.add(Pair.of(icon, new Rect2i(this.leftOffset, y, 16, 16)));
-                        this.leftOffset += 16 - whiteSpace;
-                        this.isFirst = false;
-                    }
-                }
-                else
-                {
-                    // Render regular text
-                    Component part = Component.literal(content).withStyle(style);
-
-                    graphics.text(font,
-                        part,
-                        this.leftOffset,
-                        y + font.lineHeight / 2 + 2,
-                        -1,
-                        true);
-
-                    this.leftOffset += font.width(part);
-                    this.isFirst = false;
-                }
-
-                return Optional.empty();
+                graphics.item(part.icon(), part.x(), partY);
+                itemPositions.add(Pair.of(part.icon(), new Rect2i(part.x(), partY, 16, 16)));
             }
-        };
-
-        text.visitUnbounded(visitor, Style.EMPTY);
+            else
+            {
+                float textY = rowHasIcon.get(part.row()) ? partY + this.font.lineHeight / 2f + 2 : partY + 1;
+                // Since 1.21.6 text color must include alpha, otherwise text is invisible.
+                graphics.text(this.font, part.text(), part.x(), (int) textY, -1);
+            }
+        }
 
         // Handle tooltips for all item positions
         for (Pair<ItemStack, Rect2i> itemPos : itemPositions)
@@ -799,6 +892,45 @@ public class VariantScreenSelection extends Screen
                 break;
             }
         }
+
+        return height;
+    }
+
+
+    /**
+     * This method returns formatting codes that are active after given text.
+     *
+     * @param activeCodes The formatting codes active before text.
+     * @param text The text that may contain formatting codes.
+     * @return The formatting codes active after text.
+     */
+    private String updateFormattingCodes(String activeCodes, String text)
+    {
+        for (int i = 0; i < text.length() - 1; i++)
+        {
+            if (text.charAt(i) == ChatFormatting.PREFIX_CODE)
+            {
+                ChatFormatting formatting = ChatFormatting.getByCode(text.charAt(i + 1));
+
+                if (formatting == ChatFormatting.RESET)
+                {
+                    activeCodes = "";
+                }
+                // Color codes come first in the enum, BLACK to WHITE. isColor() was removed in 26.2.
+                else if (formatting != null && formatting.ordinal() <= ChatFormatting.WHITE.ordinal())
+                {
+                    activeCodes = formatting.toString();
+                }
+                else if (formatting != null)
+                {
+                    activeCodes += formatting.toString();
+                }
+
+                i++;
+            }
+        }
+
+        return activeCodes;
     }
 
 
@@ -896,7 +1028,7 @@ public class VariantScreenSelection extends Screen
 
         // Update current client gui.
         this.cachedVariants.getCompound(this.selectedButton).ifPresent(variantTag ->
-            AnimalPenVariantHelper.loadMob((Mob) this.displayEntity, variantTag));
+            AnimalPenVariantHelper.loadMob(this.displayEntity, variantTag));
 
         this.selectedButton = -1;
     }
@@ -930,9 +1062,9 @@ public class VariantScreenSelection extends Screen
                     orElse(true);
         }
 
-        if (this.cachedVariants.size() < this.selectedButton)
+        if (this.selectedButton >= this.cachedVariants.size())
         {
-            // just a small protection
+            // Variants were changed by server, and screen is not re-initialized yet.
             return;
         }
 
@@ -944,22 +1076,14 @@ public class VariantScreenSelection extends Screen
         }
         else
         {
-            try (ProblemReporter.ScopedCollector scopedCollector =
-                     new ProblemReporter.ScopedCollector(this.displayEntity.problemPath(), AnimalPen.LOGGER))
-            {
-                TagValueOutput valueOutput =
-                    TagValueOutput.createWithContext(scopedCollector, this.displayEntity.registryAccess());
-                this.blockEntityInterface.getStoredAnimal().ifPresent(entity -> entity.save(valueOutput));
-                tag = valueOutput.buildResult();
-            }
+            tag = this.blockEntityInterface.getStoredAnimal().
+                map(AnimalPenVariantHelper::saveMob).
+                orElseGet(CompoundTag::new);
         }
 
-        try (ProblemReporter.ScopedCollector scopedCollector =
-                 new ProblemReporter.ScopedCollector(this.displayEntity.problemPath(), AnimalPen.LOGGER))
+        if (this.displayEntity != null)
         {
-            ValueInput valueInput =
-                TagValueInput.create(scopedCollector, this.displayEntity.registryAccess(), tag);
-            this.displayEntity.load(valueInput);
+            AnimalPenVariantHelper.loadMob(this.displayEntity, tag);
         }
 
         this.currentXOnEntity = 0;
@@ -1254,6 +1378,19 @@ public class VariantScreenSelection extends Screen
     }
 
 
+    /**
+     * Single part of text line, that is either an icon or text.
+     *
+     * @param icon The icon to render.
+     * @param text The text to render.
+     * @param x The X position.
+     * @param row The wrapped row index.
+     */
+    private record LinePart(@Nullable ItemStack icon, @Nullable Component text, int x, int row)
+    {
+    }
+
+
 // ---------------------------------------------------------------------
 // Section: Variables
 // ---------------------------------------------------------------------
@@ -1349,6 +1486,11 @@ public class VariantScreenSelection extends Screen
     private final List<Button> decorationButtons = new ArrayList<>();
 
     /**
+     * The current page of decoration buttons, if they do not fit in one row.
+     */
+    private int decorationPage;
+
+    /**
      * The selected button index.
      */
     private int selectedButton = -1;
@@ -1381,7 +1523,7 @@ public class VariantScreenSelection extends Screen
     /**
      * The entity that is rendered in menu.
      */
-    private LivingEntity displayEntity;
+    private Mob displayEntity;
 
     /**
      * The scale of the entity.

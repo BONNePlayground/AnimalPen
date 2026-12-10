@@ -26,7 +26,7 @@ public record AnimalInteractionSyncEndPacket() implements CustomPacketPayload
      */
     public static void handle(AnimalInteractionSyncEndPacket data, Player player)
     {
-        if (!player.level().isClientSide())
+        if (!player.level().isClientSide() || Minecraft.getInstance().hasSingleplayerServer())
         {
             return;
         }

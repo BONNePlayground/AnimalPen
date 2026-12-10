@@ -63,20 +63,20 @@ public class AnimalPenRenderer extends AbstractAnimalPenRenderer<AnimalPenTileEn
     @Override
     public boolean shouldRender(AnimalPenTileEntity blockEntity, Vec3 vec3)
     {
-        return AnimalPen.config().isGrowAnimalPenMob() ||
-            super.shouldRender(blockEntity, vec3);
+        return !blockEntity.getInventory().isEmpty() &&
+            (AnimalPen.config().isGrowAnimalPenMob() || super.shouldRender(blockEntity, vec3));
     }
 
 
     @Override
     protected void configureAnimalPose(Mob animal, AnimalPenTileEntity tileEntity)
     {
-        super.configureAnimalPose(animal, tileEntity);
-
         if (animal.tickCount == tileEntity.getTickCounter())
         {
             return;
         }
+
+        super.configureAnimalPose(animal, tileEntity);
 
         Optional.ofNullable(AnimalPenMobAnimationsRegistry.ANIMAL_PEN_ANIMATIONS.get(animal.getType())).
             ifPresent(animator -> animator.animate(animal));

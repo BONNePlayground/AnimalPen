@@ -79,6 +79,32 @@ public class AnimalInteractionBuilder
 
 
     /**
+     * Requirements animal interaction builder.
+     *
+     * @param requirements the requirements
+     * @return the animal interaction builder
+     */
+    public AnimalInteractionBuilder requirements(List<ConditionEntry> requirements)
+    {
+        this.requirements.addAll(requirements);
+        return this;
+    }
+
+
+    /**
+     * Requirements animal interaction builder.
+     *
+     * @param requirements the requirements
+     * @return the animal interaction builder
+     */
+    public AnimalInteractionBuilder requirements(ConditionEntry requirements)
+    {
+        this.requirements.add(requirements);
+        return this;
+    }
+
+
+    /**
      * Loot entry for animal interaction builder.
      *
      * @param lootEntry the loot entry
@@ -188,6 +214,19 @@ public class AnimalInteractionBuilder
 
 
     /**
+     * Ordering animal interaction builder.
+     *
+     * @param ordering the order of interaction. Lower values goes first
+     * @return the animal interaction builder
+     */
+    public AnimalInteractionBuilder ordering(int ordering)
+    {
+        this.ordering = ordering;
+        return this;
+    }
+
+
+    /**
      * Builds the AnimalInteraction, returning null if required mod is not loaded.
      *
      * @return the animal interaction
@@ -196,10 +235,10 @@ public class AnimalInteractionBuilder
     {
         return new AnimalInteraction(
             id, ingredient,
-            conditions, even, consume, lootEntry,
+            conditions, requirements, even, consume, lootEntry,
             cooldown, textLines,
             runFunctions, finishFunctions,
-            sound, redstoneBit
+            sound, redstoneBit, ordering
         );
     }
 
@@ -222,6 +261,11 @@ public class AnimalInteractionBuilder
      * The list of conditions that are required for interaction to operate
      */
     private final List<ConditionEntry> conditions = new ArrayList<>();
+
+    /**
+     * The list of requirements for interaction to exist for the mob
+     */
+    private final List<ConditionEntry> requirements = new ArrayList<>();
 
     /**
      * The list if text lines displayed for current interaction
@@ -277,4 +321,9 @@ public class AnimalInteractionBuilder
      * The redstone signal bit value for current interaction 0-4
      */
     private int redstoneBit = 0;
+
+    /**
+     * The order of interaction. Lower values goes first
+     */
+    private int ordering = 0;
 }

@@ -3,21 +3,25 @@ package lv.id.bonne.animalpen.data.saveddata;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 import lv.id.bonne.animalpen.AnimalPen;
+import lv.id.bonne.animalpen.items.component.StoredMobVariantKey;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.level.storage.LevelResource;
 
 
 /**
  * This class manages animal pen data accessing, storing and deleting.
+ * All data is stored in overworld data storage, so cages keep their variants between dimensions.
  */
 public class IndividualPenStorage extends SavedData
 {
@@ -45,8 +49,7 @@ public class IndividualPenStorage extends SavedData
     public void setVariants(List<CompoundTag> variants)
     {
         ListTag tag = new ListTag();
-        tag.addAll(variants);
-
+        variants.forEach(variant -> tag.add(variant.copy()));
         this.variants = tag;
         this.setDirty();
     }
@@ -58,14 +61,40 @@ public class IndividualPenStorage extends SavedData
     }
 
 
+    public static void delete(ServerLevel serverLevel, StoredMobVariantKey variantKey)
+    {
+        if (variantKey != null && variantKey.key() != null)
+        {
+            IndividualPenStorage.delete(serverLevel, variantKey.key());
+        }
+    }
+
+
     public static void delete(ServerLevel level, UUID penId)
     {
         // Should never happen, but just in case
         if (penId == null) return;
 
-        IndividualPenStorage data = getOrCreate(level, penId);
-        data.variants.clear();
-        data.setDirty();
+        SavedDataType<IndividualPenStorage> type = IndividualPenStorage.type(penId);
+
+        // Saved data is stored in <world>/data/<namespace>/<path>.dat
+        File file = type.id().withSuffix(".dat").
+            resolveAgainst(level.getServer().getWorldPath(LevelResource.DATA)).
+            toFile();
+
+        if (file.exists() && !file.delete())
+        {
+            AnimalPen.LOGGER.warn("Could not delete pen data file for {}", penId);
+        }
+
+        IndividualPenStorage storage = level.getServer().getDataStorage().get(type);
+
+        if (storage != null)
+        {
+            // Prevent file from saving.
+            storage.variants = new ListTag();
+            storage.setDirty(false);
+        }
     }
 
     private static SavedDataType<IndividualPenStorage> type(UUID penId)

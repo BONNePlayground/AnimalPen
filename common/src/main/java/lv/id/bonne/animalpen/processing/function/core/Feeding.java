@@ -7,6 +7,7 @@
 package lv.id.bonne.animalpen.processing.function.core;
 
 
+import java.util.HashMap;
 import java.util.Map;
 
 import lv.id.bonne.animalpen.AnimalPen;
@@ -20,7 +21,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
+import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Mob;
@@ -127,20 +131,23 @@ public class Feeding implements EntityFunction
             return;
         }
 
+        long added;
+
         if (animalCount + amount > maximalAnimalCount)
         {
             // Yeah, food is consumed but well... I do not know how to do it.
-            amount = (int) (maximalAnimalCount - animalCount);
-            animalCount = maximalAnimalCount;
+            added = maximalAnimalCount - animalCount;
         }
         else
         {
-            animalCount += amount;
+            added = amount;
         }
 
+        animalCount += added;
+
         // Save last increment into animal data
-        Map<String, Integer> properties = storedMobData.properties();
-        properties.put(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, amount);
+        Map<String, Integer> properties = new HashMap<>(storedMobData.properties());
+        properties.put(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, (int) added);
 
         serverLevel.sendParticles(
             ParticleTypes.HEART,
@@ -150,6 +157,13 @@ public class Feeding implements EntityFunction
             5,
             0.2, 0.2, 0.2,
             0.05);
+
+        serverLevel.playSound(null,
+            blockPos,
+            SoundEvents.GENERIC_EAT.value(),
+            SoundSource.NEUTRAL,
+            1.0F,
+            Mth.randomBetween(serverLevel.getRandom(), 0.8F, 1.2F));
 
         componentHolder.set(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get(),
             StoredMobData.of(animalCount, properties, storedMobData.cooldowns()));

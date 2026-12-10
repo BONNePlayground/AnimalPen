@@ -11,6 +11,7 @@ import lv.id.bonne.animalpen.client.screens.renderer.state.DecorationGUIRenderSt
 import lv.id.bonne.animalpen.config.screen.AnimalPenConfigScreen;
 import lv.id.bonne.animalpen.events.CommonClientEvents;
 import lv.id.bonne.animalpen.registries.AnimalPenBlockRegistry;
+import net.minecraft.world.InteractionResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
@@ -57,7 +58,15 @@ public class AnimalPenNeoForgeClient
     @SubscribeEvent
     public static void onRightClick(PlayerInteractEvent.RightClickBlock e)
     {
-        CommonClientEvents.onRightClickBlock(e.getEntity(), e.getLevel(), e.getPos());
+        InteractionResult result =
+            CommonClientEvents.onRightClickBlock(e.getEntity(), e.getLevel(), e.getPos());
+
+        if (result != InteractionResult.PASS)
+        {
+            // Consume the click, so it is not processed again for the off hand or by block use.
+            e.setCanceled(true);
+            e.setCancellationResult(result);
+        }
     }
 
 

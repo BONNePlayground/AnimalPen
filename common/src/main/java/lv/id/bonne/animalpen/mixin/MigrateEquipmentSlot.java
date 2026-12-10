@@ -24,16 +24,16 @@ import net.minecraft.world.item.ItemStack;
 @Mixin(EntityEquipment.class)
 public class MigrateEquipmentSlot
 {
-    @Inject(method = "<init>(Ljava/util/EnumMap;)V", at = @At("RETURN"))
-    private void migrateOnCreating(EnumMap enumMap, CallbackInfo ci)
+    @Inject(method = "<init>(Ljava/util/EnumMap;)V", at = @At("TAIL"))
+    private void migrateOnCreating(EnumMap<EquipmentSlot, ItemStack> enumMap, CallbackInfo ci)
     {
         if (enumMap == null || enumMap.isEmpty())
         {
             return;
         }
 
-        enumMap.values().forEach(val -> {
-            if (val instanceof ItemStack stack && stack.getItem() instanceof AbstractAnimalStorageItem)
+        enumMap.values().forEach(stack -> {
+            if (stack != null && stack.getItem() instanceof AbstractAnimalStorageItem)
             {
                 AbstractAnimalStorageItem.verifyComponentsAfterLoad(stack);
             }

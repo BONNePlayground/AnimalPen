@@ -7,6 +7,7 @@ import java.util.List;
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.nbt.NbtAccounter;
@@ -34,7 +35,7 @@ public record AnimalInteractionSyncEntityPacket(ResourceKey<EntityType<?>> entit
      */
     public static void handle(AnimalInteractionSyncEntityPacket data, Player player)
     {
-        if (!player.level().isClientSide())
+        if (!player.level().isClientSide() || Minecraft.getInstance().hasSingleplayerServer())
         {
             return;
         }

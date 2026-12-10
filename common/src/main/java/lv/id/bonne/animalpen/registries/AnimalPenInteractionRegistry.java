@@ -1,9 +1,12 @@
 package lv.id.bonne.animalpen.registries;
 
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Unmodifiable;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
+import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.util.AnimalPenItemHelper;
 import net.minecraft.core.component.DataComponentHolder;
@@ -24,19 +27,21 @@ public class AnimalPenInteractionRegistry
      */
     public static void clear()
     {
-        DATA.clear();
+        DATA = new ConcurrentHashMap<>();
     }
 
 
     /**
-     * Register the given animal resource id and its interaction data.
+     * Replaces all registry data with given data. Registry is replaced at once, so in singleplayer the client
+     * never sees partially loaded data while the server reloads it.
      *
-     * @param id the animal resource id
-     * @param data the interaction data
+     * @param data the map of animal resource ids and their interaction data
      */
-    public static void register(ResourceKey<EntityType<?>> id, AnimalInteraction data)
+    public static void replaceAll(Map<ResourceKey<EntityType<?>>, List<AnimalInteraction>> data)
     {
-        DATA.computeIfAbsent(id, loc -> new ArrayList<>(3)).add(data);
+        Map<ResourceKey<EntityType<?>>, List<AnimalInteraction>> newData = new ConcurrentHashMap<>();
+        data.forEach((id, interactions) -> newData.put(id, AnimalPenInteractionRegistry.sorted(interactions)));
+        DATA = newData;
     }
 
 
@@ -48,7 +53,24 @@ public class AnimalPenInteractionRegistry
      */
     public static void register(ResourceKey<EntityType<?>> id, List<AnimalInteraction> data)
     {
-        DATA.put(id, data);
+        DATA.put(id, AnimalPenInteractionRegistry.sorted(data));
+    }
+
+
+    /**
+     * Returns unmodifiable copy of given interactions sorted by their ordering, so processing does not need to
+     * sort them each time.
+     *
+     * @param data the interaction data
+     * @return sorted unmodifiable list of interactions
+     */
+    @Unmodifiable
+    @NotNull
+    private static List<AnimalInteraction> sorted(List<AnimalInteraction> data)
+    {
+        List<AnimalInteraction> sortedData = new ArrayList<>(data);
+        sortedData.sort(ORDERING);
+        return List.copyOf(sortedData);
     }
 
 
@@ -71,14 +93,7 @@ public class AnimalPenInteractionRegistry
      */
     public static Map<ResourceKey<EntityType<?>>, List<AnimalInteraction>> getAll()
     {
-        Map<ResourceKey<EntityType<?>>, List<AnimalInteraction>> snapshot = new HashMap<>();
-
-        for (var entry : DATA.entrySet())
-        {
-            snapshot.put(entry.getKey(), List.copyOf(entry.getValue()));
-        }
-
-        return Collections.unmodifiableMap(snapshot);
+        return Map.copyOf(DATA);
     }
 
 
@@ -94,26 +109,31 @@ public class AnimalPenInteractionRegistry
      * @param mob The mob that is interacted
      * @param componentHolder the component data holder.
      * @param itemInHand The interaction item
+     * @param pen The block entity where animal is stored
      * @return Optional of AnimalInteraction or Optional empty.
      */
-    public static Optional<AnimalInteraction> matchInteraction(Mob mob, DataComponentHolder componentHolder, ItemStack itemInHand)
+    public static Optional<AnimalInteraction> matchInteraction(Mob mob,
+        DataComponentHolder componentHolder,
+        ItemStack itemInHand,
+        AbstractAnimalPenBlockEntity pen)
     {
         ResourceKey<EntityType<?>> key =
             BuiltInRegistries.ENTITY_TYPE.getResourceKey(mob.getType()).orElseThrow();
 
-        if (!DATA.containsKey(key))
+        List<AnimalInteraction> interactions = DATA.get(key);
+
+        if (interactions == null)
         {
             return Optional.empty();
         }
 
         Map<String, Long> cooldowns = AnimalPenItemHelper.getCooldowns(componentHolder);
 
-        List<AnimalInteraction> interactions = DATA.get(key);
-
         return interactions.stream().
             filter(interaction -> !cooldowns.containsKey(interaction.id())).
             filter(interaction -> interaction.ingredient().test(itemInHand)).
-            filter(interaction -> interaction.matchAllConditions(componentHolder)).
+            filter(interaction -> interaction.matchRequirements(componentHolder, pen)).
+            filter(interaction -> interaction.matchAllConditions(componentHolder, pen)).
             findFirst();
     }
 
@@ -129,12 +149,7 @@ public class AnimalPenInteractionRegistry
         ResourceKey<EntityType<?>> key =
             BuiltInRegistries.ENTITY_TYPE.getResourceKey(mob.getType()).orElseThrow();
 
-        if (!DATA.containsKey(key))
-        {
-            return Collections.emptyList();
-        }
-
-        return Collections.unmodifiableCollection(DATA.get(key));
+        return DATA.getOrDefault(key, Collections.emptyList());
     }
 
 
@@ -156,12 +171,19 @@ public class AnimalPenInteractionRegistry
     }
 
     /**
+     * Interaction sorting by ordering value. Sorting is stable, so interactions with same ordering keeps their
+     * loading order.
+     */
+    private static final Comparator<AnimalInteraction> ORDERING =
+        Comparator.comparingInt(AnimalInteraction::ordering);
+
+    /**
      * The amount of animals that should be received from server.
      */
     private static int entityCount;
 
     /**
-     * The registry of animal interactions.
+     * The registry of animal interactions. Lists inside it are never changed, the map is replaced on reload.
      */
-    private static final Map<ResourceKey<EntityType<?>>, List<AnimalInteraction>> DATA = new ConcurrentHashMap<>();
+    private static volatile Map<ResourceKey<EntityType<?>>, List<AnimalInteraction>> DATA = new ConcurrentHashMap<>();
 }
