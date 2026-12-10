@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import lv.id.bonne.animalpen.AnimalPen;
+import lv.id.bonne.animalpen.blocks.AviaryBlock;
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.gametest.util.InteractionSetup;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
@@ -40,6 +41,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.Parrot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.DyeColor;
@@ -52,6 +54,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.FlowerBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
@@ -221,6 +224,7 @@ public class DebugScenarios
             case MOOSHROOM_RED -> this.redMooshroom(plan, pos);
             case MOOSHROOM_BROWN -> this.brownMooshroom(plan, pos);
             case FIRE_ASPECT -> this.fireAspect(plan, pos);
+            case COPPER_AVIARY -> this.copperAviary(plan, pos);
         }
 
         return new ScenarioRunner.Scenario(station.id(), viewPos, plan.steps);
@@ -521,6 +525,75 @@ public class DebugScenarios
         });
 
         plan.step(40, "remove released cow", () -> this.cowsAround(cowPos).forEach(Entity::discard));
+    }
+
+
+    /**
+     * Copper aviaries in all four rotations: scraped from oxidized down to unaffected, waxed, and the wax removed
+     * again, with real right-clicks. After every click each aviary must have the expected block, keep its facing
+     * and decoration, and keep its 3 parrots; no bird catcher and no parrot may come out.
+     */
+    private void copperAviary(Plan plan, BlockPos pos)
+    {
+        plan.step(0, "reset: 4 oxidized copper aviaries, one per facing, 3 parrots each",
+            () -> this.builder.placeCopperAviaries(pos));
+
+        plan.step(COPPER_STEP_DELAY, "axe scrapes oxidized to weathered",
+            () -> this.useOnAviaries(plan.player, pos, Items.IRON_AXE, copper(WeatheringCopper.WeatherState.WEATHERED)));
+        plan.step(COPPER_STEP_DELAY, "axe scrapes weathered to exposed",
+            () -> this.useOnAviaries(plan.player, pos, Items.IRON_AXE, copper(WeatheringCopper.WeatherState.EXPOSED)));
+        plan.step(COPPER_STEP_DELAY, "axe scrapes exposed to unaffected",
+            () -> this.useOnAviaries(plan.player, pos, Items.IRON_AXE, copper(WeatheringCopper.WeatherState.UNAFFECTED)));
+        plan.step(COPPER_STEP_DELAY, "axe on unaffected changes nothing",
+            () -> this.useOnAviaries(plan.player, pos, Items.IRON_AXE, copper(WeatheringCopper.WeatherState.UNAFFECTED)));
+        plan.step(COPPER_STEP_DELAY, "honeycomb waxes",
+            () -> this.useOnAviaries(plan.player, pos, Items.HONEYCOMB, waxedCopper()));
+        plan.step(COPPER_STEP_DELAY, "axe removes the wax",
+            () -> this.useOnAviaries(plan.player, pos, Items.IRON_AXE, copper(WeatheringCopper.WeatherState.UNAFFECTED)));
+
+        plan.look(COPPER_STEP_DELAY, "each aviary still faces its own way, with farmland decoration and parrots");
+    }
+
+
+    /**
+     * Right-clicks every aviary of the copper station with the item and checks the result.
+     */
+    private void useOnAviaries(ServerPlayer player, BlockPos pos, Item item, Block expected)
+    {
+        DebugWorldBuilder.copperAviaries(pos).forEach((aviaryPos, facing) ->
+        {
+            BlockState before = this.level.getBlockState(aviaryPos);
+            this.use(player, aviaryPos, new ItemStack(item));
+            BlockState after = this.level.getBlockState(aviaryPos);
+            String where = "aviary facing " + facing.getName();
+
+            assertTrue(after.is(expected), where + " is " + Registry.BLOCK.getKey(after.getBlock()) +
+                " instead of " + Registry.BLOCK.getKey(expected));
+            assertTrue(after.getValue(HorizontalDirectionalBlock.FACING) == facing,
+                where + " turned to " + after.getValue(HorizontalDirectionalBlock.FACING));
+            assertTrue(after.getValue(AviaryBlock.DECORATION) == before.getValue(AviaryBlock.DECORATION),
+                where + " decoration changed from " + before.getValue(AviaryBlock.DECORATION) + " to " +
+                    after.getValue(AviaryBlock.DECORATION));
+            assertEquals(3, this.pen(aviaryPos).getAnimalCount(), "parrots in " + where);
+        });
+
+        AABB area = new AABB(pos).inflate(3);
+        assertEquals(0, this.level.getEntitiesOfClass(Parrot.class, area).size(), "parrots out of the aviaries");
+        assertEquals(0, this.level.getEntitiesOfClass(ItemEntity.class, area,
+                entity -> entity.getItem().is(AnimalPensItemRegistry.BIRD_CATCHER.get())).size(),
+            "bird catchers dropped");
+    }
+
+
+    private static Block copper(WeatheringCopper.WeatherState stage)
+    {
+        return AnimalPenBlockRegistry.COPPER_AVIARIES.get(stage).get();
+    }
+
+
+    private static Block waxedCopper()
+    {
+        return AnimalPenBlockRegistry.WAXED_COPPER_AVIARIES.get(WeatheringCopper.WeatherState.UNAFFECTED).get();
     }
 
 
@@ -1176,6 +1249,11 @@ public class DebugScenarios
      * Ticks between interactions of one animal: long enough to see each one.
      */
     private static final int ANIMAL_STEP_DELAY = 10;
+
+    /**
+     * Ticks between copper aviary clicks, long enough to see each stage.
+     */
+    private static final int COPPER_STEP_DELAY = 30;
 
     /**
      * Ticks between dye changes: 3 seconds, long enough to see each colour.

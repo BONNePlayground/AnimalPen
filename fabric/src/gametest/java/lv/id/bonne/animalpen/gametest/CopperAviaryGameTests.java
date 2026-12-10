@@ -7,6 +7,8 @@
 package lv.id.bonne.animalpen.gametest;
 
 
+import java.util.List;
+
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.gametest.util.CaseReport;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
@@ -23,8 +25,10 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.animal.Parrot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -32,6 +36,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertEquals;
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertTrue;
@@ -55,22 +60,26 @@ public class CopperAviaryGameTests
 
         for (WeatheringCopper.WeatherState stage : WeatheringCopper.WeatherState.values())
         {
-            String name = stage.name().toLowerCase();
-
-            report.guarded(name, () ->
+            for (Direction facing : Direction.Plane.HORIZONTAL)
             {
-                Block unwaxed = AnimalPenBlockRegistry.COPPER_AVIARIES.get(stage).get();
-                Block waxed = AnimalPenBlockRegistry.WAXED_COPPER_AVIARIES.get(stage).get();
+                String name = caseName(stage, facing);
 
-                BlockState before = placeAviary(helper, unwaxed);
-                InteractionResult result = useOnAviary(helper, player, new ItemStack(Items.HONEYCOMB, 2), report, name);
+                report.guarded(name, () ->
+                {
+                    Block unwaxed = AnimalPenBlockRegistry.COPPER_AVIARIES.get(stage).get();
+                    Block waxed = AnimalPenBlockRegistry.WAXED_COPPER_AVIARIES.get(stage).get();
 
-                report.check(result.consumesAction(), () -> name + ": honeycomb was not used (" + result + ")");
-                checkChanged(helper, report, name, before, waxed);
-                report.check(player.getItemInHand(InteractionHand.MAIN_HAND).getCount() == 1,
-                    () -> name + ": honeycomb was not used up");
-                report.passed();
-            });
+                    BlockState before = placeAviary(helper, unwaxed, facing);
+                    InteractionResult result =
+                        useOnAviary(helper, player, new ItemStack(Items.HONEYCOMB, 2), report, name);
+
+                    report.check(result.consumesAction(), () -> name + ": honeycomb was not used (" + result + ")");
+                    checkChanged(helper, report, name, before, waxed);
+                    report.check(player.getItemInHand(InteractionHand.MAIN_HAND).getCount() == 1,
+                        () -> name + ": honeycomb was not used up");
+                    report.passed();
+                });
+            }
         }
 
         report.finish(helper);
@@ -88,22 +97,26 @@ public class CopperAviaryGameTests
 
         for (WeatheringCopper.WeatherState stage : WeatheringCopper.WeatherState.values())
         {
-            String name = stage.name().toLowerCase();
-
-            report.guarded(name, () ->
+            for (Direction facing : Direction.Plane.HORIZONTAL)
             {
-                Block waxed = AnimalPenBlockRegistry.WAXED_COPPER_AVIARIES.get(stage).get();
-                Block unwaxed = AnimalPenBlockRegistry.COPPER_AVIARIES.get(stage).get();
+                String name = caseName(stage, facing);
 
-                BlockState before = placeAviary(helper, waxed);
-                InteractionResult result = useOnAviary(helper, player, new ItemStack(Items.IRON_AXE), report, name);
+                report.guarded(name, () ->
+                {
+                    Block waxed = AnimalPenBlockRegistry.WAXED_COPPER_AVIARIES.get(stage).get();
+                    Block unwaxed = AnimalPenBlockRegistry.COPPER_AVIARIES.get(stage).get();
 
-                report.check(result.consumesAction(), () -> name + ": axe was not used (" + result + ")");
-                checkChanged(helper, report, name, before, unwaxed);
-                report.check(player.getItemInHand(InteractionHand.MAIN_HAND).getDamageValue() == 1,
-                    () -> name + ": axe did not lose durability");
-                report.passed();
-            });
+                    BlockState before = placeAviary(helper, waxed, facing);
+                    InteractionResult result =
+                        useOnAviary(helper, player, new ItemStack(Items.IRON_AXE), report, name);
+
+                    report.check(result.consumesAction(), () -> name + ": axe was not used (" + result + ")");
+                    checkChanged(helper, report, name, before, unwaxed);
+                    report.check(player.getItemInHand(InteractionHand.MAIN_HAND).getDamageValue() == 1,
+                        () -> name + ": axe did not lose durability");
+                    report.passed();
+                });
+            }
         }
 
         report.finish(helper);
@@ -125,32 +138,38 @@ public class CopperAviaryGameTests
         {
             WeatheringCopper.WeatherState stage = stages[i];
             WeatheringCopper.WeatherState previous = i > 0 ? stages[i - 1] : null;
-            String name = stage.name().toLowerCase();
 
-            report.guarded(name, () ->
+            for (Direction facing : Direction.Plane.HORIZONTAL)
             {
-                Block block = AnimalPenBlockRegistry.COPPER_AVIARIES.get(stage).get();
-                BlockState before = placeAviary(helper, block);
-                InteractionResult result = useOnAviary(helper, player, new ItemStack(Items.IRON_AXE), report, name);
-                int damage = player.getItemInHand(InteractionHand.MAIN_HAND).getDamageValue();
+                String name = caseName(stage, facing);
 
-                if (previous == null)
+                report.guarded(name, () ->
                 {
-                    report.check(!result.consumesAction(), () -> name + ": axe was used on unaffected aviary");
-                    report.check(helper.getBlockState(PenFixture.PEN_POS).equals(before),
-                        () -> name + ": unaffected aviary changed to " + helper.getBlockState(PenFixture.PEN_POS));
-                    report.check(damage == 0, () -> name + ": axe lost durability with nothing to scrape");
-                }
-                else
-                {
-                    report.check(result.consumesAction(), () -> name + ": axe was not used (" + result + ")");
-                    checkChanged(helper, report, name, before,
-                        AnimalPenBlockRegistry.COPPER_AVIARIES.get(previous).get());
-                    report.check(damage == 1, () -> name + ": axe did not lose durability");
-                }
+                    Block block = AnimalPenBlockRegistry.COPPER_AVIARIES.get(stage).get();
+                    BlockState before = placeAviary(helper, block, facing);
+                    InteractionResult result =
+                        useOnAviary(helper, player, new ItemStack(Items.IRON_AXE), report, name);
+                    int damage = player.getItemInHand(InteractionHand.MAIN_HAND).getDamageValue();
 
-                report.passed();
-            });
+                    if (previous == null)
+                    {
+                        report.check(!result.consumesAction(), () -> name + ": axe was used on unaffected aviary");
+                        report.check(helper.getBlockState(PenFixture.PEN_POS).equals(before),
+                            () -> name + ": unaffected aviary changed to " +
+                                helper.getBlockState(PenFixture.PEN_POS));
+                        report.check(damage == 0, () -> name + ": axe lost durability with nothing to scrape");
+                    }
+                    else
+                    {
+                        report.check(result.consumesAction(), () -> name + ": axe was not used (" + result + ")");
+                        checkChanged(helper, report, name, before,
+                            AnimalPenBlockRegistry.COPPER_AVIARIES.get(previous).get());
+                        report.check(damage == 1, () -> name + ": axe did not lose durability");
+                    }
+
+                    report.passed();
+                });
+            }
         }
 
         report.finish(helper);
@@ -233,11 +252,21 @@ public class CopperAviaryGameTests
      */
     private static BlockState placeAviary(GameTestHelper helper, Block block)
     {
-        // Removing the previous aviary drops its bird catcher, so clear drops after it.
+        return placeAviary(helper, block, Direction.EAST);
+    }
+
+
+    /**
+     * Places the aviary with the given facing and its second decoration, holding birds.
+     */
+    private static BlockState placeAviary(GameTestHelper helper, Block block, Direction facing)
+    {
+        // Removing the previous aviary drops its bird catcher, so clear drops and released birds after it.
         helper.setBlock(PenFixture.PEN_POS, Blocks.AIR);
         PenFixture.clearDroppedItems(helper);
+        releasedBirds(helper).forEach(Entity::discard);
         helper.setBlock(PenFixture.PEN_POS,
-            block.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.EAST));
+            block.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, facing));
 
         if (!(helper.getBlockEntity(PenFixture.PEN_POS) instanceof AbstractAnimalPenBlockEntity aviary))
         {
@@ -282,6 +311,10 @@ public class CopperAviaryGameTests
         report.check(after.is(expected),
             () -> name + ": became " + Registry.BLOCK.getKey(after.getBlock()) + " instead of " +
                 Registry.BLOCK.getKey(expected));
+        report.check(after.getValue(HorizontalDirectionalBlock.FACING) ==
+                before.getValue(HorizontalDirectionalBlock.FACING),
+            () -> name + ": aviary turned from " + before.getValue(HorizontalDirectionalBlock.FACING) + " to " +
+                after.getValue(HorizontalDirectionalBlock.FACING));
         report.check(after.getValues().equals(before.getValues()),
             () -> name + ": block properties changed from " + before.getValues() + " to " + after.getValues());
 
@@ -297,6 +330,27 @@ public class CopperAviaryGameTests
 
         report.check(PenFixture.droppedStacks(helper, AnimalPensItemRegistry.BIRD_CATCHER.get()).isEmpty(),
             () -> name + ": bird catcher dropped out of the aviary");
+        report.check(releasedBirds(helper).isEmpty(),
+            () -> name + ": " + releasedBirds(helper).size() + " parrot(s) came out of the aviary");
+    }
+
+
+    /**
+     * Live parrots around the aviary: stored birds must never appear in the world.
+     */
+    private static List<Parrot> releasedBirds(GameTestHelper helper)
+    {
+        return helper.getLevel().getEntitiesOfClass(Parrot.class,
+            new AABB(helper.absolutePos(PenFixture.PEN_POS)).inflate(4));
+    }
+
+
+    /**
+     * Case name, e.g. "weathered facing south".
+     */
+    private static String caseName(WeatheringCopper.WeatherState stage, Direction facing)
+    {
+        return stage.name().toLowerCase() + " facing " + facing.getName();
     }
 
 

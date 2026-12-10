@@ -10,6 +10,7 @@ package lv.id.bonne.animalpen.gametest.debug;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.StreamSupport;
@@ -52,6 +53,7 @@ import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
@@ -322,6 +324,7 @@ public class DebugWorldBuilder
                     case MOOSHROOM_RED -> this.mooshroomStation(pos, "red");
                     case MOOSHROOM_BROWN -> this.mooshroomStation(pos, "brown");
                     case FIRE_ASPECT -> this.fireAspectStation(pos);
+                    case COPPER_AVIARY -> this.copperAviaryStation(pos);
                 }
             });
         }
@@ -565,6 +568,55 @@ public class DebugWorldBuilder
 
         this.chestWith(pos.east(), List.of(fireAspectSword(), new ItemStack(Items.IRON_SWORD)));
         this.sign(pos.east().south(), new TextComponent("Fire aspect:"), new TextComponent("cooked beef"));
+    }
+
+
+    private void copperAviaryStation(BlockPos pos)
+    {
+        this.placeCopperAviaries(pos);
+
+        this.chestWith(pos.east(2), List.of(new ItemStack(Items.HONEYCOMB, 16), new ItemStack(Items.IRON_AXE)));
+        this.sign(pos.south(), new TextComponent("Copper aviaries:"), new TextComponent("wax and scrape"));
+    }
+
+
+    /**
+     * Positions of the copper aviary station's aviaries and the facing of each: a 2 by 2 square, so all four
+     * rotations stand side by side.
+     */
+    static Map<BlockPos, Direction> copperAviaries(BlockPos pos)
+    {
+        Map<BlockPos, Direction> aviaries = new LinkedHashMap<>();
+        aviaries.put(pos, Direction.NORTH);
+        aviaries.put(pos.east(), Direction.EAST);
+        aviaries.put(pos.north(), Direction.SOUTH);
+        aviaries.put(pos.north().east(), Direction.WEST);
+        return aviaries;
+    }
+
+
+    /**
+     * Places (or puts back) the copper aviary station: oxidized aviaries with 3 parrots and their second
+     * decoration, so every scraping step and waxing can be tried. Old aviaries are emptied first, so replacing
+     * them drops nothing.
+     */
+    void placeCopperAviaries(BlockPos pos)
+    {
+        Block oxidized = AnimalPenBlockRegistry.COPPER_AVIARIES.get(WeatheringCopper.WeatherState.OXIDIZED).get();
+
+        copperAviaries(pos).forEach((aviaryPos, facing) ->
+        {
+            if (this.level.getBlockEntity(aviaryPos) instanceof AbstractAnimalPenBlockEntity old)
+            {
+                old.getInventory().clearContent();
+            }
+
+            this.level.setBlock(aviaryPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+
+            AbstractAnimalPenBlockEntity aviary = this.placeContainer(aviaryPos, oxidized.defaultBlockState(), facing);
+            this.fill(aviary, PenFixture.createStorage(this.level, PenKind.AVIARY, EntityType.PARROT, 3));
+            aviary.setAndUpdateBlockState(1);
+        });
     }
 
 

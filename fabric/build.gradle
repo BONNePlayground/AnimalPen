@@ -84,6 +84,7 @@ loom {
         // Client that connects to the debug server as soon as it has loaded.
         joinDebugServer {
             client()
+            source sourceSets.gametest
             name "Join Debug Server"
             programArgs("--username=Dev", "--server", "localhost", "--port", "25570")
             runDir("run/client1")

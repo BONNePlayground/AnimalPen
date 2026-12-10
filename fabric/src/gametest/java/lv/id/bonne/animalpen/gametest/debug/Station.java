@@ -33,7 +33,11 @@ public enum Station
     CATCH(14),
     MOOSHROOM_RED(15),
     MOOSHROOM_BROWN(16),
-    FIRE_ASPECT(17);
+    FIRE_ASPECT(17),
+    /**
+     * Four copper aviaries, one per facing, in a 2 by 2 square; chest with honeycomb and an axe two blocks east.
+     */
+    COPPER_AVIARY(18);
 
 
     Station(int cell)
