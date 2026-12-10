@@ -77,32 +77,47 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
     }
 
 
+    /**
+     * This method prepares dying animal clone for given animal. Renderer is shared by all pens, so clone is
+     * recreated if entity type changes, and its data is reloaded if animal data differs from the clone source.
+     *
+     * @param animal The animal that dies.
+     * @param tileEntity The pen where animal dies.
+     */
     private void initializeDyingAnimal(Mob animal, T tileEntity)
     {
+        CompoundTag cloneTag = AnimalPenVariantHelper.saveMob(animal);
+
         if (this.dyingAnimal == null || this.dyingAnimal.getType() != animal.getType())
         {
             this.dyingAnimal = null;
 
-            CompoundTag cloneTag = AnimalPenVariantHelper.saveMob(animal);
             Entity clone = animal.getType().create(tileEntity.getLevel(), EntitySpawnReason.TRIGGERED);
 
             if (clone instanceof Mob mob)
             {
                 this.dyingAnimal = mob;
-
                 AnimalPenVariantHelper.loadMob(this.dyingAnimal, cloneTag);
-                this.dyingAnimal.setPose(Pose.DYING);
-
-                // Freeze entity rotation
-                this.dyingAnimal.yBodyRot = 0.0f;
-                this.dyingAnimal.setYRot(0.0f);
-                this.dyingAnimal.yHeadRot = 0.0f;
-                this.dyingAnimal.yHeadRotO = 0.0f;
-
-                // Stop animations
-                this.dyingAnimal.tickCount = 0;
-                this.dyingAnimal.deathTime = 0;
             }
+
+            this.dyingSource = cloneTag;
+        }
+        else if (!cloneTag.equals(this.dyingSource))
+        {
+            // Pens can show different variants of the same entity type.
+            AnimalPenVariantHelper.loadMob(this.dyingAnimal, cloneTag);
+            this.dyingSource = cloneTag;
+        }
+
+        if (this.dyingAnimal != null)
+        {
+            this.dyingAnimal.setPose(Pose.DYING);
+
+            // Freeze entity rotation
+            this.dyingAnimal.yBodyRot = 0.0f;
+            this.dyingAnimal.setYRot(0.0f);
+            this.dyingAnimal.yHeadRot = 0.0f;
+            this.dyingAnimal.yHeadRotO = 0.0f;
         }
     }
 
@@ -499,4 +514,9 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
     protected final Font font = this.minecraft.font;
 
     protected Mob dyingAnimal;
+
+    /**
+     * The animal data that dying animal clone was loaded from.
+     */
+    private CompoundTag dyingSource;
 }
