@@ -929,17 +929,7 @@ public class AnimalInteractionProvider implements DataProvider
                 redstoneBit(1).
                 ordering(ORDER_FEEDING).
                 build(),
-                AnimalInteractionBuilder.create("feeding_need_2").
-                    ingredient(food).
-                    conditions(new ConditionEntry.AmountCondition(Operator.LT, 2)).
-                    textLines(new TextEntry("",
-                        "display.animal_pen.requires_food",
-                        CustomIngredient.EMPTY,
-                        food,
-                        TextEntryVisibility.ON_MATCH,
-                        "2")).
-                    ordering(ORDER_FEEDING).
-                    build(),
+                // No "need 2" entry: like in vanilla, one allay is enough to duplicate.
                 AnimalInteractionBuilder.create("feeding_max_reached").
                     ingredient(food).
                     conditions(new ConditionEntry.AmountCondition(Operator.GTE, -1)).
