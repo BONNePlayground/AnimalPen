@@ -1,0 +1,230 @@
+//
+// Created by BONNe
+// Copyright - 2026
+//
+
+
+package lv.id.bonne.animalpen.gametest;
+
+
+import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
+import lv.id.bonne.animalpen.gametest.util.CaseReport;
+import lv.id.bonne.animalpen.gametest.util.PenFixture;
+import lv.id.bonne.animalpen.gametest.util.PenKind;
+import lv.id.bonne.animalpen.gametest.util.TestPlayers;
+import lv.id.bonne.animalpen.registries.AnimalPenBlockRegistry;
+import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.WeatheringCopper;
+import net.minecraft.world.level.block.state.BlockState;
+
+
+/**
+ * Waxing with honeycomb and scraping or removing wax with an axe, for every copper aviary stage. Each aviary
+ * is rotated, decorated and holds birds, and all of that must survive the block change: the block entity is
+ * kept because the new block is also an aviary.
+ */
+public class CopperAviaryGameTests
+{
+    /**
+     * Honeycomb turns each stage into its waxed block and is used up.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void honeycombWaxesEveryStage(GameTestHelper helper)
+    {
+        CaseReport report = new CaseReport("copper_aviary/wax");
+        ServerPlayer player = TestPlayers.create(helper, "WaxTester");
+
+        for (WeatheringCopper.WeatherState stage : WeatheringCopper.WeatherState.values())
+        {
+            String name = stage.name().toLowerCase();
+
+            report.guarded(name, () ->
+            {
+                Block unwaxed = AnimalPenBlockRegistry.COPPER_AVIARIES.get(stage).get();
+                Block waxed = AnimalPenBlockRegistry.WAXED_COPPER_AVIARIES.get(stage).get();
+
+                BlockState before = placeAviary(helper, unwaxed);
+                InteractionResult result = useOnAviary(helper, player, new ItemStack(Items.HONEYCOMB, 2), report, name);
+
+                report.check(result.consumesAction(), () -> name + ": honeycomb was not used (" + result + ")");
+                checkChanged(helper, report, name, before, waxed);
+                report.check(player.getItemInHand(InteractionHand.MAIN_HAND).getCount() == 1,
+                    () -> name + ": honeycomb was not used up");
+                report.passed();
+            });
+        }
+
+        report.finish(helper);
+    }
+
+
+    /**
+     * Axe removes wax: each waxed stage turns back into the same unwaxed stage, and the axe loses durability.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void axeRemovesWaxFromEveryStage(GameTestHelper helper)
+    {
+        CaseReport report = new CaseReport("copper_aviary/wax_off");
+        ServerPlayer player = TestPlayers.create(helper, "WaxTester");
+
+        for (WeatheringCopper.WeatherState stage : WeatheringCopper.WeatherState.values())
+        {
+            String name = stage.name().toLowerCase();
+
+            report.guarded(name, () ->
+            {
+                Block waxed = AnimalPenBlockRegistry.WAXED_COPPER_AVIARIES.get(stage).get();
+                Block unwaxed = AnimalPenBlockRegistry.COPPER_AVIARIES.get(stage).get();
+
+                BlockState before = placeAviary(helper, waxed);
+                InteractionResult result = useOnAviary(helper, player, new ItemStack(Items.IRON_AXE), report, name);
+
+                report.check(result.consumesAction(), () -> name + ": axe was not used (" + result + ")");
+                checkChanged(helper, report, name, before, unwaxed);
+                report.check(player.getItemInHand(InteractionHand.MAIN_HAND).getDamageValue() == 1,
+                    () -> name + ": axe did not lose durability");
+                report.passed();
+            });
+        }
+
+        report.finish(helper);
+    }
+
+
+    /**
+     * Axe scrapes one oxidation stage off each unwaxed stage. The unaffected stage has nothing to scrape, so it
+     * stays as it is and the axe is not damaged.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void axeScrapesEveryStage(GameTestHelper helper)
+    {
+        CaseReport report = new CaseReport("copper_aviary/scrape");
+        ServerPlayer player = TestPlayers.create(helper, "WaxTester");
+        WeatheringCopper.WeatherState[] stages = WeatheringCopper.WeatherState.values();
+
+        for (int i = 0; i < stages.length; i++)
+        {
+            WeatheringCopper.WeatherState stage = stages[i];
+            WeatheringCopper.WeatherState previous = i > 0 ? stages[i - 1] : null;
+            String name = stage.name().toLowerCase();
+
+            report.guarded(name, () ->
+            {
+                Block block = AnimalPenBlockRegistry.COPPER_AVIARIES.get(stage).get();
+                BlockState before = placeAviary(helper, block);
+                InteractionResult result = useOnAviary(helper, player, new ItemStack(Items.IRON_AXE), report, name);
+                int damage = player.getItemInHand(InteractionHand.MAIN_HAND).getDamageValue();
+
+                if (previous == null)
+                {
+                    report.check(!result.consumesAction(), () -> name + ": axe was used on unaffected aviary");
+                    report.check(helper.getBlockState(PenFixture.PEN_POS).equals(before),
+                        () -> name + ": unaffected aviary changed to " + helper.getBlockState(PenFixture.PEN_POS));
+                    report.check(damage == 0, () -> name + ": axe lost durability with nothing to scrape");
+                }
+                else
+                {
+                    report.check(result.consumesAction(), () -> name + ": axe was not used (" + result + ")");
+                    checkChanged(helper, report, name, before,
+                        AnimalPenBlockRegistry.COPPER_AVIARIES.get(previous).get());
+                    report.check(damage == 1, () -> name + ": axe did not lose durability");
+                }
+
+                report.passed();
+            });
+        }
+
+        report.finish(helper);
+    }
+
+
+    /**
+     * Places the aviary facing east with its second decoration, holding birds.
+     */
+    private static BlockState placeAviary(GameTestHelper helper, Block block)
+    {
+        // Removing the previous aviary drops its bird catcher, so clear drops after it.
+        helper.setBlock(PenFixture.PEN_POS, Blocks.AIR);
+        PenFixture.clearDroppedItems(helper);
+        helper.setBlock(PenFixture.PEN_POS,
+            block.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.EAST));
+
+        if (!(helper.getBlockEntity(PenFixture.PEN_POS) instanceof AbstractAnimalPenBlockEntity aviary))
+        {
+            throw new IllegalStateException(Registry.BLOCK.getKey(block) + " has no animal pen block entity");
+        }
+
+        PenFixture.fill(aviary,
+            PenFixture.createStorage(helper.getLevel(), PenKind.AVIARY, EntityType.PARROT, BIRDS));
+
+        // Decoration index 1, so a reset to the default decoration is noticed.
+        aviary.setAndUpdateBlockState(1);
+
+        return helper.getBlockState(PenFixture.PEN_POS);
+    }
+
+
+    /**
+     * Right-clicks the aviary like a player: the block must pass the click on, then the item acts.
+     */
+    private static InteractionResult useOnAviary(GameTestHelper helper,
+        ServerPlayer player,
+        ItemStack item,
+        CaseReport report,
+        String name)
+    {
+        boolean blockTookIt = PenFixture.useOnPen(helper, player, item);
+        report.check(!blockTookIt, () -> name + ": aviary block used " + item + " instead of passing it to the item");
+
+        return PenFixture.useItemOnTop(helper, player, PenFixture.PEN_POS);
+    }
+
+
+    /**
+     * The block changed to the expected one, with all properties (facing, decoration) and the birds kept.
+     */
+    private static void checkChanged(GameTestHelper helper,
+        CaseReport report,
+        String name,
+        BlockState before,
+        Block expected)
+    {
+        BlockState after = helper.getBlockState(PenFixture.PEN_POS);
+
+        report.check(after.is(expected),
+            () -> name + ": became " + Registry.BLOCK.getKey(after.getBlock()) + " instead of " +
+                Registry.BLOCK.getKey(expected));
+        report.check(after.getValues().equals(before.getValues()),
+            () -> name + ": block properties changed from " + before.getValues() + " to " + after.getValues());
+
+        if (helper.getBlockEntity(PenFixture.PEN_POS) instanceof AbstractAnimalPenBlockEntity aviary)
+        {
+            report.check(aviary.getAnimalCount() == BIRDS,
+                () -> name + ": aviary holds " + aviary.getAnimalCount() + " birds instead of " + BIRDS);
+        }
+        else
+        {
+            report.fail(name + ": aviary lost its block entity");
+        }
+
+        report.check(PenFixture.droppedStacks(helper, AnimalPensItemRegistry.BIRD_CATCHER.get()).isEmpty(),
+            () -> name + ": bird catcher dropped out of the aviary");
+    }
+
+
+    private static final long BIRDS = 3;
+}
