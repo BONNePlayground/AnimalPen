@@ -21,6 +21,8 @@ import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.LongTag;
 import net.minecraft.nbt.ShortTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerBlock;
 
 
 /**
@@ -84,9 +86,14 @@ public final class InteractionSetup
             {
                 tag.remove(key);
             }
+            else if (key.equals(PenFixture.MOOSHROOM_STEW_EFFECTS))
+            {
+                // Mooshroom loads this as a list of effect entries, so it must be a real one.
+                tag.put(key, PenFixture.stewEffects((FlowerBlock) Blocks.DANDELION));
+            }
             else if (!tag.contains(key))
             {
-                // Any value makes the key present. For mooshroom EffectId, 1 is a real effect (speed).
+                // Any value makes the key present.
                 tag.putByte(key, (byte) 1);
             }
         }

@@ -24,7 +24,7 @@ import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenVariantHelper;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -36,7 +36,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stat;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.animal.Cow;
@@ -146,12 +145,15 @@ public class FeatureGameTests
         AbstractAnimalPenBlockEntity pen = penWithStorage(helper, PenKind.PEN, mooshroomStorage(helper, "brown"));
         ServerPlayer player = TestPlayers.create(helper, "StewTester");
         FlowerBlock flower = (FlowerBlock) Blocks.DANDELION;
-        int effectId = MobEffect.getId(flower.getSuspiciousEffect());
+        Tag expectedEffects = PenFixture.stewEffects(flower);
 
         assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.DANDELION)),
             "Brown mooshroom did not take a dandelion");
-        assertTrue(PenFixture.animalTag(pen).contains("EffectId"), "Brown mooshroom got no stew effect from a dandelion");
-        assertEquals(effectId, PenFixture.animalTag(pen).getByte("EffectId"), "stew effect id after a dandelion");
+        assertTrue(PenFixture.animalTag(pen).contains(PenFixture.MOOSHROOM_STEW_EFFECTS),
+            "Brown mooshroom got no stew effect from a dandelion");
+        assertTrue(expectedEffects.equals(PenFixture.animalTag(pen).get(PenFixture.MOOSHROOM_STEW_EFFECTS)),
+            "stew effects after a dandelion: expected " + expectedEffects + ", found " +
+                PenFixture.animalTag(pen).get(PenFixture.MOOSHROOM_STEW_EFFECTS));
 
         player.getInventory().clearContent();
         PenFixture.clearDroppedItems(helper);
@@ -161,10 +163,11 @@ public class FeatureGameTests
         ItemStack stew = findItem(helper, player, Items.SUSPICIOUS_STEW);
         assertFalse(stew.isEmpty(), "Bowl on a brown mooshroom with an effect gave no suspicious stew");
 
-        ListTag effects = stew.getOrCreateTag().getList("Effects", Tag.TAG_COMPOUND);
+        ListTag effects = stew.getOrCreateTag().getList(PenFixture.STEW_ITEM_EFFECTS, Tag.TAG_COMPOUND);
         assertFalse(effects.isEmpty(), "Suspicious stew has no effect");
-        assertEquals(effectId, effects.getCompound(0).getByte("EffectId"), "effect of the suspicious stew");
-        assertFalse(PenFixture.animalTag(pen).contains("EffectId"),
+        assertTrue(expectedEffects.equals(effects),
+            "effects of the suspicious stew: expected " + expectedEffects + ", found " + effects);
+        assertFalse(PenFixture.animalTag(pen).contains(PenFixture.MOOSHROOM_STEW_EFFECTS),
             "Brown mooshroom kept its stew effect after giving suspicious stew");
 
         PenFixture.clearDroppedItems(helper);
@@ -183,7 +186,7 @@ public class FeatureGameTests
 
         PenFixture.useOnPen(helper, player, new ItemStack(Items.DANDELION));
 
-        assertFalse(PenFixture.animalTag(pen).contains("EffectId"), "Red mooshroom got a stew effect from a dandelion");
+        assertFalse(PenFixture.animalTag(pen).contains(PenFixture.MOOSHROOM_STEW_EFFECTS), "Red mooshroom got a stew effect from a dandelion");
         assertTrue(player.getItemInHand(InteractionHand.MAIN_HAND).is(Items.DANDELION),
             "Red mooshroom took the dandelion");
 
@@ -749,7 +752,7 @@ public class FeatureGameTests
         {
             PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
             ServerPlayer player = TestPlayers.create(helper, "BreedAdvancer");
-            Advancement advancement = advancement(helper, new ResourceLocation("husbandry/breed_an_animal"));
+            AdvancementHolder advancement = advancement(helper, new ResourceLocation("husbandry/breed_an_animal"));
             revokeAll(player, advancement);
 
             assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.WHEAT, 16)), "4 cows could not be fed");
@@ -772,7 +775,7 @@ public class FeatureGameTests
     public void catchingEarnsCatchAdvancement(GameTestHelper helper)
     {
         ServerPlayer player = TestPlayers.create(helper, "CatchAdvancer");
-        Advancement advancement =
+        AdvancementHolder advancement =
             advancement(helper, AnimalPen.resourceOf("animal_pen/animal_cage/entity.minecraft.cow_catch"));
         revokeAll(player, advancement);
 
@@ -783,7 +786,7 @@ public class FeatureGameTests
             PenFixture.clickEntity(player, cow, new ItemStack(AnimalPensItemRegistry.ANIMAL_CAGE.get()));
             assertTrue(cow.isRemoved(), "Cow was not caught");
             assertTrue(player.getAdvancements().getOrStartProgress(advancement).isDone(),
-                "Catching a cow did not earn " + advancement.getId());
+                "Catching a cow did not earn " + advancement.id());
         }
         finally
         {
@@ -898,15 +901,15 @@ public class FeatureGameTests
     }
 
 
-    private static Advancement advancement(GameTestHelper helper, ResourceLocation id)
+    private static AdvancementHolder advancement(GameTestHelper helper, ResourceLocation id)
     {
-        Advancement advancement = helper.getLevel().getServer().getAdvancements().getAdvancement(id);
+        AdvancementHolder advancement = helper.getLevel().getServer().getAdvancements().get(id);
         assertTrue(advancement != null, "No advancement " + id);
         return advancement;
     }
 
 
-    private static void revokeAll(ServerPlayer player, Advancement advancement)
+    private static void revokeAll(ServerPlayer player, AdvancementHolder advancement)
     {
         List<String> done = new ArrayList<>();
         player.getAdvancements().getOrStartProgress(advancement).getCompletedCriteria().forEach(done::add);

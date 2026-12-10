@@ -12,7 +12,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import lv.id.bonne.animalpen.AnimalPen;
-import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -69,7 +69,7 @@ public final class AdvancementTracker
             PlayerAdvancements from = tester.getAdvancements();
             PlayerAdvancements to = viewer.getAdvancements();
 
-            for (Advancement advancement : server.getAdvancements().getAllAdvancements())
+            for (AdvancementHolder advancement : server.getAdvancements().getAllAdvancements())
             {
                 AdvancementProgress fromProgress = from.getOrStartProgress(advancement);
 
@@ -94,13 +94,13 @@ public final class AdvancementTracker
      * Advancements the run should earn: all of Animal Pen except recipe unlocks and the guide book grant, and the
      * vanilla wax on and wax off ones that the mod extends with copper aviaries. Sorted by id.
      */
-    static List<Advancement> expected(MinecraftServer server)
+    static List<AdvancementHolder> expected(MinecraftServer server)
     {
-        List<Advancement> result = new ArrayList<>();
+        List<AdvancementHolder> result = new ArrayList<>();
 
-        for (Advancement advancement : server.getAdvancements().getAllAdvancements())
+        for (AdvancementHolder advancement : server.getAdvancements().getAllAdvancements())
         {
-            ResourceLocation id = advancement.getId();
+            ResourceLocation id = advancement.id();
             boolean modded = id.getNamespace().equals(AnimalPen.MOD_ID) &&
                 !id.getPath().startsWith("recipes/") &&
                 !id.getPath().equals("grant_book_on_first_join");
@@ -111,7 +111,7 @@ public final class AdvancementTracker
             }
         }
 
-        result.sort(Comparator.comparing(advancement -> advancement.getId().toString()));
+        result.sort(Comparator.comparing(advancement -> advancement.id().toString()));
 
         return result;
     }
@@ -120,7 +120,7 @@ public final class AdvancementTracker
     /**
      * Criteria of the advancement that the scenario players have not completed; empty when it is done.
      */
-    static List<String> missingCriteria(Advancement advancement)
+    static List<String> missingCriteria(AdvancementHolder advancement)
     {
         List<String> missing = new ArrayList<>();
 
@@ -144,7 +144,7 @@ public final class AdvancementTracker
 
     private static void revokeAll(MinecraftServer server, PlayerAdvancements advancements)
     {
-        for (Advancement advancement : server.getAdvancements().getAllAdvancements())
+        for (AdvancementHolder advancement : server.getAdvancements().getAllAdvancements())
         {
             AdvancementProgress progress = advancements.getOrStartProgress(advancement);
 

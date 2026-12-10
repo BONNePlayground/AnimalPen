@@ -19,6 +19,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,6 +36,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.FlowerBlock;
+import net.minecraft.world.level.block.SuspiciousEffectHolder;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.phys.AABB;
@@ -300,6 +304,30 @@ public final class PenFixture
     {
         return AnimalPenInteractionRegistry.get(BuiltInRegistries.ENTITY_TYPE.getResourceKey(type).orElseThrow());
     }
+
+
+    /**
+     * The flower's suspicious stew effects, saved as a mooshroom ({@link #MOOSHROOM_STEW_EFFECTS}) and suspicious stew
+     * ({@link #STEW_ITEM_EFFECTS}) save them.
+     */
+    public static Tag stewEffects(FlowerBlock flower)
+    {
+        return SuspiciousEffectHolder.EffectEntry.LIST_CODEC.
+            encodeStart(NbtOps.INSTANCE, flower.getSuspiciousEffects()).
+            result().
+            orElseThrow();
+    }
+
+
+    /**
+     * Mooshroom NBT key of its stored stew effects.
+     */
+    public static final String MOOSHROOM_STEW_EFFECTS = "stew_effects";
+
+    /**
+     * Suspicious stew item NBT key of its effects.
+     */
+    public static final String STEW_ITEM_EFFECTS = "effects";
 
 
     /**

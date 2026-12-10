@@ -26,7 +26,7 @@ import lv.id.bonne.animalpen.registries.AnimalPenCriteriaTriggersRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
-import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -49,7 +49,6 @@ import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
@@ -157,9 +156,9 @@ public class DebugScenarios
             this.droppedItems(pos).forEach(Entity::discard);
         });
 
-        for (Advancement advancement : AdvancementTracker.expected(this.level.getServer()))
+        for (AdvancementHolder advancement : AdvancementTracker.expected(this.level.getServer()))
         {
-            plan.check(1, "advancement " + advancement.getId(), () ->
+            plan.check(1, "advancement " + advancement.id(), () ->
             {
                 List<String> missing = AdvancementTracker.missingCriteria(advancement);
                 assertTrue(missing.isEmpty(), "not earned, missing " + missing);
@@ -678,14 +677,13 @@ public class DebugScenarios
             throw new ScenarioRunner.Skip("not a flower block, no vanilla stew effect to compare");
         }
 
-        int expected = MobEffect.getId(flowerBlock.getSuspiciousEffect());
-        String expectedName = flowerBlock.getSuspiciousEffect().getDescriptionId();
+        Tag expected = PenFixture.stewEffects(flowerBlock);
 
         this.refill(pos, DebugWorldBuilder.mooshroomStorage(this.level, "brown", 4));
 
         this.use(player, pos, flower.copy());
-        int stored = PenFixture.animalTag(this.pen(pos)).getByte("EffectId");
-        assertEquals(expected, stored, "mooshroom effect id (" + expectedName + ")");
+        Tag stored = PenFixture.animalTag(this.pen(pos)).get(PenFixture.MOOSHROOM_STEW_EFFECTS);
+        assertTrue(expected.equals(stored), "mooshroom stew effects: expected " + expected + ", found " + stored);
 
         this.useAndExpect(player, pos, Items.BOWL, Items.SUSPICIOUS_STEW);
 
@@ -699,9 +697,8 @@ public class DebugScenarios
             }
         }
 
-        ListTag effects = stew.getOrCreateTag().getList("Effects", Tag.TAG_COMPOUND);
-        assertEquals(1, effects.size(), "effects on suspicious stew");
-        assertEquals(expected, effects.getCompound(0).getByte("EffectId"), "stew effect id (" + expectedName + ")");
+        ListTag effects = stew.getOrCreateTag().getList(PenFixture.STEW_ITEM_EFFECTS, Tag.TAG_COMPOUND);
+        assertTrue(expected.equals(effects), "suspicious stew effects: expected " + expected + ", found " + effects);
     }
 
 
@@ -1164,7 +1161,7 @@ public class DebugScenarios
 
     private boolean hasEffect(BlockPos pos)
     {
-        return PenFixture.animalTag(this.pen(pos)).contains("EffectId");
+        return PenFixture.animalTag(this.pen(pos)).contains(PenFixture.MOOSHROOM_STEW_EFFECTS);
     }
 
 
