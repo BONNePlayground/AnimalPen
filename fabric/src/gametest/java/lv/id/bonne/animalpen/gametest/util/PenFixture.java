@@ -7,6 +7,8 @@
 package lv.id.bonne.animalpen.gametest.util;
 
 
+import java.util.List;
+
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.minecraft.core.BlockPos;
@@ -20,10 +22,12 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -108,6 +112,82 @@ public final class PenFixture
         tag.put(AnimalPenCompoundTags.TAG_ANIMAL_DATA, animalData);
 
         return storage;
+    }
+
+
+    /**
+     * Places the container block for given kind and fills it with given amount of animals.
+     */
+    public static AbstractAnimalPenBlockEntity penWith(GameTestHelper helper,
+        PenKind kind,
+        EntityType<?> entityType,
+        long amount)
+    {
+        AbstractAnimalPenBlockEntity pen = placePen(helper, kind);
+        fill(pen, createStorage(helper.getLevel(), kind, entityType, amount));
+        return pen;
+    }
+
+
+    /**
+     * Returns amount of animals stored in storage item, or 0 if it is empty.
+     */
+    public static long storedAmount(ItemStack storage)
+    {
+        CompoundTag tag = storage.getTag();
+
+        return tag == null ? 0 :
+            tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).getLong(AnimalPenCompoundTags.TAG_AMOUNT);
+    }
+
+
+    /**
+     * Returns entity id stored in storage item, or empty string if it is empty.
+     */
+    public static String storedEntityId(ItemStack storage)
+    {
+        CompoundTag tag = storage.getTag();
+
+        return tag == null ? "" :
+            tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).getString(AnimalPenCompoundTags.TAG_ENTITY_ID);
+    }
+
+
+    /**
+     * Makes player crouch or stand. Test players are never ticked, so the pose stays as set.
+     */
+    public static void setCrouching(Player player, boolean crouching)
+    {
+        player.setShiftKeyDown(crouching);
+        player.setPose(crouching ? Pose.CROUCHING : Pose.STANDING);
+    }
+
+
+    /**
+     * Uses item in main hand on the top face of a block, the same way as player right-click on a block does.
+     * Calls the item directly, as block use is not part of this action.
+     */
+    public static InteractionResult useItemOnTop(GameTestHelper helper, Player player, BlockPos relativePos)
+    {
+        BlockPos pos = helper.absolutePos(relativePos);
+        BlockHitResult hitResult = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        UseOnContext context = new UseOnContext(player, InteractionHand.MAIN_HAND, hitResult);
+
+        return player.getItemInHand(InteractionHand.MAIN_HAND).getItem().useOn(context);
+    }
+
+
+    /**
+     * Returns all dropped stacks of given item type around the test pen.
+     */
+    public static List<ItemStack> droppedStacks(GameTestHelper helper, Item item)
+    {
+        AABB area = new AABB(helper.absolutePos(PEN_POS)).inflate(DROP_RADIUS);
+
+        return helper.getLevel().getEntitiesOfClass(ItemEntity.class, area).stream().
+            map(ItemEntity::getItem).
+            filter(stack -> stack.is(item)).
+            toList();
     }
 
 
@@ -211,6 +291,11 @@ public final class PenFixture
      * Relative position where test players stand.
      */
     public static final BlockPos PLAYER_POS = PEN_POS.east();
+
+    /**
+     * Relative position of a second pen, used when a test needs two pens.
+     */
+    public static final BlockPos SECOND_PEN_POS = PEN_POS.west(2);
 
     /**
      * How far from pen dropped items are searched. Small enough to stay inside one test structure.

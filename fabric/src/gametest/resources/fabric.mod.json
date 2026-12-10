@@ -10,7 +10,9 @@
     "fabric-gametest": [
       "lv.id.bonne.animalpen.gametest.InteractionGameTests",
       "lv.id.bonne.animalpen.gametest.DataValidationGameTests",
-      "lv.id.bonne.animalpen.gametest.PenBehaviourGameTests"
+      "lv.id.bonne.animalpen.gametest.PenBehaviourGameTests",
+      "lv.id.bonne.animalpen.gametest.PenLifecycleGameTests",
+      "lv.id.bonne.animalpen.gametest.RegressionGameTests"
     ]
   },
   "depends": {

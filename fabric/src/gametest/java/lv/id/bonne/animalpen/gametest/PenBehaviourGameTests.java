@@ -14,7 +14,6 @@ import lv.id.bonne.animalpen.gametest.util.TestPlayers;
 import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -22,6 +21,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+
+import static lv.id.bonne.animalpen.gametest.util.Checks.assertEquals;
+import static lv.id.bonne.animalpen.gametest.util.Checks.assertTrue;
 
 
 /**
@@ -35,7 +37,7 @@ public class PenBehaviourGameTests
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void ownerProtectionBlocksOthers(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = penWith(helper, PenKind.PEN, EntityType.COW, 4);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
         ServerPlayer owner = TestPlayers.create(helper, "PenOwner");
         ServerPlayer stranger = TestPlayers.create(helper, "PenStranger");
         pen.setOwner(owner.getUUID());
@@ -63,7 +65,7 @@ public class PenBehaviourGameTests
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void attackRespectsProtectedAmount(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = penWith(helper, PenKind.PEN, EntityType.COW, 3);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 3);
         ServerPlayer player = TestPlayers.create(helper, "PenTester");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
 
@@ -85,7 +87,7 @@ public class PenBehaviourGameTests
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void attackOnLastAnimalDropsEmptyCage(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = penWith(helper, PenKind.PEN, EntityType.COW, 1);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 1);
         ServerPlayer player = TestPlayers.create(helper, "PenTester");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
 
@@ -105,7 +107,7 @@ public class PenBehaviourGameTests
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void shearingCooldownRegrowsWool(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = penWith(helper, PenKind.PEN, EntityType.SHEEP, 2);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.SHEEP, 2);
         ServerPlayer player = TestPlayers.create(helper, "PenTester");
 
         assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.SHEARS)), "Sheep could not be sheared");
@@ -123,34 +125,5 @@ public class PenBehaviourGameTests
         assertTrue(!PenFixture.animalTag(pen).getBoolean("Sheared"), "Wool did not regrow after cooldown");
 
         helper.succeed();
-    }
-
-
-    private static AbstractAnimalPenBlockEntity penWith(GameTestHelper helper,
-        PenKind kind,
-        EntityType<?> entityType,
-        long amount)
-    {
-        AbstractAnimalPenBlockEntity pen = PenFixture.placePen(helper, kind);
-        PenFixture.fill(pen, PenFixture.createStorage(helper.getLevel(), kind, entityType, amount));
-        return pen;
-    }
-
-
-    private static void assertTrue(boolean condition, String message)
-    {
-        if (!condition)
-        {
-            throw new GameTestAssertException(message);
-        }
-    }
-
-
-    private static void assertEquals(long expected, long actual, String what)
-    {
-        if (expected != actual)
-        {
-            throw new GameTestAssertException("Expected " + what + " to be " + expected + ", but was " + actual);
-        }
     }
 }
