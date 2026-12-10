@@ -75,7 +75,7 @@
   "display.animal_pen.count": "%d",
   "display.animal_pen.cooldown": "%2$s Cooldown: %3$s",
   "display.animal_pen.ready": "%1$s §2Ready!",
-  "display.animal_pen.attack": "%1$s §2Attack %2$s",
+  "display.animal_pen.attack": "%1$s §2Attack",
   "display.animal_pen.protected": "%1$s §6Protected",
 
   "display.animal_pen.pollen_level": "%1$s §ePollen: %3$d / §2%4$d",
