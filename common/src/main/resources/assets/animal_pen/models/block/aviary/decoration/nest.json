@@ -6,7 +6,8 @@
 	"textures": {
 		"nest": "animal_pen:block/decoration/nest",
 		"bird_feeder": "animal_pen:block/decoration/bird_feeder",
-		"grass": "animal_pen:block/decoration/grass"
+		"grass": "animal_pen:block/decoration/grass",
+		"particle": "animal_pen:block/decoration/nest"
 	},
 	"elements": [
 		{
