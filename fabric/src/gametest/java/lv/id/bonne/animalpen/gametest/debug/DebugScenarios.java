@@ -27,7 +27,6 @@ import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -48,7 +47,6 @@ import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -58,8 +56,6 @@ import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertEquals;
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertFalse;
@@ -179,8 +175,7 @@ public class DebugScenarios
         player.getInventory().clearContent();
         player.setItemInHand(InteractionHand.MAIN_HAND, item);
 
-        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false);
-        item.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        PenFixture.clickBlock(this.level, pos, player);
     }
 
 
@@ -507,7 +502,7 @@ public class DebugScenarios
         plan.step(20, "catch it with an empty cage", () ->
         {
             plan.player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AnimalPensItemRegistry.ANIMAL_CAGE.get()));
-            this.hand(plan.player).interactLivingEntity(plan.player, cow[0], InteractionHand.MAIN_HAND);
+            plan.player.interactOn(cow[0], InteractionHand.MAIN_HAND);
 
             assertTrue(cow[0].isRemoved(), "Cow is still in the world");
             assertEquals(1, PenFixture.storedAmount(this.hand(plan.player)), "cows in cage");
@@ -518,8 +513,7 @@ public class DebugScenarios
             PenFixture.setCrouching(plan.player, true);
 
             BlockPos ground = cowPos.below();
-            BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(ground), Direction.UP, ground, false);
-            this.hand(plan.player).getItem().useOn(new UseOnContext(plan.player, InteractionHand.MAIN_HAND, hit));
+            PenFixture.clickBlock(this.level, ground, plan.player);
             PenFixture.setCrouching(plan.player, false);
 
             assertEquals(1, this.cowsAround(cowPos).size(), "released cows");
@@ -789,7 +783,7 @@ public class DebugScenarios
             PenFixture.setCrouching(plan.player, false);
             plan.player.getInventory().clearContent();
             plan.player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(kind.storageItem()));
-            this.hand(plan.player).interactLivingEntity(plan.player, mob, InteractionHand.MAIN_HAND);
+            plan.player.interactOn(mob, InteractionHand.MAIN_HAND);
 
             assertTrue(mob.isRemoved(), "animal is still in the world");
             assertEquals(1, PenFixture.storedAmount(this.hand(plan.player)), "animals in the storage item");
@@ -804,8 +798,7 @@ public class DebugScenarios
 
             PenFixture.setCrouching(plan.player, true);
             BlockPos ground = spawnPos.below();
-            BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(ground), Direction.UP, ground, false);
-            this.hand(plan.player).getItem().useOn(new UseOnContext(plan.player, InteractionHand.MAIN_HAND, hit));
+            PenFixture.clickBlock(this.level, ground, plan.player);
             PenFixture.setCrouching(plan.player, false);
 
             assertEquals(1, this.animalsAround(type, spawnPos, 2).size(), "released animals");
@@ -879,9 +872,7 @@ public class DebugScenarios
         }
 
         AbstractAnimalPenBlockEntity pen = this.pen(pos);
-        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
-        boolean success = this.level.getBlockState(pos).
-            use(this.level, player, InteractionHand.MAIN_HAND, hit).consumesAction();
+        boolean success = PenFixture.clickBlock(this.level, pos, player).consumesAction();
         pen.triggerUpdate();
 
         assertTrue(success, "using " + item + " with " + count + " animals was not successful");

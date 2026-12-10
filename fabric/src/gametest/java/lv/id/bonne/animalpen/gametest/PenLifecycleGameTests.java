@@ -61,7 +61,7 @@ public class PenLifecycleGameTests
         for (int caught = 1; caught <= 2; caught++)
         {
             Cow cow = helper.spawn(EntityType.COW, CATCH_POS);
-            InteractionResult result = hand(player).interactLivingEntity(player, cow, InteractionHand.MAIN_HAND);
+            InteractionResult result = player.interactOn(cow, InteractionHand.MAIN_HAND);
 
             assertTrue(result.consumesAction(), "Cage did not catch cow #" + caught + ": " + result);
             assertTrue(cow.isRemoved(), "Caught cow #" + caught + " is still in the world");
@@ -114,13 +114,13 @@ public class PenLifecycleGameTests
         {
             player.setItemInHand(InteractionHand.MAIN_HAND,
                 PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.COW, 1));
-            hand(player).interactLivingEntity(player, pig, InteractionHand.MAIN_HAND);
+            player.interactOn(pig, InteractionHand.MAIN_HAND);
 
             assertFalse(pig.isRemoved(), "Cage with a cow caught a pig");
             assertEquals(1, PenFixture.storedAmount(hand(player)), "cows in cage after trying to catch a pig");
 
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AnimalPensItemRegistry.BIRD_CATCHER.get()));
-            hand(player).interactLivingEntity(player, cow, InteractionHand.MAIN_HAND);
+            player.interactOn(cow, InteractionHand.MAIN_HAND);
 
             assertFalse(cow.isRemoved(), "Bird catcher caught a cow");
             assertEquals(0, PenFixture.storedAmount(hand(player)), "animals in bird catcher");

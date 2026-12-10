@@ -16,6 +16,7 @@ import java.util.List;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v1.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -41,14 +42,96 @@ public class DebugWorldCommand implements ModInitializer
     public void onInitialize()
     {
         CommandRegistrationCallback.EVENT.register((dispatcher, dedicated) -> register(dispatcher));
-        ServerTickEvents.END_SERVER_TICK.register(server -> ScenarioRunner.tick());
+        ServerTickEvents.END_SERVER_TICK.register(server ->
+        {
+            tickAutorun();
+            ScenarioRunner.tick();
+        });
+
+        String autorun = System.getProperty(AUTORUN_PROPERTY, "").trim();
+
+        if (!autorun.isEmpty())
+        {
+            // The first player who joins gets the world built and the run started, once per server start.
+            ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+            {
+                if (!autorunDone && autorunPlayer == null)
+                {
+                    autorunPlayer = handler.getPlayer();
+                    autorunWait = AUTORUN_DELAY;
+                }
+            });
+        }
+    }
+
+
+    /**
+     * Counts down after the join, so the client has loaded the world, then builds the debug world and starts what
+     * the {@value #AUTORUN_PROPERTY} property names: {@code all}, {@code animals}, a station id, or {@code build}
+     * to only build.
+     */
+    private static void tickAutorun()
+    {
+        if (autorunPlayer != null && !autorunDone)
+        {
+            if (autorunPlayer.isRemoved() || autorunPlayer.hasDisconnected())
+            {
+                // Left before it started: wait for the next player.
+                autorunPlayer = null;
+            }
+            else if (--autorunWait <= 0)
+            {
+                autorunDone = true;
+                startAutorun(autorunPlayer.createCommandSourceStack().withPermission(4),
+                    System.getProperty(AUTORUN_PROPERTY).trim());
+                autorunPlayer = null;
+            }
+        }
+    }
+
+
+    private static void startAutorun(CommandSourceStack source, String what)
+    {
+        source.sendSuccess(new TextComponent("Animal Pen autorun: build, then run " + what), false);
+        build(source);
+
+        if (what.equals("all"))
+        {
+            run(source, null);
+        }
+        else if (what.equals("animals"))
+        {
+            ScenarioRunner.start(source, new DebugScenarios(source.getLevel()).animals());
+        }
+        else if (!what.equals("build"))
+        {
+            Station station = null;
+
+            for (Station candidate : Station.values())
+            {
+                if (candidate.id().equals(what))
+                {
+                    station = candidate;
+                }
+            }
+
+            if (station == null)
+            {
+                source.sendFailure(new TextComponent("Unknown autorun '" + what +
+                    "': use all, animals, build or a station id"));
+            }
+            else
+            {
+                run(source, station);
+            }
+        }
     }
 
 
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher)
     {
         LiteralArgumentBuilder<CommandSourceStack> run = Commands.literal("run").
-            then(Commands.literal("all").executes(context -> run(context, null))).
+            then(Commands.literal("all").executes(context -> run(context.getSource(), null))).
             then(Commands.literal("animals").executes(context ->
             {
                 ScenarioRunner.start(context.getSource(),
@@ -58,12 +141,12 @@ public class DebugWorldCommand implements ModInitializer
 
         for (Station station : Station.values())
         {
-            run.then(Commands.literal(station.id()).executes(context -> run(context, station)));
+            run.then(Commands.literal(station.id()).executes(context -> run(context.getSource(), station)));
         }
 
         dispatcher.register(Commands.literal("animalpen_debug").
             requires(source -> source.hasPermission(2)).
-            then(Commands.literal("build").executes(DebugWorldCommand::build)).
+            then(Commands.literal("build").executes(context -> build(context.getSource()))).
             then(Commands.literal("clear").executes(DebugWorldCommand::clear)).
             then(run).
             then(Commands.literal("stop").executes(context ->
@@ -78,9 +161,9 @@ public class DebugWorldCommand implements ModInitializer
      * Runs the scenario of one station, or everything when {@code station} is null: all stations, then every
      * animal.
      */
-    private static int run(CommandContext<CommandSourceStack> context, Station station)
+    private static int run(CommandSourceStack source, Station station)
     {
-        DebugScenarios scenarios = new DebugScenarios(context.getSource().getLevel());
+        DebugScenarios scenarios = new DebugScenarios(source.getLevel());
         List<ScenarioRunner.Scenario> toRun = new ArrayList<>();
 
         if (station == null)
@@ -91,24 +174,23 @@ public class DebugWorldCommand implements ModInitializer
 
             // Start from nothing, so the last scenario shows what this run earned. Scenarios are built first,
             // as building them creates the scenario players.
-            ServerPlayer viewer = context.getSource().getEntity() instanceof ServerPlayer player ? player : null;
-            AdvancementTracker.revokeAll(context.getSource().getServer(), viewer);
-            context.getSource().sendSuccess(new TextComponent("All advancements revoked"), false);
+            ServerPlayer viewer = source.getEntity() instanceof ServerPlayer player ? player : null;
+            AdvancementTracker.revokeAll(source.getServer(), viewer);
+            source.sendSuccess(new TextComponent("All advancements revoked"), false);
         }
         else
         {
             toRun.add(scenarios.of(station));
         }
 
-        ScenarioRunner.start(context.getSource(), toRun);
+        ScenarioRunner.start(source, toRun);
 
         return 1;
     }
 
 
-    private static int build(CommandContext<CommandSourceStack> context)
+    private static int build(CommandSourceStack source)
     {
-        CommandSourceStack source = context.getSource();
         DebugWorldBuilder builder = new DebugWorldBuilder(source.getLevel());
 
         builder.clear();
@@ -134,4 +216,21 @@ public class DebugWorldCommand implements ModInitializer
 
         return 1;
     }
+
+
+    /**
+     * System property that turns autorun on, e.g. {@code -Danimalpen.debug.autorun=all}.
+     */
+    private static final String AUTORUN_PROPERTY = "animalpen.debug.autorun";
+
+    /**
+     * Ticks between the join and the start: 5 seconds for the client to load the world.
+     */
+    private static final int AUTORUN_DELAY = 100;
+
+    private static ServerPlayer autorunPlayer;
+
+    private static int autorunWait;
+
+    private static boolean autorunDone;
 }

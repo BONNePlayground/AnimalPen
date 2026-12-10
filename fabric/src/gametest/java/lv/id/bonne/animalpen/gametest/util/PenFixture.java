@@ -17,6 +17,7 @@ import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -27,12 +28,10 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -164,16 +163,48 @@ public final class PenFixture
 
 
     /**
-     * Uses item in main hand on the top face of a block, the same way as player right-click on a block does.
-     * Calls the item directly, as block use is not part of this action.
+     * Right-clicks the top face of a block with the item already in main hand.
      */
     public static InteractionResult useItemOnTop(GameTestHelper helper, Player player, BlockPos relativePos)
     {
-        BlockPos pos = helper.absolutePos(relativePos);
-        BlockHitResult hitResult = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
-        UseOnContext context = new UseOnContext(player, InteractionHand.MAIN_HAND, hitResult);
+        return clickBlock(helper.getLevel(), helper.absolutePos(relativePos), player);
+    }
 
-        return player.getItemInHand(InteractionHand.MAIN_HAND).getItem().useOn(context);
+
+    /**
+     * Right-clicks the top face of the block at the absolute position with the item in main hand, through the same
+     * server code a real click packet reaches: the block's own use first (skipped when crouching with an item),
+     * then the item's useOn when the block passes.
+     *
+     * @return result of the whole click
+     */
+    public static InteractionResult clickBlock(ServerLevel level, BlockPos pos, Player player)
+    {
+        if (!(player instanceof ServerPlayer serverPlayer))
+        {
+            throw new IllegalArgumentException("Only server players can click");
+        }
+
+        BlockHitResult hitResult = new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false);
+
+        return serverPlayer.gameMode.useItemOn(serverPlayer,
+            level,
+            serverPlayer.getItemInHand(InteractionHand.MAIN_HAND),
+            InteractionHand.MAIN_HAND,
+            hitResult);
+    }
+
+
+    /**
+     * Right-clicks the entity with the item, through the same server code a real click packet reaches: the
+     * entity's own interaction first (horses, cats, ...), then the item's interaction with the entity.
+     *
+     * @return result of the whole click
+     */
+    public static InteractionResult clickEntity(Player player, Entity entity, ItemStack item)
+    {
+        player.setItemInHand(InteractionHand.MAIN_HAND, item);
+        return player.interactOn(entity, InteractionHand.MAIN_HAND);
     }
 
 
@@ -247,19 +278,15 @@ public final class PenFixture
 
 
     /**
-     * Uses item in main hand on the block at given absolute position, the same way as player right-click does.
+     * Puts the item in main hand and right-clicks the block at given absolute position, like a player does
+     * (see {@link #clickBlock}).
      *
-     * @return {@code true} if block reported that action was consumed.
+     * @return {@code true} if the click did something (block or item consumed it).
      */
     public static boolean useOnBlock(ServerLevel level, BlockPos pos, Player player, ItemStack item)
     {
         player.setItemInHand(InteractionHand.MAIN_HAND, item);
-
-        BlockState state = level.getBlockState(pos);
-        BlockHitResult hitResult = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
-
-        InteractionResult result = state.use(level, player, InteractionHand.MAIN_HAND, hitResult);
-        return result.consumesAction();
+        return clickBlock(level, pos, player).consumesAction();
     }
 
 

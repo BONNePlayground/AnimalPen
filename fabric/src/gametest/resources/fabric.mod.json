@@ -17,7 +17,10 @@
       "lv.id.bonne.animalpen.gametest.PenLifecycleGameTests",
       "lv.id.bonne.animalpen.gametest.RegressionGameTests",
       "lv.id.bonne.animalpen.gametest.SheepWoolGameTests",
-      "lv.id.bonne.animalpen.gametest.CopperAviaryGameTests"
+      "lv.id.bonne.animalpen.gametest.CopperAviaryGameTests",
+      "lv.id.bonne.animalpen.gametest.HorseCatchGameTests",
+      "lv.id.bonne.animalpen.gametest.PacketGameTests",
+      "lv.id.bonne.animalpen.gametest.ReloadGameTests"
     ]
   },
   "depends": {

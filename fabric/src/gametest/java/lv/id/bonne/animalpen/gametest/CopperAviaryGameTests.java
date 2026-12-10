@@ -18,11 +18,13 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -30,6 +32,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
+
+import static lv.id.bonne.animalpen.gametest.util.Checks.assertEquals;
+import static lv.id.bonne.animalpen.gametest.util.Checks.assertTrue;
 
 
 /**
@@ -153,6 +158,77 @@ public class CopperAviaryGameTests
 
 
     /**
+     * Lightning striking an oxidized aviary turns it back to unaffected copper (MixinLightingBolt), like vanilla
+     * copper blocks, and keeps facing, decoration and birds.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void lightningClearsOxidation(GameTestHelper helper)
+    {
+        BlockState before = placeAviary(helper,
+            AnimalPenBlockRegistry.COPPER_AVIARIES.get(WeatheringCopper.WeatherState.OXIDIZED).get());
+        Block expected = AnimalPenBlockRegistry.COPPER_AVIARIES.get(WeatheringCopper.WeatherState.UNAFFECTED).get();
+
+        strike(helper);
+
+        helper.succeedWhen(() ->
+        {
+            BlockState after = helper.getBlockState(PenFixture.PEN_POS);
+
+            assertTrue(after.is(expected), "Struck aviary is " + Registry.BLOCK.getKey(after.getBlock()) +
+                " instead of " + Registry.BLOCK.getKey(expected));
+            assertTrue(after.getValues().equals(before.getValues()),
+                "Block properties changed from " + before.getValues() + " to " + after.getValues());
+            assertBirdsKept(helper);
+        });
+    }
+
+
+    /**
+     * Waxed aviaries are not cleared by lightning, the same as waxed vanilla copper.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 100)
+    public void lightningLeavesWaxedAviary(GameTestHelper helper)
+    {
+        BlockState before = placeAviary(helper,
+            AnimalPenBlockRegistry.WAXED_COPPER_AVIARIES.get(WeatheringCopper.WeatherState.OXIDIZED).get());
+
+        strike(helper);
+
+        helper.runAfterDelay(10, () ->
+        {
+            BlockState after = helper.getBlockState(PenFixture.PEN_POS);
+
+            assertTrue(after.equals(before), "Struck waxed aviary changed to " + after);
+            assertBirdsKept(helper);
+            helper.succeed();
+        });
+    }
+
+
+    /**
+     * Lightning bolt landing on top of the aviary, so the aviary is the struck block.
+     */
+    private static void strike(GameTestHelper helper)
+    {
+        LightningBolt bolt = helper.spawn(EntityType.LIGHTNING_BOLT, PenFixture.PEN_POS.above());
+        bolt.setVisualOnly(false);
+    }
+
+
+    private static void assertBirdsKept(GameTestHelper helper)
+    {
+        if (helper.getBlockEntity(PenFixture.PEN_POS) instanceof AbstractAnimalPenBlockEntity aviary)
+        {
+            assertEquals(BIRDS, aviary.getAnimalCount(), "birds in the struck aviary");
+        }
+        else
+        {
+            throw new GameTestAssertException("Struck aviary lost its block entity");
+        }
+    }
+
+
+    /**
      * Places the aviary facing east with its second decoration, holding birds.
      */
     private static BlockState placeAviary(GameTestHelper helper, Block block)
@@ -179,7 +255,7 @@ public class CopperAviaryGameTests
 
 
     /**
-     * Right-clicks the aviary like a player: the block must pass the click on, then the item acts.
+     * Right-clicks the aviary like a player: the aviary block must pass the click on, so the item acts.
      */
     private static InteractionResult useOnAviary(GameTestHelper helper,
         ServerPlayer player,
@@ -187,9 +263,7 @@ public class CopperAviaryGameTests
         CaseReport report,
         String name)
     {
-        boolean blockTookIt = PenFixture.useOnPen(helper, player, item);
-        report.check(!blockTookIt, () -> name + ": aviary block used " + item + " instead of passing it to the item");
-
+        player.setItemInHand(InteractionHand.MAIN_HAND, item);
         return PenFixture.useItemOnTop(helper, player, PenFixture.PEN_POS);
     }
 

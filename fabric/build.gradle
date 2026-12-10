@@ -43,27 +43,10 @@ loom {
     }
 
     runs {
-        // Headless server that runs every registered game test and exits with non-zero code on failure.
-        gametest {
-            server()
-            source sourceSets.gametest
-            vmArg "-Dfabric-api.gametest"
-            vmArg "-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.get().asFile}/gametest/junit.xml"
-            runDir "build/gametest"
-        }
-
         client {
             client()
             programArg("--username=Dev")
             runDir("run/client1")
-        }
-
-        // Client with the gametest source set, which adds the `/animalpen_debug build` showcase command.
-        debugClient {
-            client()
-            source sourceSets.gametest
-            programArg("--username=Dev")
-            runDir("run/debug")
         }
 
         client2 {
@@ -75,6 +58,35 @@ loom {
         server {
             server()
             runDir("run/server/$minecraft_version")
+        }
+
+        // Headless server that runs every registered game test and exits with non-zero code on failure.
+        gametest {
+            server()
+            source sourceSets.gametest
+            vmArg "-Dfabric-api.gametest"
+            vmArg "-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.get().asFile}/gametest/junit.xml"
+            runDir "build/gametest"
+        }
+
+        // Dedicated server with the gametest source set (`/animalpen_debug`), in its own folder with a flat world
+        // on port 25570 (see server.properties written below), so it does not touch the normal server.
+        debugServer {
+            server()
+            name "Debug Server"
+            source sourceSets.gametest
+            // First player to join gets the debug world built and every scenario run. Other values: animals, build
+            // or a station id.
+            vmArg "-Danimalpen.debug.autorun=all"
+            runDir("run/debug-server/$minecraft_version")
+        }
+
+        // Client that connects to the debug server as soon as it has loaded.
+        joinDebugServer {
+            client()
+            name "Join Debug Server"
+            programArgs("--username=Dev", "--server", "localhost", "--port", "25570")
+            runDir("run/client1")
         }
     }
 }
@@ -185,4 +197,25 @@ tasks.register('curseforge', TaskPublishCurseForge) {
     // Optional dependencies
     mainFile.addOptional("patchouli-fabric")
     mainFile.addOptional("cloth-config")
+}
+
+
+// Settings for the debug server, written once when missing. Done while Gradle configures the project (also on IDE
+// sync), as IDE run configurations start the game directly without running Gradle tasks. Flat world, so the
+// debug world builder has even ground; offline mode, so dev clients can join.
+def debugServerProperties = file("run/debug-server/$minecraft_version/server.properties")
+
+if (!debugServerProperties.exists())
+{
+    debugServerProperties.parentFile.mkdirs()
+    debugServerProperties.text = """\
+level-name=debug_world
+level-type=flat
+generate-structures=false
+spawn-monsters=false
+online-mode=false
+server-port=25570
+spawn-protection=0
+motd=Animal Pen debug server
+"""
 }
