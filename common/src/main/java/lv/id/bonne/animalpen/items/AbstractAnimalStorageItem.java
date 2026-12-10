@@ -408,7 +408,7 @@ public abstract class AbstractAnimalStorageItem extends Item
 
         if (storedMob == null)
         {
-            AnimalPen.LOGGER.error("Cannot release animal without data");
+            AnimalPen.sendDebug("Cannot release animal without data");
             return InteractionResult.PASS;
         }
 

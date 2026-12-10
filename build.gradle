@@ -31,6 +31,7 @@ tasks.register("generateDatapack", Zip) {
             duplicatesStrategy = DuplicatesStrategy.WARN
         }
 
+        // ── generated data files (datagen writes them into common) ──────────
         from("${project(":common").projectDir}/src/main/generated") {
             include "data/minecraft/**"
             include "data/animal_pen/tags/entity_type/**"

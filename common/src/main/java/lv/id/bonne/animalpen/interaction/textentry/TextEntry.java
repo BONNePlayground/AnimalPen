@@ -61,8 +61,8 @@ public record TextEntry(
         };
 
         Object[] variables = new Object[2 + this.parameters.length];
-        variables[0] = Component.translatable("\uE000");
-        variables[1] = Component.translatable("\uE001");
+        variables[0] = Component.literal("\uE000");
+        variables[1] = Component.literal("\uE001");
 
         for (int i = 0; i < this.parameters.length; i++)
         {

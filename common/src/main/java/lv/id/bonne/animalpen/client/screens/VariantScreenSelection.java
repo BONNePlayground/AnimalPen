@@ -1041,9 +1041,9 @@ public class VariantScreenSelection extends Screen
                     orElse(true);
         }
 
-        if (this.cachedVariants.size() < this.selectedButton)
+        if (this.selectedButton >= this.cachedVariants.size())
         {
-            // just a small protection
+            // Variants were changed by server, and screen is not re-initialized yet.
             return;
         }
 
