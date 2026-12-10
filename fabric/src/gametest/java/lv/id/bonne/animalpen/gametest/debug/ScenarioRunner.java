@@ -14,7 +14,7 @@ import lv.id.bonne.animalpen.AnimalPen;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 
@@ -236,7 +236,7 @@ public final class ScenarioRunner
 
     private static void report(ChatFormatting color, String message)
     {
-        source.sendSuccess(new TextComponent(message).withStyle(color), false);
+        source.sendSuccess(Component.literal(message).withStyle(color), false);
     }
 
 

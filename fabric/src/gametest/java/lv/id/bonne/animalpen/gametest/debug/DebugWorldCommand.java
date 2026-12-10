@@ -14,13 +14,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.command.v1.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -42,7 +42,7 @@ public class DebugWorldCommand implements ModInitializer
     @Override
     public void onInitialize()
     {
-        CommandRegistrationCallback.EVENT.register((dispatcher, dedicated) -> register(dispatcher));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
         ServerTickEvents.END_SERVER_TICK.register(server ->
         {
             if (server.getTickCount() % SAFETY_INTERVAL == 0)
@@ -121,7 +121,7 @@ public class DebugWorldCommand implements ModInitializer
 
     private static void startAutorun(CommandSourceStack source, String what)
     {
-        source.sendSuccess(new TextComponent("Animal Pen autorun: build, then run " + what), false);
+        source.sendSuccess(Component.literal("Animal Pen autorun: build, then run " + what), false);
         build(source);
 
         if (what.equals("all"))
@@ -146,7 +146,7 @@ public class DebugWorldCommand implements ModInitializer
 
             if (station == null)
             {
-                source.sendFailure(new TextComponent("Unknown autorun '" + what +
+                source.sendFailure(Component.literal("Unknown autorun '" + what +
                     "': use all, animals, build or a station id"));
             }
             else
@@ -205,7 +205,7 @@ public class DebugWorldCommand implements ModInitializer
             // as building them creates the scenario players.
             ServerPlayer viewer = source.getEntity() instanceof ServerPlayer player ? player : null;
             AdvancementTracker.revokeAll(source.getServer(), viewer);
-            source.sendSuccess(new TextComponent("All advancements revoked"), false);
+            source.sendSuccess(Component.literal("All advancements revoked"), false);
         }
         else
         {
@@ -230,8 +230,8 @@ public class DebugWorldCommand implements ModInitializer
             player.teleportTo(source.getLevel(), start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0, 20);
         }
 
-        source.sendSuccess(new TextComponent("Animal Pen debug world built: " + builder.summary()), true);
-        builder.problems().forEach(problem -> source.sendFailure(new TextComponent(problem)));
+        source.sendSuccess(Component.literal("Animal Pen debug world built: " + builder.summary()), true);
+        builder.problems().forEach(problem -> source.sendFailure(Component.literal(problem)));
 
         return 1;
     }
@@ -241,7 +241,7 @@ public class DebugWorldCommand implements ModInitializer
     {
         CommandSourceStack source = context.getSource();
         new DebugWorldBuilder(source.getLevel()).clear();
-        source.sendSuccess(new TextComponent("Animal Pen debug world cleared"), true);
+        source.sendSuccess(Component.literal("Animal Pen debug world cleared"), true);
 
         return 1;
     }

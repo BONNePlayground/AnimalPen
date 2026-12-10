@@ -56,10 +56,12 @@ public class DataValidationGameTests
         CaseReport report = new CaseReport("data/interaction_files");
         ResourceManager resourceManager = helper.getLevel().getServer().getResourceManager();
 
-        for (ResourceLocation file : resourceManager.listResources(FOLDER, path -> path.endsWith(".json")))
+        for (Map.Entry<ResourceLocation, Resource> entry :
+            resourceManager.listResources(FOLDER, path -> path.getPath().endsWith(".json")).entrySet())
         {
-            try (Resource resource = resourceManager.getResource(file);
-                 Reader reader = new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8))
+            ResourceLocation file = entry.getKey();
+
+            try (Reader reader = new InputStreamReader(entry.getValue().open(), StandardCharsets.UTF_8))
             {
                 JsonElement json = JsonParser.parseReader(reader);
 

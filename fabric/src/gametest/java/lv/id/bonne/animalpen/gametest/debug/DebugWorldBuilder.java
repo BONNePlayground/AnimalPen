@@ -31,7 +31,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.Container;
@@ -196,7 +196,7 @@ public class DebugWorldBuilder
                 AbstractAnimalPenBlockEntity pen = this.placeContainer(pos, kind.block().defaultBlockState());
                 this.fillWithVariants(pen, kind, type, 4);
                 this.supplyChest(pos.east(), type, kind);
-                this.sign(pos.east().south(), type.getDescription(), new TextComponent(kind.id()));
+                this.sign(pos.east().south(), type.getDescription(), Component.literal(kind.id()));
                 this.animals++;
             });
         }
@@ -250,7 +250,7 @@ public class DebugWorldBuilder
                         this.fill(pen, PenFixture.createStorage(this.level, kind, type, 4));
                     }
 
-                    this.sign(pos.east().south(), block.getName(), new TextComponent(facing.getName()));
+                    this.sign(pos.east().south(), block.getName(), Component.literal(facing.getName()));
                 });
             }
         }
@@ -288,7 +288,7 @@ public class DebugWorldBuilder
                     AbstractAnimalPenBlockEntity pen = this.placeContainer(pos, kind.block().defaultBlockState());
                     this.fill(pen, PenFixture.createStorage(this.level, kind, representative(kind), 4));
                     pen.setAndUpdateBlockState(decoration);
-                    this.sign(pos.south(), new TextComponent("Decoration " + decoration), new TextComponent(""));
+                    this.sign(pos.south(), Component.literal("Decoration " + decoration), Component.literal(""));
                 });
             }
 
@@ -350,7 +350,7 @@ public class DebugWorldBuilder
         this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityType.COW, 16));
 
         this.chestWith(pos.east(), List.of(new ItemStack(Items.IRON_SWORD), new ItemStack(Items.BUCKET, 16)));
-        this.sign(pos.east().south(), new TextComponent("Kill cows:"), new TextComponent("loot into chest"));
+        this.sign(pos.east().south(), Component.literal("Kill cows:"), Component.literal("loot into chest"));
     }
 
 
@@ -377,7 +377,7 @@ public class DebugWorldBuilder
             Blocks.STONE_BUTTON.defaultBlockState().setValue(ButtonBlock.FACE, AttachFace.FLOOR),
             Block.UPDATE_ALL);
 
-        this.sign(dispenserPos.south(), new TextComponent("Press button:"), new TextComponent("feed / milk"));
+        this.sign(dispenserPos.south(), Component.literal("Press button:"), Component.literal("feed / milk"));
     }
 
 
@@ -410,8 +410,8 @@ public class DebugWorldBuilder
 
         this.chestWith(pos.north(), List.of(new ItemStack(Items.WHEAT, 64), new ItemStack(Items.BUCKET, 16)));
         this.sign(pos.east().south(),
-            new TextComponent("Feed only:"),
-            new TextComponent("lamps " + before + " -> " + after));
+            Component.literal("Feed only:"),
+            Component.literal("lamps " + before + " -> " + after));
     }
 
 
@@ -464,7 +464,7 @@ public class DebugWorldBuilder
         this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityType.COW, 4));
         pen.setOwner(UUID.nameUUIDFromBytes("animal_pen_debug:stranger".getBytes()));
 
-        this.sign(pos.south(), new TextComponent("Locked to"), new TextComponent("someone else"));
+        this.sign(pos.south(), Component.literal("Locked to"), Component.literal("someone else"));
     }
 
 
@@ -477,7 +477,7 @@ public class DebugWorldBuilder
         this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityType.COW, 4));
         pen.setProtectedAmount(3);
 
-        this.sign(pos.south(), new TextComponent("Protected:"), new TextComponent("3 of 4"));
+        this.sign(pos.south(), Component.literal("Protected:"), Component.literal("3 of 4"));
     }
 
 
@@ -493,8 +493,8 @@ public class DebugWorldBuilder
         this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityType.COW, amount));
 
         this.sign(pos.south(),
-            new TextComponent(maximum > 0 ? "Max - 1: feed" : "No maximum"),
-            new TextComponent(amount + " cows"));
+            Component.literal(maximum > 0 ? "Max - 1: feed" : "No maximum"),
+            Component.literal(amount + " cows"));
     }
 
 
@@ -516,7 +516,7 @@ public class DebugWorldBuilder
             this.fill(pen, storage);
         }
 
-        this.sign(pos.south(), new TextComponent("Kill white,"), new TextComponent("then black"));
+        this.sign(pos.south(), Component.literal("Kill white,"), Component.literal("then black"));
     }
 
 
@@ -533,7 +533,7 @@ public class DebugWorldBuilder
             PenFixture.createStorage(this.level, PenKind.PEN, EntityType.PIG, 1),
             new ItemStack(AnimalPensItemRegistry.ANIMAL_CAGE.get())));
 
-        this.sign(pos.east().south(), new TextComponent("Deposit, merge,"), new TextComponent("split, take out"));
+        this.sign(pos.east().south(), Component.literal("Deposit, merge,"), Component.literal("split, take out"));
     }
 
 
@@ -554,7 +554,7 @@ public class DebugWorldBuilder
             new ItemStack(Items.WHEAT, 64),
             new ItemStack(Items.IRON_SWORD)));
 
-        this.sign(pos.east().south(), new TextComponent(mooshroomType + " mooshroom"), new TextComponent(""));
+        this.sign(pos.east().south(), Component.literal(mooshroomType + " mooshroom"), Component.literal(""));
     }
 
 
@@ -567,7 +567,7 @@ public class DebugWorldBuilder
         this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityType.COW, 16));
 
         this.chestWith(pos.east(), List.of(fireAspectSword(), new ItemStack(Items.IRON_SWORD)));
-        this.sign(pos.east().south(), new TextComponent("Fire aspect:"), new TextComponent("cooked beef"));
+        this.sign(pos.east().south(), Component.literal("Fire aspect:"), Component.literal("cooked beef"));
     }
 
 
@@ -576,7 +576,7 @@ public class DebugWorldBuilder
         this.placeCopperAviaries(pos);
 
         this.chestWith(pos.east(2), List.of(new ItemStack(Items.HONEYCOMB, 16), new ItemStack(Items.IRON_AXE)));
-        this.sign(pos.south(), new TextComponent("Copper aviaries:"), new TextComponent("wax and scrape"));
+        this.sign(pos.south(), Component.literal("Copper aviaries:"), Component.literal("wax and scrape"));
     }
 
 
@@ -661,7 +661,7 @@ public class DebugWorldBuilder
         }
 
         this.chestWith(pos, items);
-        this.sign(pos.south(), new TextComponent("Catch and"), new TextComponent("release"));
+        this.sign(pos.south(), Component.literal("Catch and"), Component.literal("release"));
     }
 
 
@@ -827,7 +827,7 @@ public class DebugWorldBuilder
 
     private void rowLabel(int row, String label)
     {
-        this.sign(this.cellPos(row, 0).west(2).south(), new TextComponent(label), new TextComponent(""));
+        this.sign(this.cellPos(row, 0).west(2).south(), Component.literal(label), Component.literal(""));
     }
 
 

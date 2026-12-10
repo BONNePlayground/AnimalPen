@@ -207,11 +207,13 @@ public final class PenFixture
         player.gameMode.handleBlockBreakAction(pos,
             ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK,
             Direction.UP,
-            maxHeight);
+            maxHeight,
+            0);
         player.gameMode.handleBlockBreakAction(pos,
             ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK,
             Direction.UP,
-            maxHeight);
+            maxHeight,
+            0);
     }
 
 
