@@ -43,6 +43,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
@@ -93,10 +94,44 @@ public class DebugWorldBuilder
         this.buildContainerRows(row);
         row += ROTATIONS.length;
         this.buildDecorationRows(row);
-        row += PenKind.values().length;
-        this.buildStationRow(row);
+        this.buildStationRow(STATION_ROW);
 
         return new BlockPos(0, this.groundY, 0);
+    }
+
+
+    /**
+     * Position of the container of the animal with given index in {@link #animalsOf(PenKind)}. Animal rows come
+     * first, in PenKind order.
+     */
+    public BlockPos animalPos(PenKind kind, int index)
+    {
+        return this.cellPos(kind.ordinal(), index);
+    }
+
+
+    /**
+     * Position of the station's main block, as the builder places it.
+     */
+    public BlockPos stationPos(Station station)
+    {
+        return this.cellPos(STATION_ROW, station.cell());
+    }
+
+
+    /**
+     * Free cell after the last station. The advancement scenario places a temporary copper aviary there.
+     */
+    public BlockPos advancementPos()
+    {
+        int lastCell = 0;
+
+        for (Station station : Station.values())
+        {
+            lastCell = Math.max(lastCell, station.cell());
+        }
+
+        return this.cellPos(STATION_ROW, lastCell + 1);
     }
 
 
@@ -267,18 +302,29 @@ public class DebugWorldBuilder
     {
         this.rowLabel(row, "test stations");
 
-        // Comparator station's redstone line takes the cells after it.
-        int afterComparator = 3 + (REDSTONE_LINE + 1) / CELL_WIDTH + 1;
+        for (Station station : Station.values())
+        {
+            BlockPos pos = this.stationPos(station);
 
-        this.guarded("hopper station", () -> this.hopperStation(this.cellPos(row, 0)));
-        this.guarded("dispenser station", () -> this.dispenserStation(this.cellPos(row, 1)));
-        this.guarded("comparator station", () -> this.comparatorStation(this.cellPos(row, 2)));
-        this.guarded("locked station", () -> this.lockedStation(this.cellPos(row, afterComparator)));
-        this.guarded("protected station", () -> this.protectedStation(this.cellPos(row, afterComparator + 1)));
-        this.guarded("maximum station", () -> this.maximumStation(this.cellPos(row, afterComparator + 2)));
-        this.guarded("dying sheep station", () -> this.dyingSheepStation(this.cellPos(row, afterComparator + 3)));
-        this.guarded("deposit station", () -> this.depositStation(this.cellPos(row, afterComparator + 4)));
-        this.guarded("catch station", () -> this.catchStation(this.cellPos(row, afterComparator + 5)));
+            this.guarded(station.id() + " station", () ->
+            {
+                switch (station)
+                {
+                    case HOPPER -> this.hopperStation(pos);
+                    case DISPENSER -> this.dispenserStation(pos);
+                    case COMPARATOR -> this.comparatorStation(pos);
+                    case LOCKED -> this.lockedStation(pos);
+                    case PROTECTED -> this.protectedStation(pos);
+                    case MAXIMUM -> this.maximumStation(pos);
+                    case DYING_SHEEP -> this.dyingSheepStation(pos);
+                    case DEPOSIT -> this.depositStation(pos);
+                    case CATCH -> this.catchStation(pos);
+                    case MOOSHROOM_RED -> this.mooshroomStation(pos, "red");
+                    case MOOSHROOM_BROWN -> this.mooshroomStation(pos, "brown");
+                    case FIRE_ASPECT -> this.fireAspectStation(pos);
+                }
+            });
+        }
     }
 
 
@@ -383,7 +429,7 @@ public class DebugWorldBuilder
     /**
      * Returns the redstone bit of the animal's feeding interaction, or 0 if it has none.
      */
-    private static int feedingBit(EntityType<?> type)
+    static int feedingBit(EntityType<?> type)
     {
         List<AnimalInteraction> interactions = AnimalPenInteractionRegistry.get(type);
         int bit = 0;
@@ -485,6 +531,62 @@ public class DebugWorldBuilder
             new ItemStack(AnimalPensItemRegistry.ANIMAL_CAGE.get())));
 
         this.sign(pos.east().south(), new TextComponent("Deposit, merge,"), new TextComponent("split, take out"));
+    }
+
+
+    /**
+     * Mooshroom pen of given type ("red" or "brown") with everything its interactions use. Only brown mooshrooms
+     * take flowers and give suspicious stew, so each type gets its own station.
+     */
+    private void mooshroomStation(BlockPos pos, String mooshroomType)
+    {
+        AbstractAnimalPenBlockEntity pen = this.placeContainer(pos, PenKind.PEN.block().defaultBlockState());
+        this.fill(pen, mooshroomStorage(this.level, mooshroomType, 4));
+
+        this.chestWith(pos.east(), List.of(
+            new ItemStack(Items.BUCKET, 16),
+            new ItemStack(Items.BOWL, 16),
+            new ItemStack(Items.DANDELION, 16),
+            new ItemStack(Items.POPPY, 16),
+            new ItemStack(Items.WHEAT, 64),
+            new ItemStack(Items.IRON_SWORD)));
+
+        this.sign(pos.east().south(), new TextComponent(mooshroomType + " mooshroom"), new TextComponent(""));
+    }
+
+
+    /**
+     * Pen of cows with a Fire Aspect sword: kills must drop cooked beef, plain sword kills raw beef.
+     */
+    private void fireAspectStation(BlockPos pos)
+    {
+        AbstractAnimalPenBlockEntity pen = this.placeContainer(pos, PenKind.PEN.block().defaultBlockState());
+        this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityType.COW, 16));
+
+        this.chestWith(pos.east(), List.of(fireAspectSword(), new ItemStack(Items.IRON_SWORD)));
+        this.sign(pos.east().south(), new TextComponent("Fire aspect:"), new TextComponent("cooked beef"));
+    }
+
+
+    /**
+     * Iron sword with Fire Aspect II.
+     */
+    static ItemStack fireAspectSword()
+    {
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.enchant(Enchantments.FIRE_ASPECT, 2);
+        return sword;
+    }
+
+
+    /**
+     * Storage item with mooshrooms of given type. The type is the 1.18.2 save key {@code Type}.
+     */
+    static ItemStack mooshroomStorage(ServerLevel level, String mooshroomType, long amount)
+    {
+        ItemStack storage = PenFixture.createStorage(level, PenKind.PEN, EntityType.MOOSHROOM, amount);
+        storage.getOrCreateTag().getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putString("Type", mooshroomType);
+        return storage;
     }
 
 
@@ -740,7 +842,7 @@ public class DebugWorldBuilder
     /**
      * Entity types that this container kind can store, sorted by id.
      */
-    private static List<EntityType<?>> animalsOf(PenKind kind)
+    static List<EntityType<?>> animalsOf(PenKind kind)
     {
         return StreamSupport.stream(Registry.ENTITY_TYPE.spliterator(), false).
             filter(type -> type.is(kind.pickableTag())).
@@ -890,6 +992,12 @@ public class DebugWorldBuilder
     private static final int CELL_WIDTH = 3;
 
     private static final int ROW_DEPTH = 5;
+
+    /**
+     * Station row comes after animal rows, container rows (one per facing) and decoration rows. The 4 is
+     * ROTATIONS.length, written out because ROTATIONS is declared below.
+     */
+    private static final int STATION_ROW = PenKind.values().length + 4 + PenKind.values().length;
 
     /**
      * Facings of the container rows, one row each, from north to south.

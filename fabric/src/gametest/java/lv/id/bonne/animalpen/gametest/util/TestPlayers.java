@@ -40,13 +40,25 @@ public final class TestPlayers
      */
     public static ServerPlayer create(GameTestHelper helper, String name)
     {
-        ServerLevel level = helper.getLevel();
+        return create(helper.getLevel(), helper.absolutePos(PenFixture.PLAYER_POS), name);
+    }
+
+
+    /**
+     * Creates a survival server player that stands at given absolute position.
+     *
+     * @param level the level
+     * @param standPos absolute position where player stands
+     * @param name the player name, at most 16 characters
+     * @return new server player
+     */
+    public static ServerPlayer create(ServerLevel level, BlockPos standPos, String name)
+    {
         UUID uuid = UUID.nameUUIDFromBytes(("animal_pen_gametest:" + name).getBytes(StandardCharsets.UTF_8));
 
         ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(uuid, name));
         new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player);
 
-        BlockPos standPos = helper.absolutePos(PenFixture.PLAYER_POS);
         player.moveTo(standPos.getX() + 0.5, standPos.getY(), standPos.getZ() + 0.5, 0.0F, 0.0F);
 
         return player;

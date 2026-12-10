@@ -13,6 +13,7 @@ import java.util.Optional;
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.gametest.util.CaseReport;
+import lv.id.bonne.animalpen.gametest.util.InteractionSetup;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.gametest.util.TestPlayers;
@@ -200,7 +201,15 @@ public final class InteractionScenario
         {
             long count = ANIMAL_COUNTS[index++];
 
-            PenFixture.fill(pen, PenFixture.createStorage(this.level, this.kind, this.entityType, count));
+            ItemStack storage = PenFixture.createStorage(this.level, this.kind, this.entityType, count);
+
+            // Tag conditions, such as bee pollen for honey or sheep colour for shearing, are met by preparing tags.
+            if (!storage.isEmpty())
+            {
+                InteractionSetup.applyConditions(storage.getOrCreateTag(), interaction);
+            }
+
+            PenFixture.fill(pen, storage);
             Mob animal = pen.getStoredAnimal().orElse(null);
 
             if (animal != null)

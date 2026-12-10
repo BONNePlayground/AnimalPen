@@ -242,13 +242,23 @@ public final class PenFixture
      */
     public static boolean useOnPen(GameTestHelper helper, Player player, ItemStack item)
     {
+        return useOnBlock(helper.getLevel(), helper.absolutePos(PEN_POS), player, item);
+    }
+
+
+    /**
+     * Uses item in main hand on the block at given absolute position, the same way as player right-click does.
+     *
+     * @return {@code true} if block reported that action was consumed.
+     */
+    public static boolean useOnBlock(ServerLevel level, BlockPos pos, Player player, ItemStack item)
+    {
         player.setItemInHand(InteractionHand.MAIN_HAND, item);
 
-        BlockPos penPos = helper.absolutePos(PEN_POS);
-        BlockState state = helper.getLevel().getBlockState(penPos);
-        BlockHitResult hitResult = new BlockHitResult(Vec3.atCenterOf(penPos), Direction.UP, penPos, false);
+        BlockState state = level.getBlockState(pos);
+        BlockHitResult hitResult = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
 
-        InteractionResult result = state.use(helper.getLevel(), player, InteractionHand.MAIN_HAND, hitResult);
+        InteractionResult result = state.use(level, player, InteractionHand.MAIN_HAND, hitResult);
         return result.consumesAction();
     }
 

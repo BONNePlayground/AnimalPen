@@ -20,6 +20,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertEquals;
@@ -97,6 +98,45 @@ public class PenBehaviourGameTests
         assertEquals(1, PenFixture.countDropped(helper, AnimalPensItemRegistry.ANIMAL_CAGE.get()),
             "dropped empty cages");
 
+        helper.succeed();
+    }
+
+
+    /**
+     * Killing with a Fire Aspect sword sets the dying animal on fire, so vanilla loot drops cooked beef only.
+     * A plain sword is the control: raw beef only.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void fireAspectDropsCookedFood(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 8);
+        ServerPlayer player = TestPlayers.create(helper, "PenTester");
+        PenFixture.clearDroppedItems(helper);
+
+        ItemStack fireSword = new ItemStack(Items.IRON_SWORD);
+        fireSword.enchant(Enchantments.FIRE_ASPECT, 2);
+
+        for (int i = 0; i < 3; i++)
+        {
+            player.setItemInHand(InteractionHand.MAIN_HAND, fireSword.copy());
+            pen.attackThePen(player, helper.getLevel());
+        }
+
+        assertTrue(PenFixture.countDropped(helper, Items.COOKED_BEEF) > 0, "Fire Aspect kills dropped no cooked beef");
+        assertEquals(0, PenFixture.countDropped(helper, Items.BEEF), "raw beef dropped by Fire Aspect kills");
+
+        PenFixture.clearDroppedItems(helper);
+
+        for (int i = 0; i < 3; i++)
+        {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+            pen.attackThePen(player, helper.getLevel());
+        }
+
+        assertTrue(PenFixture.countDropped(helper, Items.BEEF) > 0, "Plain sword kills dropped no raw beef");
+        assertEquals(0, PenFixture.countDropped(helper, Items.COOKED_BEEF), "cooked beef dropped by plain sword kills");
+
+        PenFixture.clearDroppedItems(helper);
         helper.succeed();
     }
 
