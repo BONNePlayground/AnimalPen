@@ -156,13 +156,47 @@ public final class InteractionScenario
 
         long animalCount = this.prepareMatchingPen(pen, interaction, template);
 
-        if (animalCount < 0)
+        if (animalCount >= 0)
         {
-            this.report.skip(name + ": no tested animal count matches its requirements and conditions, " +
-                "or other interaction is matched first");
-            return;
+            this.runActiveInteraction(pen, interaction, name, template, animalCount);
         }
+        else
+        {
+            // Interactions for a full pen (feeding_max_reached) need a maximum, and by default there is none.
+            long previousMaximum = AnimalPen.config().getMaximalAnimalCount();
+            AnimalPen.config().setMaximalAnimalCount(CAPPED_MAXIMUM);
 
+            try
+            {
+                animalCount = this.prepareMatchingPen(pen, interaction, template);
+
+                if (animalCount >= 0)
+                {
+                    this.runActiveInteraction(pen, interaction, name, template, animalCount);
+                }
+                else
+                {
+                    this.report.skip(name + ": no tested animal count matches its requirements and conditions, " +
+                        "or other interaction is matched first");
+                }
+            }
+            finally
+            {
+                AnimalPen.config().setMaximalAnimalCount(previousMaximum);
+            }
+        }
+    }
+
+
+    /**
+     * Performs the interaction on a pen already filled with animalCount animals, and verifies its results.
+     */
+    private void runActiveInteraction(AbstractAnimalPenBlockEntity pen,
+        AnimalInteraction interaction,
+        String name,
+        ItemStack template,
+        long animalCount)
+    {
         int stacks = supplyStacks(interaction, template);
         int available = template.getCount() * stacks;
         int expectedConsumption = expectedConsumption(interaction, animalCount, available);
@@ -446,6 +480,12 @@ public final class InteractionScenario
      * Animal counts tried until interaction conditions are met.
      */
     private static final long[] ANIMAL_COUNTS = {4, 2, 1, 8, 16};
+
+    /**
+     * Maximal animal count set for interactions no animal count matches without one. One of ANIMAL_COUNTS, so a
+     * full pen is tried.
+     */
+    private static final long CAPPED_MAXIMUM = 8;
 
     private final GameTestHelper helper;
 
