@@ -117,8 +117,8 @@ loaders.each { loader ->
             }
         }
 
-        // ── loader-specific data files (override/extend common) ──────────────
-        from("${project(":${loader}").projectDir}/src/main/generated") {
+        // ── generated data files (datagen writes them into common) ──────────
+        from("${project(":common").projectDir}/src/main/generated") {
             include "data/minecraft/**"
             include "data/animal_pen/tags/entity_type/**"
             include "data/animal_pen/tags/item/**"
