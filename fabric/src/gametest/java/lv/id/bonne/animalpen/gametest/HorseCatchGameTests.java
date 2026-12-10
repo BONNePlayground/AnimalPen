@@ -7,6 +7,7 @@
 package lv.id.bonne.animalpen.gametest;
 
 
+import java.util.UUID;
 import java.util.function.Consumer;
 
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
@@ -32,9 +33,10 @@ import static lv.id.bonne.animalpen.gametest.util.Checks.assertTrue;
 
 
 /**
- * Catching horses with a real right-click. Horses handle the click themselves first: an untamed one gets angry,
- * a tamed one lets the player ride, and chested ones (donkey, mule, llama) do so before even asking the item.
- * FixChestedHorseInteraction lets storage items through, so the cage must catch them instead.
+ * Catching horses with a real right-click. Horses handle the click themselves first: an untamed one gets angry and
+ * a tamed one lets the player ride. FixChestedHorseInteraction passes storage item clicks on chested horses
+ * (donkey, mule, llama) to the item, so the player is never put on them by a cage click. The cage itself refuses
+ * animals with an owner and chested horses carrying a chest; it catches the rest.
  */
 public class HorseCatchGameTests
 {
@@ -46,50 +48,55 @@ public class HorseCatchGameTests
     }
 
 
+    /**
+     * Without FixChestedHorseInteraction the player would ride this donkey instead of catching it.
+     */
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
-    public void tamedDonkeyWithChestIsCaught(GameTestHelper helper)
+    public void tamedDonkeyWithoutOwnerIsCaught(GameTestHelper helper)
     {
-        CompoundTag animal = catchHorse(helper, EntityType.DONKEY, donkey ->
+        catchHorse(helper, EntityType.DONKEY, donkey -> donkey.setTamed(true));
+        helper.succeed();
+    }
+
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void ownedDonkeyIsRefused(GameTestHelper helper)
+    {
+        refuseHorse(helper, EntityType.DONKEY, donkey ->
         {
             donkey.setTamed(true);
-            ((AbstractChestedHorse) donkey).setChest(true);
+            donkey.setOwnerUUID(SOMEONE_ELSE);
         });
-
-        assertTrue(animal.getBoolean("ChestedHorse"), "Stored donkey lost its chest");
         helper.succeed();
     }
 
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
-    public void tamedMuleWithChestIsCaught(GameTestHelper helper)
+    public void donkeyWithChestIsRefused(GameTestHelper helper)
     {
-        CompoundTag animal = catchHorse(helper, EntityType.MULE, mule ->
-        {
-            mule.setTamed(true);
-            ((AbstractChestedHorse) mule).setChest(true);
-        });
-
-        assertTrue(animal.getBoolean("ChestedHorse"), "Stored mule lost its chest");
+        refuseHorse(helper, EntityType.DONKEY, HorseCatchGameTests::tamedWithChest);
         helper.succeed();
     }
 
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
-    public void tamedLlamaWithChestIsCaught(GameTestHelper helper)
+    public void muleWithChestIsRefused(GameTestHelper helper)
     {
-        CompoundTag animal = catchHorse(helper, EntityType.LLAMA, llama ->
-        {
-            llama.setTamed(true);
-            ((AbstractChestedHorse) llama).setChest(true);
-        });
-
-        assertTrue(animal.getBoolean("ChestedHorse"), "Stored llama lost its chest");
+        refuseHorse(helper, EntityType.MULE, HorseCatchGameTests::tamedWithChest);
         helper.succeed();
     }
 
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
-    public void tamedSaddledHorseIsCaught(GameTestHelper helper)
+    public void llamaWithChestIsRefused(GameTestHelper helper)
+    {
+        refuseHorse(helper, EntityType.LLAMA, HorseCatchGameTests::tamedWithChest);
+        helper.succeed();
+    }
+
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void tamedSaddledHorseWithoutOwnerIsCaught(GameTestHelper helper)
     {
         CompoundTag animal = catchHorse(helper, EntityType.HORSE, horse ->
         {
@@ -100,6 +107,50 @@ public class HorseCatchGameTests
         assertTrue(animal.contains("SaddleItem"), "Stored horse lost its saddle");
         helper.succeed();
     }
+
+
+    /**
+     * Tamed, as a chest can only be put on a tamed animal, but without an owner, so only the chest refuses it.
+     */
+    private static void tamedWithChest(AbstractHorse horse)
+    {
+        horse.setTamed(true);
+        ((AbstractChestedHorse) horse).setChest(true);
+    }
+
+
+    /**
+     * Spawns the horse, prepares it and right-clicks it with an empty animal cage. The cage must refuse it: the
+     * animal stays, the cage stays empty, and the player neither rides it nor opens its inventory.
+     */
+    private static void refuseHorse(GameTestHelper helper,
+        EntityType<? extends AbstractHorse> type,
+        Consumer<AbstractHorse> prepare)
+    {
+        String name = Registry.ENTITY_TYPE.getKey(type).getPath();
+        ServerPlayer player = TestPlayers.create(helper, "HorseCatcher");
+        AbstractHorse horse = helper.spawn(type, CATCH_POS);
+
+        try
+        {
+            prepare.accept(horse);
+
+            PenFixture.clickEntity(player, horse, new ItemStack(AnimalPensItemRegistry.ANIMAL_CAGE.get()));
+
+            assertTrue(player.getVehicle() == null, "Player rides the " + name + " after a cage click");
+            assertTrue(player.containerMenu == player.inventoryMenu, "Player opened the " + name + "'s inventory");
+            assertTrue(!horse.isRemoved(), "Cage caught the " + name + " it should refuse");
+            assertEquals(0, PenFixture.storedAmount(player.getItemInHand(InteractionHand.MAIN_HAND)),
+                name + "s in cage");
+        }
+        finally
+        {
+            player.stopRiding();
+            horse.discard();
+        }
+    }
+
+
 
 
     /**
@@ -143,4 +194,6 @@ public class HorseCatchGameTests
 
 
     private static final BlockPos CATCH_POS = new BlockPos(4, 2, 4);
+
+    private static final UUID SOMEONE_ELSE = UUID.nameUUIDFromBytes("animal_pen_gametest:HorseOwner".getBytes());
 }

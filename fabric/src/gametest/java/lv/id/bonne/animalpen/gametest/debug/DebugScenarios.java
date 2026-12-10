@@ -1004,7 +1004,7 @@ public class DebugScenarios
     private void attackWith(ServerPlayer player, BlockPos pos, ItemStack weapon)
     {
         player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
-        this.pen(pos).attackThePen(player, this.level);
+        PenFixture.attackPen(player, this.pen(pos));
     }
 
 

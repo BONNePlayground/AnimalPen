@@ -7,7 +7,9 @@
 package lv.id.bonne.animalpen.gametest;
 
 
+import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
+import lv.id.bonne.animalpen.config.Configuration;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.gametest.util.TestPlayers;
@@ -70,12 +72,12 @@ public class PenBehaviourGameTests
         ServerPlayer player = TestPlayers.create(helper, "PenTester");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
 
-        pen.attackThePen(player, helper.getLevel());
+        PenFixture.attackPen(player, pen);
         assertEquals(2L, pen.getAnimalCount(), "animal count after attack");
         assertEquals(1, pen.getDeathTicker().size(), "death animations after attack");
 
         pen.setProtectedAmount(2);
-        pen.attackThePen(player, helper.getLevel());
+        PenFixture.attackPen(player, pen);
         assertEquals(2L, pen.getAnimalCount(), "animal count after attack on protected amount");
 
         helper.succeed();
@@ -92,11 +94,52 @@ public class PenBehaviourGameTests
         ServerPlayer player = TestPlayers.create(helper, "PenTester");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
 
-        pen.attackThePen(player, helper.getLevel());
+        PenFixture.attackPen(player, pen);
 
         assertTrue(pen.getInventory().isEmpty(), "Pen still holds cage after last animal was killed");
         assertEquals(1, PenFixture.countDropped(helper, AnimalPensItemRegistry.ANIMAL_CAGE.get()),
             "dropped empty cages");
+
+        helper.succeed();
+    }
+
+
+    /**
+     * A left click with something that is not an attack tool kills nothing, and after an attack the weapon is on
+     * cooldown, so clicking again right away kills nothing until the cooldown ends.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void attackNeedsToolAndWaitsForCooldown(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 8);
+        ServerPlayer player = TestPlayers.create(helper, "PenTester");
+        Configuration config = AnimalPen.config();
+        int previousCooldown = config.getAttackCooldown();
+
+        try
+        {
+            config.setAttackCooldown(20);
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+            PenFixture.attackPen(player, pen);
+            assertEquals(8L, pen.getAnimalCount(), "cows after hitting the pen with a stick");
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+            PenFixture.attackPen(player, pen);
+            assertEquals(7L, pen.getAnimalCount(), "cows after a sword attack");
+            assertTrue(player.getCooldowns().isOnCooldown(Items.IRON_SWORD), "Sword has no cooldown after attack");
+
+            // Clicking again at once, without waiting out the cooldown.
+            PenFixture.attackBlock(player, pen.getBlockPos());
+            assertEquals(7L, pen.getAnimalCount(), "cows after attacking again during the cooldown");
+
+            PenFixture.attackPen(player, pen);
+            assertEquals(6L, pen.getAnimalCount(), "cows after attacking again after the cooldown");
+        }
+        finally
+        {
+            config.setAttackCooldown(previousCooldown);
+        }
 
         helper.succeed();
     }
@@ -119,7 +162,7 @@ public class PenBehaviourGameTests
         for (int i = 0; i < 3; i++)
         {
             player.setItemInHand(InteractionHand.MAIN_HAND, fireSword.copy());
-            pen.attackThePen(player, helper.getLevel());
+            PenFixture.attackPen(player, pen);
         }
 
         assertTrue(PenFixture.countDropped(helper, Items.COOKED_BEEF) > 0, "Fire Aspect kills dropped no cooked beef");
@@ -130,7 +173,7 @@ public class PenBehaviourGameTests
         for (int i = 0; i < 3; i++)
         {
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
-            pen.attackThePen(player, helper.getLevel());
+            PenFixture.attackPen(player, pen);
         }
 
         assertTrue(PenFixture.countDropped(helper, Items.BEEF) > 0, "Plain sword kills dropped no raw beef");

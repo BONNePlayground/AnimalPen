@@ -21,6 +21,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.TextComponent;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 
@@ -44,6 +45,11 @@ public class DebugWorldCommand implements ModInitializer
         CommandRegistrationCallback.EVENT.register((dispatcher, dedicated) -> register(dispatcher));
         ServerTickEvents.END_SERVER_TICK.register(server ->
         {
+            if (server.getTickCount() % SAFETY_INTERVAL == 0)
+            {
+                keepPlayersSafe(server);
+            }
+
             tickAutorun();
             ScenarioRunner.tick();
         });
@@ -61,6 +67,29 @@ public class DebugWorldCommand implements ModInitializer
                     autorunWait = AUTORUN_DELAY;
                 }
             });
+        }
+    }
+
+
+    /**
+     * Players in a debug world cannot be hurt and do not get hungry: the invulnerable ability blocks damage (except
+     * the void) and food exhaustion. Checked every second, so it comes back after respawning or a game mode change,
+     * which reset abilities. Scenario players are not in the player list, so they stay normal survival players.
+     */
+    private static void keepPlayersSafe(MinecraftServer server)
+    {
+        for (ServerPlayer player : server.getPlayerList().getPlayers())
+        {
+            if (!player.getAbilities().invulnerable)
+            {
+                player.getAbilities().invulnerable = true;
+                player.onUpdateAbilities();
+            }
+
+            if (player.getFoodData().needsFood())
+            {
+                player.getFoodData().eat(20, 1.0F);
+            }
         }
     }
 
@@ -227,6 +256,11 @@ public class DebugWorldCommand implements ModInitializer
      * Ticks between the join and the start: 5 seconds for the client to load the world.
      */
     private static final int AUTORUN_DELAY = 100;
+
+    /**
+     * Ticks between checks that players are still protected.
+     */
+    private static final int SAFETY_INTERVAL = 20;
 
     private static ServerPlayer autorunPlayer;
 

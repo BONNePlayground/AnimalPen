@@ -16,6 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -192,6 +193,36 @@ public final class PenFixture
             serverPlayer.getItemInHand(InteractionHand.MAIN_HAND),
             InteractionHand.MAIN_HAND,
             hitResult);
+    }
+
+
+    /**
+     * Left-clicks the block at the absolute position, through the same server code a real "start breaking" packet
+     * reaches (reach and spawn protection checks, then the block's attack), and lets go again like a short click.
+     */
+    public static void attackBlock(ServerPlayer player, BlockPos pos)
+    {
+        int maxHeight = player.getLevel().getMaxBuildHeight();
+
+        player.gameMode.handleBlockBreakAction(pos,
+            ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK,
+            Direction.UP,
+            maxHeight);
+        player.gameMode.handleBlockBreakAction(pos,
+            ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK,
+            Direction.UP,
+            maxHeight);
+    }
+
+
+    /**
+     * Left-clicks the pen with the item in main hand, as a player who waited out the attack cooldown since the
+     * previous attack. Test players are never ticked, so the cooldown would otherwise never end.
+     */
+    public static void attackPen(ServerPlayer player, AbstractAnimalPenBlockEntity pen)
+    {
+        player.getCooldowns().removeCooldown(player.getItemInHand(InteractionHand.MAIN_HAND).getItem());
+        attackBlock(player, pen.getBlockPos());
     }
 
 
