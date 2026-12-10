@@ -121,7 +121,7 @@ public class DebugWorldCommand implements ModInitializer
 
     private static void startAutorun(CommandSourceStack source, String what)
     {
-        source.sendSuccess(Component.literal("Animal Pen autorun: build, then run " + what), false);
+        source.sendSuccess(() -> Component.literal("Animal Pen autorun: build, then run " + what), false);
         build(source);
 
         if (what.equals("all"))
@@ -205,7 +205,7 @@ public class DebugWorldCommand implements ModInitializer
             // as building them creates the scenario players.
             ServerPlayer viewer = source.getEntity() instanceof ServerPlayer player ? player : null;
             AdvancementTracker.revokeAll(source.getServer(), viewer);
-            source.sendSuccess(Component.literal("All advancements revoked"), false);
+            source.sendSuccess(() -> Component.literal("All advancements revoked"), false);
         }
         else
         {
@@ -230,7 +230,7 @@ public class DebugWorldCommand implements ModInitializer
             player.teleportTo(source.getLevel(), start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0, 20);
         }
 
-        source.sendSuccess(Component.literal("Animal Pen debug world built: " + builder.summary()), true);
+        source.sendSuccess(() -> Component.literal("Animal Pen debug world built: " + builder.summary()), true);
         builder.problems().forEach(problem -> source.sendFailure(Component.literal(problem)));
 
         return 1;
@@ -241,7 +241,7 @@ public class DebugWorldCommand implements ModInitializer
     {
         CommandSourceStack source = context.getSource();
         new DebugWorldBuilder(source.getLevel()).clear();
-        source.sendSuccess(Component.literal("Animal Pen debug world cleared"), true);
+        source.sendSuccess(() -> Component.literal("Animal Pen debug world cleared"), true);
 
         return 1;
     }

@@ -817,8 +817,7 @@ public class DebugWorldBuilder
 
         if (this.level.getBlockEntity(pos) instanceof SignBlockEntity sign)
         {
-            sign.setMessage(0, firstLine);
-            sign.setMessage(1, secondLine);
+            sign.updateText(text -> text.setMessage(0, firstLine).setMessage(1, secondLine), true);
             sign.setChanged();
             this.level.sendBlockUpdated(pos, sign.getBlockState(), sign.getBlockState(), Block.UPDATE_ALL);
         }

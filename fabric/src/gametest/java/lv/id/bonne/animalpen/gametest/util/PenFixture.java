@@ -205,7 +205,7 @@ public final class PenFixture
      */
     public static void attackBlock(ServerPlayer player, BlockPos pos)
     {
-        int maxHeight = player.getLevel().getMaxBuildHeight();
+        int maxHeight = player.level().getMaxBuildHeight();
 
         player.gameMode.handleBlockBreakAction(pos,
             ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK,

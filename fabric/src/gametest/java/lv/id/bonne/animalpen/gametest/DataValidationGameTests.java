@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -39,6 +40,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.level.storage.loot.LootDataType;
 import net.minecraft.world.entity.EntityType;
 
 
@@ -137,7 +139,7 @@ public class DataValidationGameTests
     public void interactionReferencesExist(GameTestHelper helper)
     {
         CaseReport report = new CaseReport("data/interaction_references");
-        Set<ResourceLocation> lootTables = helper.getLevel().getServer().getLootTables().getIds();
+        Collection<ResourceLocation> lootTables = helper.getLevel().getServer().getLootData().getKeys(LootDataType.TABLE);
 
         AnimalPenInteractionRegistry.getAll().forEach((entityKey, interactions) ->
         {

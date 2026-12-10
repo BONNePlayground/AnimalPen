@@ -236,7 +236,7 @@ public final class ScenarioRunner
 
     private static void report(ChatFormatting color, String message)
     {
-        source.sendSuccess(Component.literal(message).withStyle(color), false);
+        source.sendSuccess(() -> Component.literal(message).withStyle(color), false);
     }
 
 
