@@ -146,7 +146,7 @@ public class FeatureGameTests
         AbstractAnimalPenBlockEntity pen = penWithStorage(helper, PenKind.PEN, mooshroomStorage(helper, "brown"));
         ServerPlayer player = TestPlayers.create(helper, "StewTester");
         FlowerBlock flower = (FlowerBlock) Blocks.DANDELION;
-        int effectId = MobEffect.getId(flower.getSuspiciousStewEffect());
+        int effectId = MobEffect.getId(flower.getSuspiciousEffect());
 
         assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.DANDELION)),
             "Brown mooshroom did not take a dandelion");
@@ -225,7 +225,7 @@ public class FeatureGameTests
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void fishBucketKeepsVariant(GameTestHelper helper)
     {
-        int variant = TropicalFish.COMMON_VARIANTS[5];
+        int variant = TropicalFish.COMMON_VARIANTS.get(5).getPackedId();
         ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.AQUARIUM, EntityType.TROPICAL_FISH, 4);
         storage.getOrCreateTag().getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putInt("Variant", variant);
         AbstractAnimalPenBlockEntity aquarium = penWithStorage(helper, PenKind.AQUARIUM, storage);
@@ -1015,7 +1015,7 @@ public class FeatureGameTests
 
     private static AnimalInteraction interaction(EntityType<?> type, String id)
     {
-        Optional<AnimalInteraction> found = Optional.ofNullable(AnimalPenInteractionRegistry.get(type)).
+        Optional<AnimalInteraction> found = Optional.ofNullable(PenFixture.interactions(type)).
             flatMap(list -> list.stream().filter(interaction -> id.equals(interaction.id())).findFirst());
 
         assertTrue(found.isPresent(), "No '" + id + "' interaction for " + type);

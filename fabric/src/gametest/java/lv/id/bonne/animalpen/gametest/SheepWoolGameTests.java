@@ -18,7 +18,7 @@ import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.gametest.util.TestPlayers;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -87,11 +87,11 @@ public class SheepWoolGameTests
         int expectedCount = wool.stream().filter(stack -> stack.is(expectedWool)).mapToInt(ItemStack::getCount).sum();
         List<String> wrong = wool.stream().
             filter(stack -> !stack.is(expectedWool)).
-            map(stack -> Registry.ITEM.getKey(stack.getItem()).toString()).
+            map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()).
             distinct().
             toList();
 
-        assertTrue(expectedCount > 0, color.getName() + " sheep dropped no " + Registry.ITEM.getKey(expectedWool));
+        assertTrue(expectedCount > 0, color.getName() + " sheep dropped no " + BuiltInRegistries.ITEM.getKey(expectedWool));
         assertTrue(wrong.isEmpty(), color.getName() + " sheep dropped wrong wool: " + wrong);
 
         PenFixture.clearDroppedItems(helper);
@@ -106,12 +106,12 @@ public class SheepWoolGameTests
     {
         ResourceLocation id = new ResourceLocation(color.getName() + "_wool");
 
-        if (!Registry.ITEM.containsKey(id))
+        if (!BuiltInRegistries.ITEM.containsKey(id))
         {
             throw new GameTestAssertException("No wool item " + id);
         }
 
-        return Registry.ITEM.get(id);
+        return BuiltInRegistries.ITEM.get(id);
     }
 
 

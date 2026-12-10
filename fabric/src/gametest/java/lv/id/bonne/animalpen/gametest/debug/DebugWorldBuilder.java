@@ -28,7 +28,7 @@ import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import lv.id.bonne.animalpen.util.AnimalPenVariantHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Component;
@@ -191,7 +191,7 @@ public class DebugWorldBuilder
         {
             BlockPos pos = this.cellPos(row, cell++);
 
-            this.guarded(Registry.ENTITY_TYPE.getKey(type) + " in " + kind.id(), () ->
+            this.guarded(BuiltInRegistries.ENTITY_TYPE.getKey(type) + " in " + kind.id(), () ->
             {
                 AbstractAnimalPenBlockEntity pen = this.placeContainer(pos, kind.block().defaultBlockState());
                 this.fillWithVariants(pen, kind, type, 4);
@@ -233,7 +233,7 @@ public class DebugWorldBuilder
             {
                 BlockPos pos = this.cellPos(row, cell++);
 
-                this.guarded(Registry.BLOCK.getKey(block) + " facing " + facing.getName(), () ->
+                this.guarded(BuiltInRegistries.BLOCK.getKey(block) + " facing " + facing.getName(), () ->
                 {
                     AbstractAnimalPenBlockEntity pen = this.placeContainer(pos, block.defaultBlockState(), facing);
                     PenKind kind = kindOf(pen);
@@ -434,7 +434,7 @@ public class DebugWorldBuilder
      */
     static int feedingBit(EntityType<?> type)
     {
-        List<AnimalInteraction> interactions = AnimalPenInteractionRegistry.get(type);
+        List<AnimalInteraction> interactions = PenFixture.interactions(type);
         int bit = 0;
 
         if (interactions != null)
@@ -768,7 +768,7 @@ public class DebugWorldBuilder
         items.add(new ItemStack(kind.storageItem()));
         items.add(new ItemStack(Items.IRON_SWORD));
 
-        List<AnimalInteraction> interactions = AnimalPenInteractionRegistry.get(type);
+        List<AnimalInteraction> interactions = PenFixture.interactions(type);
 
         if (interactions != null)
         {
@@ -896,9 +896,9 @@ public class DebugWorldBuilder
      */
     static List<EntityType<?>> animalsOf(PenKind kind)
     {
-        return StreamSupport.stream(Registry.ENTITY_TYPE.spliterator(), false).
+        return StreamSupport.stream(BuiltInRegistries.ENTITY_TYPE.spliterator(), false).
             filter(type -> type.is(kind.pickableTag())).
-            sorted(Comparator.comparing(type -> Registry.ENTITY_TYPE.getKey(type).toString())).
+            sorted(Comparator.comparing(type -> BuiltInRegistries.ENTITY_TYPE.getKey(type).toString())).
             toList();
     }
 

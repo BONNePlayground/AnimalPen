@@ -21,7 +21,7 @@ import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -206,7 +206,7 @@ public class CopperAviaryGameTests
             BlockState after = helper.getBlockState(pos);
 
             assertTrue(after.is(expected), "Struck aviary at " + pos.toShortString() + " is " +
-                Registry.BLOCK.getKey(after.getBlock()) + " instead of " + Registry.BLOCK.getKey(expected));
+                BuiltInRegistries.BLOCK.getKey(after.getBlock()) + " instead of " + BuiltInRegistries.BLOCK.getKey(expected));
             assertTrue(after.getValues().equals(state.getValues()),
                 "Block properties at " + pos.toShortString() + " changed from " + state.getValues() + " to " +
                     after.getValues());
@@ -292,7 +292,7 @@ public class CopperAviaryGameTests
 
         if (!(helper.getBlockEntity(pos) instanceof AbstractAnimalPenBlockEntity aviary))
         {
-            throw new IllegalStateException(Registry.BLOCK.getKey(block) + " has no animal pen block entity");
+            throw new IllegalStateException(BuiltInRegistries.BLOCK.getKey(block) + " has no animal pen block entity");
         }
 
         PenFixture.fill(aviary,
@@ -331,8 +331,8 @@ public class CopperAviaryGameTests
         BlockState after = helper.getBlockState(PenFixture.PEN_POS);
 
         report.check(after.is(expected),
-            () -> name + ": became " + Registry.BLOCK.getKey(after.getBlock()) + " instead of " +
-                Registry.BLOCK.getKey(expected));
+            () -> name + ": became " + BuiltInRegistries.BLOCK.getKey(after.getBlock()) + " instead of " +
+                BuiltInRegistries.BLOCK.getKey(expected));
         report.check(after.getValue(HorizontalDirectionalBlock.FACING) ==
                 before.getValue(HorizontalDirectionalBlock.FACING),
             () -> name + ": aviary turned from " + before.getValue(HorizontalDirectionalBlock.FACING) + " to " +

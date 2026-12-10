@@ -32,7 +32,8 @@ import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -87,20 +88,21 @@ public class DataValidationGameTests
     public void tagsAndInteractionsCoverEachOther(GameTestHelper helper)
     {
         CaseReport report = new CaseReport("data/tags_and_interactions");
-        Map<EntityType<?>, List<AnimalInteraction>> allInteractions = AnimalPenInteractionRegistry.getAll();
+        Map<ResourceKey<EntityType<?>>, List<AnimalInteraction>> allInteractions =
+            AnimalPenInteractionRegistry.getAll();
 
         for (PenKind kind : PenKind.values())
         {
             int tagSize = 0;
 
-            for (Holder<EntityType<?>> holder : Registry.ENTITY_TYPE.getTagOrEmpty(kind.pickableTag()))
+            for (Holder<EntityType<?>> holder : BuiltInRegistries.ENTITY_TYPE.getTagOrEmpty(kind.pickableTag()))
             {
                 tagSize++;
                 EntityType<?> entityType = holder.value();
-                List<AnimalInteraction> interactions = allInteractions.get(entityType);
+                List<AnimalInteraction> interactions = allInteractions.get(holder.unwrapKey().orElseThrow());
 
                 report.check(interactions != null && !interactions.isEmpty(),
-                    () -> kind.pickableTag().location() + " contains " + Registry.ENTITY_TYPE.getKey(entityType) +
+                    () -> kind.pickableTag().location() + " contains " + BuiltInRegistries.ENTITY_TYPE.getKey(entityType) +
                         ", but it has no interactions");
             }
 
@@ -109,8 +111,9 @@ public class DataValidationGameTests
                 () -> "tag " + kind.pickableTag().location() + " is empty. Was data generation run?");
         }
 
-        for (EntityType<?> entityType : allInteractions.keySet())
+        for (ResourceKey<EntityType<?>> entityKey : allInteractions.keySet())
         {
+            EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE.getOrThrow(entityKey);
             boolean storable = false;
 
             for (PenKind kind : PenKind.values())
@@ -120,7 +123,7 @@ public class DataValidationGameTests
 
             boolean finalStorable = storable;
             report.check(finalStorable,
-                () -> Registry.ENTITY_TYPE.getKey(entityType) + " has interactions, but no container can store it");
+                () -> BuiltInRegistries.ENTITY_TYPE.getKey(entityType) + " has interactions, but no container can store it");
         }
 
         report.finish(helper);
@@ -136,9 +139,9 @@ public class DataValidationGameTests
         CaseReport report = new CaseReport("data/interaction_references");
         Set<ResourceLocation> lootTables = helper.getLevel().getServer().getLootTables().getIds();
 
-        AnimalPenInteractionRegistry.getAll().forEach((entityType, interactions) ->
+        AnimalPenInteractionRegistry.getAll().forEach((entityKey, interactions) ->
         {
-            ResourceLocation entityId = Registry.ENTITY_TYPE.getKey(entityType);
+            ResourceLocation entityId = entityKey.location();
 
             for (AnimalInteraction interaction : interactions)
             {
@@ -152,7 +155,7 @@ public class DataValidationGameTests
                         lootTables.contains(interaction.lootEntry().lootTable()),
                     () -> name + ": loot table " + interaction.lootEntry().lootTable() + " does not exist");
 
-                report.check(interaction.sound() == null || Registry.SOUND_EVENT.containsKey(interaction.sound()),
+                report.check(interaction.sound() == null || BuiltInRegistries.SOUND_EVENT.containsKey(interaction.sound()),
                     () -> name + ": sound " + interaction.sound() + " does not exist");
 
                 report.passed();

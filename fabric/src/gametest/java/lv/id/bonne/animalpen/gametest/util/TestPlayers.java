@@ -56,7 +56,7 @@ public final class TestPlayers
     {
         UUID uuid = UUID.nameUUIDFromBytes(("animal_pen_gametest:" + name).getBytes(StandardCharsets.UTF_8));
 
-        ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(uuid, name), null);
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(uuid, name));
         new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player);
 
         player.moveTo(standPos.getX() + 0.5, standPos.getY(), standPos.getZ() + 0.5, 0.0F, 0.0F);

@@ -21,7 +21,7 @@ import lv.id.bonne.animalpen.interaction.ingredient.ConsumerEntry;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.registries.AnimalPenFunctionRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
-import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -57,7 +57,7 @@ public final class InteractionScenario
         this.kind = kind;
         this.entityType = entityType;
         this.driver = driver;
-        this.report = new CaseReport(kind.id() + "/" + Registry.ENTITY_TYPE.getKey(entityType) + "/" +
+        this.report = new CaseReport(kind.id() + "/" + BuiltInRegistries.ENTITY_TYPE.getKey(entityType) + "/" +
             driver.name().toLowerCase());
     }
 
@@ -75,7 +75,7 @@ public final class InteractionScenario
             this.dispenser = PenFixture.placeDispenser(this.helper);
         }
 
-        List<AnimalInteraction> interactions = AnimalPenInteractionRegistry.get(this.entityType);
+        List<AnimalInteraction> interactions = PenFixture.interactions(this.entityType);
 
         if (PenFixture.createStorage(this.level, this.kind, this.entityType, 1).isEmpty())
         {
@@ -166,7 +166,7 @@ public final class InteractionScenario
         int stacks = supplyStacks(interaction, template);
         int available = template.getCount() * stacks;
         int expectedConsumption = expectedConsumption(interaction, animalCount, available);
-        String itemName = Registry.ITEM.getKey(template.getItem()).toString();
+        String itemName = BuiltInRegistries.ITEM.getKey(template.getItem()).toString();
 
         Outcome outcome = this.interact(pen, template.copy(), stacks);
 

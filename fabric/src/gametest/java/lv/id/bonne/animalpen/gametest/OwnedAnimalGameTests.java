@@ -16,7 +16,7 @@ import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.gametest.util.TestPlayers;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,12 +45,12 @@ public class OwnedAnimalGameTests
 
         for (PenKind kind : PenKind.values())
         {
-            for (EntityType<?> type : Registry.ENTITY_TYPE)
+            for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE)
             {
                 if (type.is(kind.pickableTag()) && canHaveOwner(helper, type))
                 {
                     tested++;
-                    report.guarded(kind.id() + "/" + Registry.ENTITY_TYPE.getKey(type),
+                    report.guarded(kind.id() + "/" + BuiltInRegistries.ENTITY_TYPE.getKey(type),
                         () -> this.tryToCatchOwned(helper, report, player, kind, type));
                 }
             }
@@ -75,7 +75,7 @@ public class OwnedAnimalGameTests
 
             PenFixture.clickEntity(player, entity, new ItemStack(kind.storageItem()));
 
-            String name = Registry.ENTITY_TYPE.getKey(type).getPath();
+            String name = BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
             report.check(!entity.isRemoved(), () -> "Owned " + name + " was caught");
             report.check(PenFixture.storedAmount(player.getItemInHand(InteractionHand.MAIN_HAND)) == 0,
                 () -> "Storage item holds an owned " + name);

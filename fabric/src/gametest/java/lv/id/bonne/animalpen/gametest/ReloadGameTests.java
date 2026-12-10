@@ -48,8 +48,8 @@ public class ReloadGameTests
     {
         MinecraftServer server = helper.getLevel().getServer();
         int amountBefore = AnimalPenInteractionRegistry.getAmount();
-        int cowBefore = size(AnimalPenInteractionRegistry.get(EntityType.COW));
-        int beeBefore = size(AnimalPenInteractionRegistry.get(EntityType.BEE));
+        int cowBefore = size(PenFixture.interactions(EntityType.COW));
+        int beeBefore = size(PenFixture.interactions(EntityType.BEE));
 
         assertTrue(cowBefore > 0, "Cows have no interactions before reload");
 
@@ -66,9 +66,9 @@ public class ReloadGameTests
             assertTrue(reload.isDone(), "Reload has not finished yet");
             assertTrue(!reload.isCompletedExceptionally(), "Reload failed");
             assertEquals(amountBefore, AnimalPenInteractionRegistry.getAmount(), "animals with interactions after reload");
-            assertEquals(cowBefore, size(AnimalPenInteractionRegistry.get(EntityType.COW)),
+            assertEquals(cowBefore, size(PenFixture.interactions(EntityType.COW)),
                 "cow interactions after reload");
-            assertEquals(beeBefore, size(AnimalPenInteractionRegistry.get(EntityType.BEE)),
+            assertEquals(beeBefore, size(PenFixture.interactions(EntityType.BEE)),
                 "bee interactions after reload");
 
             if (cowsAfterFeeding[0] < 0)

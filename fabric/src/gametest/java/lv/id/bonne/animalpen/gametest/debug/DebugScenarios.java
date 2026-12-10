@@ -28,7 +28,7 @@ import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -567,8 +567,8 @@ public class DebugScenarios
             BlockState after = this.level.getBlockState(aviaryPos);
             String where = "aviary facing " + facing.getName();
 
-            assertTrue(after.is(expected), where + " is " + Registry.BLOCK.getKey(after.getBlock()) +
-                " instead of " + Registry.BLOCK.getKey(expected));
+            assertTrue(after.is(expected), where + " is " + BuiltInRegistries.BLOCK.getKey(after.getBlock()) +
+                " instead of " + BuiltInRegistries.BLOCK.getKey(expected));
             assertTrue(after.getValue(HorizontalDirectionalBlock.FACING) == facing,
                 where + " turned to " + after.getValue(HorizontalDirectionalBlock.FACING));
             assertTrue(after.getValue(AviaryBlock.DECORATION) == before.getValue(AviaryBlock.DECORATION),
@@ -661,7 +661,7 @@ public class DebugScenarios
         // Every flower the mooshroom accepts must give the stew effect vanilla gives for that flower.
         for (ItemStack flower : this.mooshroomFlowers())
         {
-            plan.check(20, Registry.ITEM.getKey(flower.getItem()) + " gives its stew effect",
+            plan.check(20, BuiltInRegistries.ITEM.getKey(flower.getItem()) + " gives its stew effect",
                 () -> this.checkFlowerEffect(plan.player, pos, flower));
         }
     }
@@ -678,8 +678,8 @@ public class DebugScenarios
             throw new ScenarioRunner.Skip("not a flower block, no vanilla stew effect to compare");
         }
 
-        int expected = MobEffect.getId(flowerBlock.getSuspiciousStewEffect());
-        String expectedName = flowerBlock.getSuspiciousStewEffect().getDescriptionId();
+        int expected = MobEffect.getId(flowerBlock.getSuspiciousEffect());
+        String expectedName = flowerBlock.getSuspiciousEffect().getDescriptionId();
 
         this.refill(pos, DebugWorldBuilder.mooshroomStorage(this.level, "brown", 4));
 
@@ -710,7 +710,7 @@ public class DebugScenarios
      */
     private List<ItemStack> mooshroomFlowers()
     {
-        List<AnimalInteraction> interactions = AnimalPenInteractionRegistry.get(EntityType.MOOSHROOM);
+        List<AnimalInteraction> interactions = PenFixture.interactions(EntityType.MOOSHROOM);
         List<ItemStack> flowers = new ArrayList<>();
 
         if (interactions != null)
@@ -776,7 +776,7 @@ public class DebugScenarios
      */
     private ScenarioRunner.Scenario animal(PenKind kind, EntityType<?> type, BlockPos pos)
     {
-        String name = kind.id() + " " + Registry.ENTITY_TYPE.getKey(type);
+        String name = kind.id() + " " + BuiltInRegistries.ENTITY_TYPE.getKey(type);
         BlockPos viewPos = pos.south(3);
         Plan plan = new Plan(this.level, viewPos);
         ItemStack[] original = new ItemStack[1];
@@ -789,7 +789,7 @@ public class DebugScenarios
 
         this.catchAndReleaseAnimal(plan, kind, type, pos.south(2));
 
-        List<AnimalInteraction> interactions = AnimalPenInteractionRegistry.get(type);
+        List<AnimalInteraction> interactions = PenFixture.interactions(type);
 
         if (interactions == null || interactions.isEmpty())
         {
@@ -817,7 +817,7 @@ public class DebugScenarios
                 for (ItemStack item : items)
                 {
                     plan.check(ANIMAL_STEP_DELAY,
-                        "'" + interaction.id() + "' #" + i + " with " + Registry.ITEM.getKey(item.getItem()),
+                        "'" + interaction.id() + "' #" + i + " with " + BuiltInRegistries.ITEM.getKey(item.getItem()),
                         () -> this.tryInteraction(plan.player, pos, original[0], interaction, item));
                 }
             }
@@ -838,9 +838,9 @@ public class DebugScenarios
     private void catchAndReleaseAnimal(Plan plan, PenKind kind, EntityType<?> type, BlockPos spawnPos)
     {
         Mob[] animal = new Mob[1];
-        String typeName = Registry.ENTITY_TYPE.getKey(type).getPath();
+        String typeName = BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
 
-        plan.check(ANIMAL_STEP_DELAY, "catch a " + typeName + " with " + Registry.ITEM.getKey(kind.storageItem()), () ->
+        plan.check(ANIMAL_STEP_DELAY, "catch a " + typeName + " with " + BuiltInRegistries.ITEM.getKey(kind.storageItem()), () ->
         {
             this.animalsAround(type, spawnPos, 8).forEach(Entity::discard);
 

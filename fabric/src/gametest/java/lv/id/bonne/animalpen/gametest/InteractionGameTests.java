@@ -13,7 +13,7 @@ import lv.id.bonne.animalpen.data.helper.SimpleTagAppender;
 import lv.id.bonne.animalpen.data.provider.ModEntityTypeTagsProvider;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.resources.ResourceLocation;
@@ -69,7 +69,7 @@ public class InteractionGameTests
 
     private static String testName(PenKind kind, EntityType<?> entityType, InteractionScenario.Driver driver)
     {
-        ResourceLocation id = Registry.ENTITY_TYPE.getKey(entityType);
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(entityType);
         String entityName = "minecraft".equals(id.getNamespace()) ? id.getPath() : id.getNamespace() + "_" + id.getPath();
 
         return "interactions." + kind.id() + "." + entityName + "." + driver.name().toLowerCase(Locale.ROOT);

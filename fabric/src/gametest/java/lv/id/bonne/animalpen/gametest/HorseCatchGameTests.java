@@ -16,7 +16,7 @@ import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -127,7 +127,7 @@ public class HorseCatchGameTests
         EntityType<? extends AbstractHorse> type,
         Consumer<AbstractHorse> prepare)
     {
-        String name = Registry.ENTITY_TYPE.getKey(type).getPath();
+        String name = BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
         ServerPlayer player = TestPlayers.create(helper, "HorseCatcher");
         AbstractHorse horse = helper.spawn(type, CATCH_POS);
 
@@ -163,7 +163,7 @@ public class HorseCatchGameTests
         EntityType<? extends AbstractHorse> type,
         Consumer<AbstractHorse> prepare)
     {
-        String name = Registry.ENTITY_TYPE.getKey(type).getPath();
+        String name = BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
         ServerPlayer player = TestPlayers.create(helper, "HorseCatcher");
         AbstractHorse horse = helper.spawn(type, CATCH_POS);
 

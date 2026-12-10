@@ -10,8 +10,11 @@ package lv.id.bonne.animalpen.gametest.util;
 import java.util.List;
 
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
+import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
+import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -287,6 +290,15 @@ public final class PenFixture
         return storageTag(pen).
             getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
             getCompound(AnimalPenCompoundTags.TAG_COOLDOWN);
+    }
+
+
+    /**
+     * Returns the loaded interactions of the entity type, or null if it has none.
+     */
+    public static List<AnimalInteraction> interactions(EntityType<?> type)
+    {
+        return AnimalPenInteractionRegistry.get(BuiltInRegistries.ENTITY_TYPE.getResourceKey(type).orElseThrow());
     }
 
 
