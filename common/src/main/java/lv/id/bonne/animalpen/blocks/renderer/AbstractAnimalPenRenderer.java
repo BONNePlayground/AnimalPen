@@ -33,6 +33,7 @@ import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.*;
@@ -148,10 +149,12 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
             return null;
         }
 
-        if (this.dyingSource != animal)
+        CompoundTag animalTag = AnimalPenVariantHelper.saveMob(animal);
+
+        if (!animalTag.equals(this.dyingSource))
         {
-            AnimalPenVariantHelper.loadMob(this.dyingAnimal, AnimalPenVariantHelper.saveMob(animal));
-            this.dyingSource = animal;
+            AnimalPenVariantHelper.loadMob(this.dyingAnimal, animalTag);
+            this.dyingSource = animalTag;
         }
 
         this.dyingAnimal.setPose(Pose.DYING);
@@ -616,8 +619,8 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
     private Mob dyingAnimal;
 
     /**
-     * The animal from which dying clone data was loaded.
+     * The animal data that dying clone was loaded from.
      */
     @Nullable
-    private Mob dyingSource;
+    private CompoundTag dyingSource;
 }
