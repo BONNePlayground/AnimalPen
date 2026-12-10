@@ -945,10 +945,28 @@ public class DebugScenarios
         }
 
         AbstractAnimalPenBlockEntity pen = this.pen(pos);
+        int before = player.getInventory().countItem(item.getItem());
         boolean success = PenFixture.clickBlock(this.level, pos, player).consumesAction();
         pen.triggerUpdate();
 
         assertTrue(success, "using " + item + " with " + count + " animals was not successful");
+
+        // A click that succeeds but takes nothing would give endless loot or animals.
+        ItemStack hand = player.getItemInHand(InteractionHand.MAIN_HAND);
+
+        if (interaction.consumer() instanceof ConsumerEntry.Consume)
+        {
+            assertTrue(player.getInventory().countItem(item.getItem()) < before,
+                "using " + item + " with " + count + " animals used up none of it");
+        }
+        else if (interaction.consumer() instanceof ConsumerEntry.Replace)
+        {
+            assertTrue(!ItemStack.matches(hand, item), item + " was not replaced");
+        }
+        else if (interaction.consumer() instanceof ConsumerEntry.Damage)
+        {
+            assertTrue(hand.isEmpty() || hand.getDamageValue() > item.getDamageValue(), item + " was not damaged");
+        }
 
         if (interaction.cooldown() != null && !pen.getInventory().isEmpty())
         {

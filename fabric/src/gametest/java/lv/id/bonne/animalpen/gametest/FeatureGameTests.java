@@ -7,6 +7,7 @@
 package lv.id.bonne.animalpen.gametest;
 
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,27 +21,38 @@ import lv.id.bonne.animalpen.interaction.cooldown.CooldownEntry;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
+import lv.id.bonne.animalpen.util.AnimalPenVariantHelper;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stat;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.entity.animal.TropicalFish;
+import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FlowerBlock;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertEquals;
@@ -351,6 +363,583 @@ public class FeatureGameTests
             assertEquals(12, dispenser.getItem(0).getCount(), "wheat left in the dispenser");
             assertEquals(0, PenFixture.countDropped(helper, Items.WHEAT), "wheat shot out of the dispenser");
         });
+    }
+
+
+    /**
+     * A stranger cannot kill animals in a pen that belongs to someone else.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void strangerCannotAttackOwnedPen(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+        ServerPlayer owner = TestPlayers.create(helper, "PenOwner");
+        ServerPlayer stranger = TestPlayers.create(helper, "PenStranger");
+        pen.setOwner(owner.getUUID());
+
+        stranger.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        PenFixture.attackPen(stranger, pen);
+
+        assertEquals(4, pen.getAnimalCount(), "cows after a stranger attacked the owned pen");
+
+        PenFixture.clearDroppedItems(helper);
+        helper.succeed();
+    }
+
+
+    /**
+     * A stranger cannot split, merge into, or take out the cage of a pen that belongs to someone else.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void strangerCannotUseCagesOnOwnedPen(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+        ServerPlayer owner = TestPlayers.create(helper, "PenOwner");
+        ServerPlayer stranger = TestPlayers.create(helper, "PenStranger");
+        pen.setOwner(owner.getUUID());
+
+        PenFixture.useOnPen(helper, stranger,
+            PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.COW, 3));
+        assertEquals(4, pen.getAnimalCount(), "cows after a stranger merged a cage into the owned pen");
+
+        PenFixture.setCrouching(stranger, true);
+
+        try
+        {
+            PenFixture.useOnPen(helper, stranger, new ItemStack(AnimalPensItemRegistry.ANIMAL_CAGE.get()));
+            assertEquals(4, pen.getAnimalCount(), "cows after a stranger split the owned pen");
+
+            PenFixture.useOnPen(helper, stranger, ItemStack.EMPTY);
+            assertFalse(pen.getInventory().isEmpty(), "Stranger took the cage out of the owned pen");
+        }
+        finally
+        {
+            PenFixture.setCrouching(stranger, false);
+        }
+
+        helper.succeed();
+    }
+
+
+    /**
+     * A comparator reads the pen's redstone signal.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void comparatorReadsPenSignal(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+        BlockPos pos = helper.absolutePos(PenFixture.PEN_POS);
+        BlockState state = helper.getLevel().getBlockState(pos);
+
+        assertTrue(state.hasAnalogOutputSignal(), "Pen gives no comparator signal");
+        assertTrue(pen.getRedStoneSignal() > 0, "Pen with cows has no redstone signal");
+        assertEquals(pen.getRedStoneSignal(), state.getAnalogOutputSignal(helper.getLevel(), pos),
+            "comparator signal of a pen with cows");
+
+        helper.succeed();
+    }
+
+
+    /**
+     * Killing an animal in the pen drops experience when the config allows it.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void killDropsExperience(GameTestHelper helper)
+    {
+        Configuration config = AnimalPen.config();
+        boolean previous = config.isDropExperience();
+        config.setDropExperience(true);
+
+        try
+        {
+            AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+            ServerPlayer player = TestPlayers.create(helper, "Killer");
+            AABB area = new AABB(helper.absolutePos(PenFixture.PEN_POS)).inflate(3);
+            helper.getLevel().getEntitiesOfClass(ExperienceOrb.class, area).forEach(ExperienceOrb::discard);
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+            PenFixture.attackPen(player, pen);
+
+            List<ExperienceOrb> orbs = helper.getLevel().getEntitiesOfClass(ExperienceOrb.class, area);
+            assertTrue(orbs.stream().mapToInt(ExperienceOrb::getValue).sum() > 0, "Killing a cow dropped no experience");
+            orbs.forEach(ExperienceOrb::discard);
+        }
+        finally
+        {
+            config.setDropExperience(previous);
+        }
+
+        PenFixture.clearDroppedItems(helper);
+        helper.succeed();
+    }
+
+
+    /**
+     * Killing an animal counts as a mob kill and as a kill of that animal in the statistics.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void killAwardsStatistics(GameTestHelper helper)
+    {
+        Configuration config = AnimalPen.config();
+        boolean previous = config.isIncreaseStatistics();
+        config.setIncreaseStatistics(true);
+
+        try
+        {
+            AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+            ServerPlayer player = TestPlayers.create(helper, "StatKiller");
+            Stat<?> mobKills = Stats.CUSTOM.get(Stats.MOB_KILLS);
+            Stat<?> cowKills = Stats.ENTITY_KILLED.get(EntityType.COW);
+            int mobKillsBefore = player.getStats().getValue(mobKills);
+            int cowKillsBefore = player.getStats().getValue(cowKills);
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+            PenFixture.attackPen(player, pen);
+
+            assertEquals(mobKillsBefore + 1, player.getStats().getValue(mobKills), "mob kills statistic");
+            assertEquals(cowKillsBefore + 1, player.getStats().getValue(cowKills), "cows killed statistic");
+        }
+        finally
+        {
+            config.setIncreaseStatistics(previous);
+        }
+
+        PenFixture.clearDroppedItems(helper);
+        helper.succeed();
+    }
+
+
+    /**
+     * Each kill damages the weapon by one.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void killDamagesWeapon(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+        ServerPlayer player = TestPlayers.create(helper, "WeaponTester");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        PenFixture.attackPen(player, pen);
+
+        assertEquals(3, pen.getAnimalCount(), "cows after one kill");
+        assertEquals(1, player.getItemInHand(InteractionHand.MAIN_HAND).getDamageValue(), "sword damage after one kill");
+
+        PenFixture.clearDroppedItems(helper);
+        helper.succeed();
+    }
+
+
+    /**
+     * Attack tools (swords, axes) never wear the pen block down, so holding attack cannot break it by accident.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void attackToolsDoNotBreakPen(GameTestHelper helper)
+    {
+        PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+        ServerPlayer player = TestPlayers.create(helper, "Breaker");
+        BlockPos pos = helper.absolutePos(PenFixture.PEN_POS);
+        BlockState state = helper.getLevel().getBlockState(pos);
+
+        // Axes are attack tools for pens too; a pickaxe is not, so it must still break the pen.
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+        assertTrue(state.getDestroyProgress(player, helper.getLevel(), pos) > 0f,
+            "Pickaxe cannot break the pen block at all");
+
+        for (Item tool : List.of(Items.IRON_SWORD, Items.IRON_AXE))
+        {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(tool));
+            assertTrue(state.getDestroyProgress(player, helper.getLevel(), pos) == 0f,
+                tool + " wears the pen block down");
+        }
+
+        helper.succeed();
+    }
+
+
+    /**
+     * Merging a cage into a pen keeps the variants of both.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void mergingCagesKeepsVariants(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = PenFixture.placePen(helper, PenKind.PEN);
+        ServerPlayer player = TestPlayers.create(helper, "VariantMerger");
+
+        assertTrue(PenFixture.useOnPen(helper, player, sheepCage(helper, DyeColor.WHITE)),
+            "Cage with a white sheep was not put into the pen");
+        assertEquals(1, pen.getEntityVariants().size(), "variants after the first cage");
+
+        assertTrue(PenFixture.useOnPen(helper, player, sheepCage(helper, DyeColor.RED)),
+            "Cage with a red sheep did not merge into the pen");
+        assertEquals(4, pen.getAnimalCount(), "sheep after merging");
+        assertEquals(2, pen.getEntityVariants().size(), "variants after merging a cage with another variant");
+
+        helper.succeed();
+    }
+
+
+    /**
+     * A storage item never stores more variants than the config allows.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void variantLimitIsRespected(GameTestHelper helper)
+    {
+        Configuration config = AnimalPen.config();
+        int previous = config.getMaxStoredVariants();
+        config.setMaxStoredAnimalVariants(2);
+
+        try
+        {
+            ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, 3);
+
+            assertTrue(storeSheepVariant(helper, storage, DyeColor.WHITE), "First variant was not stored");
+            assertTrue(storeSheepVariant(helper, storage, DyeColor.RED), "Second variant was not stored");
+            assertFalse(storeSheepVariant(helper, storage, DyeColor.BLUE), "Third variant was stored over the limit of 2");
+            assertEquals(2, AnimalPenVariantHelper.getAnimalVariants(storage, helper.getLevel()).
+                map(variants -> variants.getVariants().size()).orElse(0), "stored variants");
+        }
+        finally
+        {
+            config.setMaxStoredAnimalVariants(previous);
+        }
+
+        helper.succeed();
+    }
+
+
+    /**
+     * Interactions count the used items in the "item used" statistic.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void interactionAwardsItemUsedStatistic(GameTestHelper helper)
+    {
+        Configuration config = AnimalPen.config();
+        boolean previous = config.isIncreaseStatistics();
+        config.setIncreaseStatistics(true);
+
+        try
+        {
+            PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+            ServerPlayer player = TestPlayers.create(helper, "StatFeeder");
+            Stat<?> wheatUsed = Stats.ITEM_USED.get(Items.WHEAT);
+            int before = player.getStats().getValue(wheatUsed);
+
+            assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.WHEAT, 16)), "4 cows could not be fed");
+            assertEquals(before + 4, player.getStats().getValue(wheatUsed), "wheat used statistic after feeding 4 cows");
+        }
+        finally
+        {
+            config.setIncreaseStatistics(previous);
+        }
+
+        helper.succeed();
+    }
+
+
+    /**
+     * With "block dispenser interactions" on, a powered dispenser leaves the pen alone. Its own batch, as the config
+     * stays changed for some ticks and other tests of a batch run at the same time.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "animal_pen_dispenser_config")
+    public void dispenserInteractionsCanBeBlocked(GameTestHelper helper)
+    {
+        Configuration config = AnimalPen.config();
+        boolean previous = config.isBlockDispenserInteractions();
+        config.setBlockDispenserInteractions(true);
+
+        try
+        {
+            AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+            DispenserBlockEntity dispenser = PenFixture.placeDispenser(helper);
+            dispenser.setItem(0, new ItemStack(Items.WHEAT, 16));
+
+            helper.setBlock(PenFixture.DISPENSER_POS.south(), Blocks.REDSTONE_BLOCK);
+
+            helper.runAfterDelay(20, () ->
+            {
+                try
+                {
+                    assertEquals(4, pen.getAnimalCount(), "cows after a blocked dispenser fired at the pen");
+                    PenFixture.clearDroppedItems(helper);
+                    helper.succeed();
+                }
+                finally
+                {
+                    config.setBlockDispenserInteractions(previous);
+                }
+            });
+        }
+        catch (RuntimeException exception)
+        {
+            config.setBlockDispenserInteractions(previous);
+            throw exception;
+        }
+    }
+
+
+    /**
+     * Looting adds drops to kills. A cow without looting drops at most 3 beef, so 100 kills with Looting III must
+     * give more than 300 (on average they give 350; below 300 by chance is about 1 in 25 000).
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void lootingIncreasesKillDrops(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 101);
+        ServerPlayer player = TestPlayers.create(helper, "Looter");
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        sword.enchant(Enchantments.MOB_LOOTING, 3);
+        PenFixture.clearDroppedItems(helper);
+
+        for (int kill = 0; kill < 100; kill++)
+        {
+            player.setItemInHand(InteractionHand.MAIN_HAND, sword.copy());
+            PenFixture.attackPen(player, pen);
+        }
+
+        assertEquals(1, pen.getAnimalCount(), "cows left after 100 kills");
+
+        int beef = PenFixture.countDropped(helper, Items.BEEF);
+        PenFixture.clearDroppedItems(helper);
+
+        assertTrue(beef > 300, "100 kills with Looting III gave " + beef + " beef, no more than without looting");
+        helper.succeed();
+    }
+
+
+    /**
+     * Feeding counts in the "animals bred" statistic.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void feedingAwardsBredStatistic(GameTestHelper helper)
+    {
+        Configuration config = AnimalPen.config();
+        boolean previous = config.isIncreaseStatistics();
+        config.setIncreaseStatistics(true);
+
+        try
+        {
+            PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+            ServerPlayer player = TestPlayers.create(helper, "BredStatFeeder");
+            Stat<?> bred = Stats.CUSTOM.get(Stats.ANIMALS_BRED);
+            int before = player.getStats().getValue(bred);
+
+            assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.WHEAT, 16)), "4 cows could not be fed");
+            assertTrue(player.getStats().getValue(bred) > before, "Feeding did not count in the animals bred statistic");
+        }
+        finally
+        {
+            config.setIncreaseStatistics(previous);
+        }
+
+        helper.succeed();
+    }
+
+
+    /**
+     * Feeding fires the vanilla breeding trigger, so it earns "The Parrots and the Bats".
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void feedingEarnsBreedingAdvancement(GameTestHelper helper)
+    {
+        Configuration config = AnimalPen.config();
+        boolean previous = config.isTriggerAdvancements();
+        config.setTriggerAdvancements(true);
+
+        try
+        {
+            PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+            ServerPlayer player = TestPlayers.create(helper, "BreedAdvancer");
+            Advancement advancement = advancement(helper, new ResourceLocation("husbandry/breed_an_animal"));
+            revokeAll(player, advancement);
+
+            assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.WHEAT, 16)), "4 cows could not be fed");
+            assertTrue(player.getAdvancements().getOrStartProgress(advancement).isDone(),
+                "Feeding did not earn minecraft:husbandry/breed_an_animal");
+        }
+        finally
+        {
+            config.setTriggerAdvancements(previous);
+        }
+
+        helper.succeed();
+    }
+
+
+    /**
+     * Catching an animal earns its Animal Pen catch advancement.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void catchingEarnsCatchAdvancement(GameTestHelper helper)
+    {
+        ServerPlayer player = TestPlayers.create(helper, "CatchAdvancer");
+        Advancement advancement =
+            advancement(helper, AnimalPen.resourceOf("animal_pen/animal_cage/entity.minecraft.cow_catch"));
+        revokeAll(player, advancement);
+
+        Cow cow = helper.spawn(EntityType.COW, CATCH_POS);
+
+        try
+        {
+            PenFixture.clickEntity(player, cow, new ItemStack(AnimalPensItemRegistry.ANIMAL_CAGE.get()));
+            assertTrue(cow.isRemoved(), "Cow was not caught");
+            assertTrue(player.getAdvancements().getOrStartProgress(advancement).isDone(),
+                "Catching a cow did not earn " + advancement.getId());
+        }
+        finally
+        {
+            cow.discard();
+        }
+
+        helper.succeed();
+    }
+
+
+    /**
+     * Breaking an aviary drops its bird catcher with all birds inside. Aviaries have their own removal code.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void breakingAviaryDropsFilledCatcher(GameTestHelper helper)
+    {
+        PenFixture.penWith(helper, PenKind.AVIARY, EntityType.PARROT, 3);
+        PenFixture.clearDroppedItems(helper);
+        helper.setBlock(PenFixture.PEN_POS, Blocks.AIR);
+
+        List<ItemStack> catchers = PenFixture.droppedStacks(helper, AnimalPensItemRegistry.BIRD_CATCHER.get());
+        assertEquals(1, catchers.size(), "dropped bird catchers");
+        assertEquals(3, PenFixture.storedAmount(catchers.get(0)), "parrots in the dropped bird catcher");
+
+        PenFixture.clearDroppedItems(helper);
+        helper.succeed();
+    }
+
+
+    /**
+     * Crouch-splitting a pen never takes it below its protected amount.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void splitRespectsProtectedAmount(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 6);
+        pen.setProtectedAmount(5);
+        ServerPlayer player = TestPlayers.create(helper, "Splitter");
+        PenFixture.setCrouching(player, true);
+
+        try
+        {
+            PenFixture.useOnPen(helper, player, new ItemStack(AnimalPensItemRegistry.ANIMAL_CAGE.get()));
+
+            assertEquals(5, pen.getAnimalCount(), "cows left after splitting a pen that protects 5");
+            assertEquals(1, PenFixture.storedAmount(player.getItemInHand(InteractionHand.MAIN_HAND)), "cows in the cage");
+        }
+        finally
+        {
+            PenFixture.setCrouching(player, false);
+        }
+
+        helper.succeed();
+    }
+
+
+    /**
+     * An interaction that takes an animal out (a fish bucket) is refused when only protected animals are left.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void bucketRespectsProtectedAmount(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity aquarium = PenFixture.penWith(helper, PenKind.AQUARIUM, EntityType.TROPICAL_FISH, 3);
+        aquarium.setProtectedAmount(3);
+        ServerPlayer player = TestPlayers.create(helper, "ProtectedFisher");
+
+        PenFixture.useOnPen(helper, player, new ItemStack(Items.WATER_BUCKET));
+
+        assertEquals(3, aquarium.getAnimalCount(), "fish left after bucketing from an aquarium that protects 3");
+        assertTrue(player.getItemInHand(InteractionHand.MAIN_HAND).is(Items.WATER_BUCKET),
+            "Player got " + player.getItemInHand(InteractionHand.MAIN_HAND) + " from a fully protected aquarium");
+
+        helper.succeed();
+    }
+
+
+    /**
+     * Catching an animal tied to a fence drops its lead, so the lead is not lost. (An animal on the player's own lead
+     * cannot be caught: vanilla unties it on the click, before the cage gets it.)
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void catchingLeashedAnimalDropsLead(GameTestHelper helper)
+    {
+        ServerPlayer player = TestPlayers.create(helper, "LeashCatcher");
+        Cow cow = helper.spawn(EntityType.COW, CATCH_POS);
+        AABB area = new AABB(helper.absolutePos(CATCH_POS)).inflate(3);
+        BlockPos fence = CATCH_POS.east();
+
+        helper.setBlock(fence, Blocks.OAK_FENCE);
+        LeashFenceKnotEntity knot = LeashFenceKnotEntity.getOrCreateKnot(helper.getLevel(), helper.absolutePos(fence));
+
+        try
+        {
+            cow.setLeashedTo(knot, true);
+            assertTrue(cow.isLeashed(), "Cow could not be leashed");
+
+            PenFixture.clickEntity(player, cow, new ItemStack(AnimalPensItemRegistry.ANIMAL_CAGE.get()));
+            assertTrue(cow.isRemoved(), "Leashed cow was not caught");
+
+            int leads = helper.getLevel().getEntitiesOfClass(ItemEntity.class, area,
+                item -> item.getItem().is(Items.LEAD)).stream().mapToInt(item -> item.getItem().getCount()).sum();
+            assertEquals(1, leads, "leads dropped after catching a leashed cow");
+        }
+        finally
+        {
+            cow.discard();
+            knot.discard();
+            helper.getLevel().getEntitiesOfClass(ItemEntity.class, area).forEach(ItemEntity::discard);
+        }
+
+        helper.succeed();
+    }
+
+
+    private static Advancement advancement(GameTestHelper helper, ResourceLocation id)
+    {
+        Advancement advancement = helper.getLevel().getServer().getAdvancements().getAdvancement(id);
+        assertTrue(advancement != null, "No advancement " + id);
+        return advancement;
+    }
+
+
+    private static void revokeAll(ServerPlayer player, Advancement advancement)
+    {
+        List<String> done = new ArrayList<>();
+        player.getAdvancements().getOrStartProgress(advancement).getCompletedCriteria().forEach(done::add);
+        done.forEach(criterion -> player.getAdvancements().revoke(advancement, criterion));
+    }
+
+
+    /**
+     * Cage with 2 sheep of the given colour, with that sheep stored as its variant.
+     */
+    private static ItemStack sheepCage(GameTestHelper helper, DyeColor color)
+    {
+        ItemStack cage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, 2);
+        cage.getOrCreateTag().getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId());
+        assertTrue(storeSheepVariant(helper, cage, color), "Could not store a " + color.getName() + " sheep variant");
+        return cage;
+    }
+
+
+    private static boolean storeSheepVariant(GameTestHelper helper, ItemStack storage, DyeColor color)
+    {
+        Sheep sheep = EntityType.SHEEP.create(helper.getLevel());
+        assertTrue(sheep != null, "Could not create a sheep");
+
+        try
+        {
+            sheep.setColor(color);
+            return AnimalPenVariantHelper.storeAnimalVariant(storage, sheep, null, error -> {});
+        }
+        finally
+        {
+            sheep.discard();
+        }
     }
 
 
