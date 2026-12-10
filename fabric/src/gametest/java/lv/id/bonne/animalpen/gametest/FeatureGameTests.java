@@ -915,6 +915,47 @@ public class FeatureGameTests
 
 
     /**
+     * A sheep of every colour matches exactly one attack interaction, so the pen shows one attack line, not a
+     * generic "exp" line next to the colour's loot line.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void sheepShowOneAttackLine(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = PenFixture.placePen(helper, PenKind.PEN);
+        Sheep sheep = EntityType.SHEEP.create(helper.getLevel());
+        assertTrue(sheep != null, "Could not create a sheep");
+        List<String> wrong = new ArrayList<>();
+
+        try
+        {
+            for (DyeColor color : DyeColor.values())
+            {
+                ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, 2);
+                CompoundTag tag = storage.getOrCreateTag();
+                tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId());
+
+                long matching = AnimalPenInteractionRegistry.getInteractions(sheep).stream().
+                    filter(interaction -> interaction.id().equals("attack")).
+                    filter(interaction -> interaction.matchRequirements(tag, pen)).
+                    count();
+
+                if (matching != 1)
+                {
+                    wrong.add(color.getName() + ": " + matching);
+                }
+            }
+        }
+        finally
+        {
+            sheep.discard();
+        }
+
+        assertTrue(wrong.isEmpty(), "Sheep colours without exactly one attack line: " + wrong);
+        helper.succeed();
+    }
+
+
+    /**
      * Cage with 2 sheep of the given colour, with that sheep stored as its variant.
      */
     private static ItemStack sheepCage(GameTestHelper helper, DyeColor color)

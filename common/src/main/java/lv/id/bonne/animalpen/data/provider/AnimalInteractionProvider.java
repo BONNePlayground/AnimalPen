@@ -315,22 +315,12 @@ public class AnimalInteractionProvider implements DataProvider
                 CustomIngredient.EMPTY,
                 TextEntryVisibility.NOT_MATCH));
 
-        if (drops.isEmpty())
-        {
-            attack.textLines(new TextEntry("display.animal_pen.attack",
-                "display.animal_pen.full_attack_empty",
-                attackTools,
-                drops,
-                TextEntryVisibility.READY));
-        }
-        else
-        {
-            attack.textLines(new TextEntry("display.animal_pen.attack",
-                "display.animal_pen.full_attack",
-                attackTools,
-                drops,
-                TextEntryVisibility.READY));
-        }
+        // Animals without loot drop only experience: show an experience bottle as their result.
+        attack.textLines(new TextEntry("display.animal_pen.attack",
+            "display.animal_pen.full_attack",
+            attackTools,
+            drops.isEmpty() ? CustomIngredient.of(Items.EXPERIENCE_BOTTLE) : drops,
+            TextEntryVisibility.READY));
 
         return attack.build();
     }
@@ -707,9 +697,7 @@ public class AnimalInteractionProvider implements DataProvider
 
         // Shearing and attack drops depends on wool color.
         List<AnimalInteraction> shearing = new ArrayList<>(16);
-        List<AnimalInteraction> attack = new ArrayList<>(17);
-
-        attack.add(this.generateAttackTextDisplays(PEN_ATTACK_TOOLS, CustomIngredient.EMPTY));
+        List<AnimalInteraction> attack = new ArrayList<>(16);
 
         for (DyeColor value : DyeColor.values())
         {
