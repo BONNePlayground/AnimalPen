@@ -520,17 +520,10 @@ public class AnimalInteractionProvider implements DataProvider
         futures.add(this.generateInteractionsPerInteractionName(cache, EntityTypes.CHICKEN, "feeding",
             this.generateFood(CustomIngredient.of(ItemTags.CHICKEN_FOOD))));
 
-        futures.add(this.generateInteractionsPerInteractionName(cache, EntityTypes.CHICKEN, "eggs",
-            List.of(AnimalInteractionBuilder.create("eggs").
-                ingredient(CustomIngredient.of(Items.BUCKET)).
-                lootEntry(LootEntry.of(BuiltInLootTables.CHICKEN_LAY, 80, true)).
-                cooldown(new CooldownEntry.Linear(6000, -20, 200)).
-                sound(BuiltInRegistries.SOUND_EVENT.getKey(SoundEvents.CHICKEN_EGG)).
-                redstoneBit(2).
-                ordering(ORDER_PRODUCE).
-                textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(Items.EGG))).
-                textLines(TextEntry.cooldown("display.animal_pen.egg_cooldown", CustomIngredient.of(Items.EGG))).
-                build())));
+        futures.add(this.generateInteractionsPerInteractionName(cache, EntityTypes.CHICKEN, "eggs", List.of(
+            this.generateChickenEggs("minecraft:temperate", Items.EGG),
+            this.generateChickenEggs("minecraft:warm", Items.BROWN_EGG),
+            this.generateChickenEggs("minecraft:cold", Items.BLUE_EGG))));
 
         futures.add(this.generateAmbient(cache, EntityTypes.CHICKEN, SoundEvents.CHICKEN_SOUNDS.get(ChickenSoundVariants.SoundSet.CLASSIC).adultSounds().ambientSound().value(),
             PEN_ATTACK_TOOLS,
@@ -925,13 +918,36 @@ public class AnimalInteractionProvider implements DataProvider
     }
 
 
+    /**
+     * Generates egg interaction for chicken variant, so text lines show the egg that variant lays.
+     * Loot comes from vanilla chicken_lay table, which picks the egg by chicken variant itself.
+     *
+     * @param variant The chicken variant id.
+     * @param egg The egg that variant lays.
+     * @return Egg interaction for given variant.
+     */
+    private AnimalInteraction generateChickenEggs(String variant, Item egg)
+    {
+        return AnimalInteractionBuilder.create("eggs").
+            ingredient(CustomIngredient.of(Items.BUCKET)).
+            lootEntry(LootEntry.of(BuiltInLootTables.CHICKEN_LAY, 80, true)).
+            requirements(new ConditionEntry.MobCondition("variant", Operator.MATCH, new StringValue(variant))).
+            cooldown(new CooldownEntry.Linear(6000, -20, 200)).
+            sound(BuiltInRegistries.SOUND_EVENT.getKey(SoundEvents.CHICKEN_EGG)).
+            redstoneBit(2).
+            ordering(ORDER_PRODUCE).
+            textLines(TextEntry.ready("display.animal_pen.full_ready", CustomIngredient.of(egg))).
+            textLines(TextEntry.cooldown("display.animal_pen.egg_cooldown", CustomIngredient.of(egg))).
+            build();
+    }
+
     private AnimalInteraction generateFroglight(String variant, Item froglight)
     {
         return AnimalInteractionBuilder.create("froglight").
             ingredient(CustomIngredient.of(Items.MAGMA_BLOCK)).
             lootEntry(LootEntry.of(AnimalPenLootTables.FROGLIGHT)).
             consume(new ConsumerEntry.Consume(true)).
-            conditions(new ConditionEntry.MobCondition("variant", Operator.MATCH, new StringValue(variant))).
+            requirements(new ConditionEntry.MobCondition("variant", Operator.MATCH, new StringValue(variant))).
             cooldown(new CooldownEntry.Linear(6000, -20, 200)).
             sound(BuiltInRegistries.SOUND_EVENT.getKey(SoundEvents.FROG_EAT)).
             redstoneBit(2).

@@ -13,6 +13,7 @@ import lv.id.bonne.animalpen.platform.Services;
 import lv.id.bonne.animalpen.registries.AnimalPenBlockRegistry;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.item.v1.BlockTransformerEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
@@ -48,6 +49,9 @@ public final class AnimalPenFabric implements ModInitializer
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
             CommonEvents.onPlayerJoin(handler.player));
+
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hitResult) ->
+            CommonEvents.onEntityInteract(player, hand, entity));
 
         BlockTransformerEvents.MODIFY.register((key, transforms, source, registries) ->
         {
