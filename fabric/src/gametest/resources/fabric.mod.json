@@ -7,6 +7,9 @@
   "license": "GPL-3.0",
   "environment": "*",
   "entrypoints": {
+    "main": [
+      "lv.id.bonne.animalpen.gametest.debug.DebugWorldCommand"
+    ],
     "fabric-gametest": [
       "lv.id.bonne.animalpen.gametest.InteractionGameTests",
       "lv.id.bonne.animalpen.gametest.DataValidationGameTests",

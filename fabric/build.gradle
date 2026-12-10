@@ -58,6 +58,14 @@ loom {
             runDir("run/client1")
         }
 
+        // Client with the gametest source set, which adds the `/animalpen_debug build` showcase command.
+        debugClient {
+            client()
+            source sourceSets.gametest
+            programArg("--username=Dev")
+            runDir("run/debug")
+        }
+
         client2 {
             client()
             programArg("--username=Dev2")
