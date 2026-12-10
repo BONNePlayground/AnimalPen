@@ -359,11 +359,15 @@ public final class InteractionScenario
 
         boolean feeding = interaction.runFunctions().stream().
             anyMatch(function -> function.id() == AnimalPenFunctionRegistry.FEEDING.get());
+        // Duplicating (allay with amethyst shard) adds an animal for every consumed item, feeding one for every two.
+        boolean duplicating = interaction.runFunctions().stream().
+            anyMatch(function -> function.id() == AnimalPenFunctionRegistry.DUPLICATE.get());
 
-        if (feeding)
+        if (feeding || duplicating)
         {
             long maximum = AnimalPen.config().getMaximalAnimalCountNormalized();
-            expected = countBefore > maximum ? countBefore : Math.min(countBefore + consumed / 2, maximum);
+            int added = duplicating ? consumed : consumed / 2;
+            expected = countBefore > maximum ? countBefore : Math.min(countBefore + added, maximum);
         }
         else
         {

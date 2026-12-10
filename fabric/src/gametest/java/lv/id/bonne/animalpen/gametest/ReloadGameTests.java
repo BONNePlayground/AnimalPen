@@ -102,7 +102,7 @@ public class ReloadGameTests
 
         try
         {
-            int result = server.getCommands().performCommand(server.createCommandSourceStack(), "animal_pen reload");
+            int result = server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "animal_pen reload");
 
             assertEquals(1, result, "/animal_pen reload result (is the config file there and valid?)");
             assertEquals(fileValue, AnimalPen.config().getMaximalAnimalCount(),
