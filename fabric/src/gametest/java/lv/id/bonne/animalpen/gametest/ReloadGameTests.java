@@ -7,6 +7,7 @@
 package lv.id.bonne.animalpen.gametest;
 
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
@@ -20,6 +21,7 @@ import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -102,11 +104,17 @@ public class ReloadGameTests
 
         try
         {
-            int result = server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "animal_pen reload");
+            // performPrefixedCommand returns nothing since 1.20.3, so run it through the dispatcher for the result.
+            int result = server.getCommands().getDispatcher().
+                execute("animal_pen reload", server.createCommandSourceStack());
 
             assertEquals(1, result, "/animal_pen reload result (is the config file there and valid?)");
             assertEquals(fileValue, AnimalPen.config().getMaximalAnimalCount(),
                 "maximal animal count after reload, changed only in memory to " + changed);
+        }
+        catch (CommandSyntaxException exception)
+        {
+            throw new GameTestAssertException("/animal_pen reload could not be run: " + exception.getMessage());
         }
         finally
         {
