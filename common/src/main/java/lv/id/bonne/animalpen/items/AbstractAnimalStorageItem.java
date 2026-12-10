@@ -408,7 +408,7 @@ public abstract class AbstractAnimalStorageItem extends Item
 
         if (storedMob == null)
         {
-            AnimalPen.LOGGER.error("Cannot release animal without data");
+            AnimalPen.sendDebug("Cannot release animal without data");
             return InteractionResult.PASS;
         }
 
@@ -482,7 +482,7 @@ public abstract class AbstractAnimalStorageItem extends Item
             stack.remove(AnimalPenDataComponentRegistry.MOB_COMPONENT.get());
             stack.remove(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get());
             stack.remove(AnimalPenDataComponentRegistry.MOB_VARIANT_COMPONENT.get());
-            StoredMobVariantKey removedKey = stack.get(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get());
+            StoredMobVariantKey removedKey = stack.remove(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get());
 
             // Remove deep storage from it
             if (removedKey != null && level instanceof ServerLevel serverLevel)

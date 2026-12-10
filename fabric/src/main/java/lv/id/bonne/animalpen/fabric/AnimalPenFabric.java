@@ -9,6 +9,7 @@ import lv.id.bonne.animalpen.network.NetworkPackets;
 import lv.id.bonne.animalpen.platform.Services;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.server.packs.PackType;
@@ -35,5 +36,8 @@ public final class AnimalPenFabric implements ModInitializer
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
             CommonEvents.onPlayerJoin(handler.player));
+
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hitResult) ->
+            CommonEvents.onEntityInteract(player, hand, entity));
     }
 }

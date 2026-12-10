@@ -16,7 +16,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.minecraft.world.InteractionResult;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.NewRegistryEvent;
 
@@ -94,5 +96,22 @@ public final class AnimalPenNeoForge
         event.addListener(
             AnimalPen.resourceOf("animal_interactions"),
             new AnimalInteractionReloadListener());
+    }
+
+    /**
+     * Redirects storage item usage on Ender Dragon parts to the dragon.
+     * @param event The PlayerInteractEvent.EntityInteract.
+     */
+    @SubscribeEvent
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event)
+    {
+        InteractionResult result =
+            CommonEvents.onEntityInteract(event.getEntity(), event.getHand(), event.getTarget());
+
+        if (result != InteractionResult.PASS)
+        {
+            event.setCanceled(true);
+            event.setCancellationResult(result);
+        }
     }
 }
