@@ -15,6 +15,12 @@ public class ItemTransferUtilImpl
 {
     public static boolean canInsert(Level level, BlockPos pos, Direction side, ItemStack stack)
     {
+        if (stack.isEmpty())
+        {
+            // ItemVariant of an empty stack is blank, and Transfer API throws on blank variants.
+            return false;
+        }
+
         // Check Fabric Transfer API
         Storage<ItemVariant> storage = ItemStorage.SIDED.find(level, pos, side);
 
