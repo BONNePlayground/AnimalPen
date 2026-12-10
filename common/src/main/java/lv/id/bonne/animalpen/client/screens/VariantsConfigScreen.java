@@ -243,26 +243,6 @@ public class VariantsConfigScreen extends Screen
     }
 
 
-    // Input validation for number field
-    private boolean isValidNumber(String input)
-    {
-        if (input.isEmpty())
-        {
-            return true; // Allow empty input for editing
-        }
-
-        try
-        {
-            int value = Integer.parseInt(input);
-            return value >= 0; // Allow positive numbers (will be validated to minimum 0 on save)
-        }
-        catch (NumberFormatException e)
-        {
-            return false;
-        }
-    }
-
-
     // Custom slider for display animal amount
     private class DisplayAnimalAmountSlider extends AbstractSliderButton
     {

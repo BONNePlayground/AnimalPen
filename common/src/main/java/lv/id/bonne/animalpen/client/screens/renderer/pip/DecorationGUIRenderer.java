@@ -47,7 +47,7 @@ public class DecorationGUIRenderer extends PictureInPictureRenderer<DecorationGU
     protected void renderToTexture(DecorationGUIRenderState renderState, PoseStack pose)
     {
         FeatureRenderDispatcher dispatcher =
-            Minecraft.getInstance().gameRenderer.getFeatureRenderDispatcher(); // check name
+            Minecraft.getInstance().gameRenderer.getFeatureRenderDispatcher();
         SubmitNodeStorage storage = dispatcher.getSubmitNodeStorage();
 
         pose.pushPose();
