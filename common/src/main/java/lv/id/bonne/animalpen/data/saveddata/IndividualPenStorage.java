@@ -1,10 +1,11 @@
 package lv.id.bonne.animalpen.data.saveddata;
 
 
-import java.util.Collections;
+import java.io.File;
 import java.util.List;
 import java.util.UUID;
 
+import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.items.component.StoredMobVariantKey;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -13,6 +14,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.storage.LevelResource;
 
 
 /**
@@ -113,7 +115,27 @@ public class IndividualPenStorage extends SavedData
 
     public static void delete(ServerLevel level, UUID penId)
     {
-        IndividualPenStorage.getOrCreate(level, penId).setVariants(Collections.emptyList());
+        File file = level.getServer().
+            getWorldPath(LevelResource.ROOT).
+            resolve("data").
+            resolve(IndividualPenStorage.storageKey(penId) + ".dat").
+            toFile();
+
+        if (file.exists() && !file.delete())
+        {
+            AnimalPen.LOGGER.warn("Could not delete pen data file for {}", penId);
+        }
+
+        IndividualPenStorage storage = level.getServer().overworld().
+            getDataStorage().get(IndividualPenStorage.factory(penId),
+                IndividualPenStorage.storageKey(penId));
+
+        if (storage != null)
+        {
+            // Prevent file from saving.
+            storage.variants = new ListTag();
+            storage.setDirty(false);
+        }
     }
 
 

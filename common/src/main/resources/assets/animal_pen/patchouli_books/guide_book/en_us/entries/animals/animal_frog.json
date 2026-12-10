@@ -21,7 +21,7 @@
     {
       "type": "patchouli:spotlight",
       "item": "minecraft:magma_block",
-      "text": "Feed frogs magma block will drop their frog light. [redstone interaction 1]"
+      "text": "Feed frogs a magma block to make them drop a froglight. [redstone interaction 1]"
     }
   ]
 }
