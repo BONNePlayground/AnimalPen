@@ -23,8 +23,35 @@ fabricApi {
     }
 }
 
+// Game tests live in their own source set. Only `main` is packed into remapJar, so nothing from
+// `src/gametest` is ever published. Run them with `gradlew :fabric:runGametest`.
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+}
+
 loom {
+    mods {
+        animal_pen {
+            sourceSet sourceSets.main
+        }
+        animal_pen_gametest {
+            sourceSet sourceSets.gametest
+        }
+    }
+
     runs {
+        // Headless server that runs every registered game test and exits with non-zero code on failure.
+        gametest {
+            server()
+            source sourceSets.gametest
+            vmArg "-Dfabric-api.gametest"
+            vmArg "-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.get().asFile}/gametest/junit.xml"
+            runDir "build/gametest"
+        }
+
         client {
             client()
             programArg("--username=Dev")

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "animal_pen_gametest",
+  "version": "1.0.0",
+  "name": "Animal Pen Game Tests",
+  "description": "Automated in-game tests for Animal Pen. Development only, never published.",
+  "license": "GPL-3.0",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "lv.id.bonne.animalpen.gametest.InteractionGameTests",
+      "lv.id.bonne.animalpen.gametest.DataValidationGameTests",
+      "lv.id.bonne.animalpen.gametest.PenBehaviourGameTests"
+    ]
+  },
+  "depends": {
+    "animal_pen": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}

@@ -1,0 +1,156 @@
+//
+// Created by BONNe
+// Copyright - 2026
+//
+
+
+package lv.id.bonne.animalpen.gametest;
+
+
+import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
+import lv.id.bonne.animalpen.gametest.util.PenFixture;
+import lv.id.bonne.animalpen.gametest.util.PenKind;
+import lv.id.bonne.animalpen.gametest.util.TestPlayers;
+import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+
+
+/**
+ * Hand-written tests for pen behaviour that is not described by interaction data.
+ */
+public class PenBehaviourGameTests
+{
+    /**
+     * Only owner can interact with protected pen. Dispensers are always blocked.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void ownerProtectionBlocksOthers(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = penWith(helper, PenKind.PEN, EntityType.COW, 4);
+        ServerPlayer owner = TestPlayers.create(helper, "PenOwner");
+        ServerPlayer stranger = TestPlayers.create(helper, "PenStranger");
+        pen.setOwner(owner.getUUID());
+
+        PenFixture.useOnPen(helper, stranger, new ItemStack(Items.BUCKET));
+        assertTrue(stranger.getItemInHand(InteractionHand.MAIN_HAND).is(Items.BUCKET),
+            "Stranger could milk protected pen");
+
+        DispenserBlockEntity dispenser = PenFixture.placeDispenser(helper);
+        dispenser.setItem(0, new ItemStack(Items.BUCKET));
+        assertTrue(!pen.interactWithPen(helper.getLevel(), dispenser, 0, dispenser.getItem(0)).success(),
+            "Dispenser could interact with protected pen");
+
+        PenFixture.useOnPen(helper, owner, new ItemStack(Items.BUCKET));
+        assertTrue(owner.getItemInHand(InteractionHand.MAIN_HAND).is(Items.MILK_BUCKET),
+            "Owner could not milk own pen");
+
+        helper.succeed();
+    }
+
+
+    /**
+     * Attack removes one animal, but never goes below protected amount.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void attackRespectsProtectedAmount(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = penWith(helper, PenKind.PEN, EntityType.COW, 3);
+        ServerPlayer player = TestPlayers.create(helper, "PenTester");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+
+        pen.attackThePen(player, helper.getLevel());
+        assertEquals(2L, pen.getAnimalCount(), "animal count after attack");
+        assertEquals(1, pen.getDeathTicker().size(), "death animations after attack");
+
+        pen.setProtectedAmount(2);
+        pen.attackThePen(player, helper.getLevel());
+        assertEquals(2L, pen.getAnimalCount(), "animal count after attack on protected amount");
+
+        helper.succeed();
+    }
+
+
+    /**
+     * Killing the last animal pops out empty storage item.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void attackOnLastAnimalDropsEmptyCage(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = penWith(helper, PenKind.PEN, EntityType.COW, 1);
+        ServerPlayer player = TestPlayers.create(helper, "PenTester");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+
+        pen.attackThePen(player, helper.getLevel());
+
+        assertTrue(pen.getInventory().isEmpty(), "Pen still holds cage after last animal was killed");
+        assertEquals(1, PenFixture.countDropped(helper, AnimalPensItemRegistry.ANIMAL_CAGE.get()),
+            "dropped empty cages");
+
+        helper.succeed();
+    }
+
+
+    /**
+     * Shearing marks sheep as sheared, and finish function restores wool when cooldown ends.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void shearingCooldownRegrowsWool(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = penWith(helper, PenKind.PEN, EntityType.SHEEP, 2);
+        ServerPlayer player = TestPlayers.create(helper, "PenTester");
+
+        assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.SHEARS)), "Sheep could not be sheared");
+        assertTrue(PenFixture.animalTag(pen).getBoolean("Sheared"), "Sheep is not marked as sheared");
+
+        long cooldown = PenFixture.cooldowns(pen).getLong("shearing");
+        assertTrue(cooldown > 0, "Shearing has no cooldown");
+
+        for (long tick = 0; tick <= cooldown; tick++)
+        {
+            pen.tick();
+        }
+
+        assertTrue(!PenFixture.cooldowns(pen).contains("shearing"), "Shearing cooldown did not end");
+        assertTrue(!PenFixture.animalTag(pen).getBoolean("Sheared"), "Wool did not regrow after cooldown");
+
+        helper.succeed();
+    }
+
+
+    private static AbstractAnimalPenBlockEntity penWith(GameTestHelper helper,
+        PenKind kind,
+        EntityType<?> entityType,
+        long amount)
+    {
+        AbstractAnimalPenBlockEntity pen = PenFixture.placePen(helper, kind);
+        PenFixture.fill(pen, PenFixture.createStorage(helper.getLevel(), kind, entityType, amount));
+        return pen;
+    }
+
+
+    private static void assertTrue(boolean condition, String message)
+    {
+        if (!condition)
+        {
+            throw new GameTestAssertException(message);
+        }
+    }
+
+
+    private static void assertEquals(long expected, long actual, String what)
+    {
+        if (expected != actual)
+        {
+            throw new GameTestAssertException("Expected " + what + " to be " + expected + ", but was " + actual);
+        }
+    }
+}
