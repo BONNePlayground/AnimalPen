@@ -1,15 +1,18 @@
 package lv.id.bonne.animalpen.data.listener;
 
 
-import java.util.Map;
+import java.util.*;
 
 import lv.id.bonne.animalpen.AnimalPen;
+import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.entity.EntityType;
 
 
 /**
@@ -31,20 +34,20 @@ public class AnimalInteractionReloadListener extends SimpleJsonResourceReloadLis
         ResourceManager resourceManager,
         ProfilerFiller profiler)
     {
-        // Clear the registry before reloading new data.
-        AnimalPenInteractionRegistry.clear();
+        Map<ResourceKey<EntityType<?>>, List<AnimalInteraction>> newData = new HashMap<>();
 
         objectMap.forEach((id, element) ->
         {
-            element.entityType().ifPresent(entityType -> {
-                element.interactions().forEach(animalInteraction ->
-                    AnimalPenInteractionRegistry.register(entityType,
-                        animalInteraction));
-            });
+            if (element.isActive())
+            {
+                element.entityType().ifPresent(entityType ->
+                    newData.computeIfAbsent(entityType, type -> new ArrayList<>(3)).
+                        addAll(element.interactions()));
+            }
         });
 
-        // Sort once after loading, so processing can rely on the order.
-        AnimalPenInteractionRegistry.sort();
+        // Registry sorts interactions by their ordering.
+        AnimalPenInteractionRegistry.replaceAll(newData);
 
         AnimalPen.LOGGER.info(
             "Loaded " + AnimalPenInteractionRegistry.getAmount() + " animal interaction entries.");
