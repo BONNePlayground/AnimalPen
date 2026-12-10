@@ -14,8 +14,10 @@ import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.gametest.util.TestPlayers;
 import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
+import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -208,5 +210,56 @@ public class PenBehaviourGameTests
         assertTrue(!PenFixture.animalTag(pen).getBoolean("Sheared"), "Wool did not regrow after cooldown");
 
         helper.succeed();
+    }
+
+
+    /**
+     * Harvesting honey uses up 5 pollen: a glass bottle and shears each take 5, and with less than 5 left nothing
+     * can be harvested. Interaction tests only see that harvesting works, so a harvest that never used up pollen
+     * (endless honey) would slip through them.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void honeyHarvestUsesPollen(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.AVIARY, EntityType.BEE, 3);
+        ServerPlayer player = TestPlayers.create(helper, "BeeKeeper");
+
+        animalData(pen).putInt(AnimalPenCompoundTags.TAG_POLLEN_LEVEL, 12);
+
+        assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.GLASS_BOTTLE)),
+            "Honey could not be bottled with 12 pollen");
+        assertEquals(7, animalData(pen).getInt(AnimalPenCompoundTags.TAG_POLLEN_LEVEL), "pollen after bottling");
+
+        assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.SHEARS)),
+            "Honeycomb could not be sheared with 7 pollen");
+        assertEquals(2, animalData(pen).getInt(AnimalPenCompoundTags.TAG_POLLEN_LEVEL), "pollen after shearing");
+
+        // The click result may still be a success (the pen answers with a message), so check what changed instead.
+        player.getInventory().clearContent();
+        PenFixture.clearDroppedItems(helper);
+        PenFixture.useOnPen(helper, player, new ItemStack(Items.GLASS_BOTTLE));
+        assertTrue(player.getInventory().countItem(Items.HONEY_BOTTLE) == 0 &&
+                PenFixture.countDropped(helper, Items.HONEY_BOTTLE) == 0,
+            "Honey was bottled with only 2 pollen");
+        assertEquals(2, animalData(pen).getInt(AnimalPenCompoundTags.TAG_POLLEN_LEVEL),
+            "pollen after a refused harvest");
+
+        helper.succeed();
+    }
+
+
+    /**
+     * Live {@code animal_data} of the animals in the pen.
+     */
+    private static CompoundTag animalData(AbstractAnimalPenBlockEntity pen)
+    {
+        CompoundTag storage = PenFixture.storageTag(pen);
+
+        if (!storage.contains(AnimalPenCompoundTags.TAG_ANIMAL_DATA))
+        {
+            storage.put(AnimalPenCompoundTags.TAG_ANIMAL_DATA, new CompoundTag());
+        }
+
+        return storage.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA);
     }
 }

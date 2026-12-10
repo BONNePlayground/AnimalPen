@@ -21,7 +21,8 @@
       "lv.id.bonne.animalpen.gametest.HorseCatchGameTests",
       "lv.id.bonne.animalpen.gametest.PacketGameTests",
       "lv.id.bonne.animalpen.gametest.ReloadGameTests",
-      "lv.id.bonne.animalpen.gametest.OwnedAnimalGameTests"
+      "lv.id.bonne.animalpen.gametest.OwnedAnimalGameTests",
+      "lv.id.bonne.animalpen.gametest.FeatureGameTests"
     ]
   },
   "depends": {

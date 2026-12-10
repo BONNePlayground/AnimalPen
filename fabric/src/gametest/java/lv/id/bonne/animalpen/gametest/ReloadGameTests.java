@@ -43,7 +43,7 @@ public class ReloadGameTests
     /**
      * After a data pack reload every animal still has the same interactions, and a pen still works.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "animal_pen_reload_datapacks", timeoutTicks = 600)
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "animal_pen_reload_datapacks", timeoutTicks = 200)
     public void datapackReloadKeepsInteractions(GameTestHelper helper)
     {
         MinecraftServer server = helper.getLevel().getServer();
@@ -54,31 +54,34 @@ public class ReloadGameTests
         assertTrue(cowBefore > 0, "Cows have no interactions before reload");
 
         CompletableFuture<Void> reload = server.reloadResources(server.getPackRepository().getSelectedIds());
-        boolean[] checked = new boolean[1];
+
+        // Feeding happens only once, as feeding again would hit the cooldown. Its outcome is kept, so the checks
+        // below see the same result on every tick: succeedWhen retries a failed check each tick, and a check that
+        // ran only once would pass silently on the retry.
+        boolean[] fed = new boolean[1];
+        long[] cowsAfterFeeding = {-1};
 
         helper.succeedWhen(() ->
         {
             assertTrue(reload.isDone(), "Reload has not finished yet");
+            assertTrue(!reload.isCompletedExceptionally(), "Reload failed");
+            assertEquals(amountBefore, AnimalPenInteractionRegistry.getAmount(), "animals with interactions after reload");
+            assertEquals(cowBefore, size(AnimalPenInteractionRegistry.get(EntityType.COW)),
+                "cow interactions after reload");
+            assertEquals(beeBefore, size(AnimalPenInteractionRegistry.get(EntityType.BEE)),
+                "bee interactions after reload");
 
-            if (!checked[0])
+            if (cowsAfterFeeding[0] < 0)
             {
-                // Only once: feeding again would hit the cooldown.
-                checked[0] = true;
-
-                assertTrue(!reload.isCompletedExceptionally(), "Reload failed");
-                assertEquals(amountBefore, AnimalPenInteractionRegistry.getAmount(), "interactions after reload");
-                assertEquals(cowBefore, size(AnimalPenInteractionRegistry.get(EntityType.COW)),
-                    "cow interactions after reload");
-                assertEquals(beeBefore, size(AnimalPenInteractionRegistry.get(EntityType.BEE)),
-                    "bee interactions after reload");
-
                 AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
                 ServerPlayer player = TestPlayers.create(helper, "Reloader");
 
-                assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.WHEAT, 16)),
-                    "Cows could not be fed after reload");
-                assertTrue(pen.getAnimalCount() > 4, "Feeding after reload did not add cows");
+                fed[0] = PenFixture.useOnPen(helper, player, new ItemStack(Items.WHEAT, 16));
+                cowsAfterFeeding[0] = pen.getAnimalCount();
             }
+
+            assertTrue(fed[0], "Cows could not be fed after reload");
+            assertTrue(cowsAfterFeeding[0] > 4, "Feeding after reload did not add cows");
         });
     }
 

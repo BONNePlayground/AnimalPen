@@ -87,11 +87,9 @@ public final class InteractionScenario
         }
         else
         {
-            if (this.driver == Driver.PLAYER)
-            {
-                // Passive interactions do not depend on who interacts, so test them only once.
-                this.report.guarded("passive interactions", () -> this.testPassiveInteractions(pen, interactions));
-            }
+            // Passive interactions do not depend on who interacts, but both drivers test them: for animals that
+            // only have passive interactions (bat, parrot, polar bear) the dispenser test would check nothing.
+            this.report.guarded("passive interactions", () -> this.testPassiveInteractions(pen, interactions));
 
             for (int i = 0; i < interactions.size(); i++)
             {

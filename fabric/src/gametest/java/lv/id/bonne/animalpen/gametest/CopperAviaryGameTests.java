@@ -7,7 +7,9 @@
 package lv.id.bonne.animalpen.gametest;
 
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.gametest.util.CaseReport;
@@ -17,6 +19,7 @@ import lv.id.bonne.animalpen.gametest.util.TestPlayers;
 import lv.id.bonne.animalpen.registries.AnimalPenBlockRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.gametest.framework.GameTest;
@@ -177,28 +180,38 @@ public class CopperAviaryGameTests
 
 
     /**
-     * Lightning striking an oxidized aviary turns it back to unaffected copper (MixinLightingBolt), like vanilla
-     * copper blocks, and keeps facing, decoration and birds.
+     * Lightning striking an oxidized aviary turns it back to unaffected copper at once (MixinLightingBolt), like
+     * vanilla copper blocks, and keeps facing, decoration and birds.
+     * <p>
+     * After the strike, vanilla also takes a few random walks that scrape copper one stage per step, and these
+     * sometimes clean a single oxidized aviary fully on their own. So with the mixin broken, one aviary would still
+     * pass now and then (a broken mixin did pass once). Six separate aviaries, each struck once,
+     * all have to be cleared from oxidized: random walks alone doing that for all six is practically impossible.
      */
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 100)
     public void lightningClearsOxidation(GameTestHelper helper)
     {
-        BlockState before = placeAviary(helper,
-            AnimalPenBlockRegistry.COPPER_AVIARIES.get(WeatheringCopper.WeatherState.OXIDIZED).get());
+        Block oxidized = AnimalPenBlockRegistry.COPPER_AVIARIES.get(WeatheringCopper.WeatherState.OXIDIZED).get();
         Block expected = AnimalPenBlockRegistry.COPPER_AVIARIES.get(WeatheringCopper.WeatherState.UNAFFECTED).get();
+        Map<BlockPos, BlockState> before = new LinkedHashMap<>();
 
-        strike(helper);
-
-        helper.succeedWhen(() ->
+        for (BlockPos pos : LIGHTNING_POSITIONS)
         {
-            BlockState after = helper.getBlockState(PenFixture.PEN_POS);
+            before.put(pos, placeAviaryAt(helper, pos, oxidized, Direction.EAST));
+            strike(helper, pos);
+        }
 
-            assertTrue(after.is(expected), "Struck aviary is " + Registry.BLOCK.getKey(after.getBlock()) +
-                " instead of " + Registry.BLOCK.getKey(expected));
-            assertTrue(after.getValues().equals(before.getValues()),
-                "Block properties changed from " + before.getValues() + " to " + after.getValues());
-            assertBirdsKept(helper);
-        });
+        helper.succeedWhen(() -> before.forEach((pos, state) ->
+        {
+            BlockState after = helper.getBlockState(pos);
+
+            assertTrue(after.is(expected), "Struck aviary at " + pos.toShortString() + " is " +
+                Registry.BLOCK.getKey(after.getBlock()) + " instead of " + Registry.BLOCK.getKey(expected));
+            assertTrue(after.getValues().equals(state.getValues()),
+                "Block properties at " + pos.toShortString() + " changed from " + state.getValues() + " to " +
+                    after.getValues());
+            assertBirdsKept(helper, pos);
+        }));
     }
 
 
@@ -211,14 +224,14 @@ public class CopperAviaryGameTests
         BlockState before = placeAviary(helper,
             AnimalPenBlockRegistry.WAXED_COPPER_AVIARIES.get(WeatheringCopper.WeatherState.OXIDIZED).get());
 
-        strike(helper);
+        strike(helper, PenFixture.PEN_POS);
 
         helper.runAfterDelay(10, () ->
         {
             BlockState after = helper.getBlockState(PenFixture.PEN_POS);
 
             assertTrue(after.equals(before), "Struck waxed aviary changed to " + after);
-            assertBirdsKept(helper);
+            assertBirdsKept(helper, PenFixture.PEN_POS);
             helper.succeed();
         });
     }
@@ -227,16 +240,16 @@ public class CopperAviaryGameTests
     /**
      * Lightning bolt landing on top of the aviary, so the aviary is the struck block.
      */
-    private static void strike(GameTestHelper helper)
+    private static void strike(GameTestHelper helper, BlockPos pos)
     {
-        LightningBolt bolt = helper.spawn(EntityType.LIGHTNING_BOLT, PenFixture.PEN_POS.above());
+        LightningBolt bolt = helper.spawn(EntityType.LIGHTNING_BOLT, pos.above());
         bolt.setVisualOnly(false);
     }
 
 
-    private static void assertBirdsKept(GameTestHelper helper)
+    private static void assertBirdsKept(GameTestHelper helper, BlockPos pos)
     {
-        if (helper.getBlockEntity(PenFixture.PEN_POS) instanceof AbstractAnimalPenBlockEntity aviary)
+        if (helper.getBlockEntity(pos) instanceof AbstractAnimalPenBlockEntity aviary)
         {
             assertEquals(BIRDS, aviary.getAnimalCount(), "birds in the struck aviary");
         }
@@ -265,10 +278,19 @@ public class CopperAviaryGameTests
         helper.setBlock(PenFixture.PEN_POS, Blocks.AIR);
         PenFixture.clearDroppedItems(helper);
         releasedBirds(helper).forEach(Entity::discard);
-        helper.setBlock(PenFixture.PEN_POS,
-            block.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, facing));
 
-        if (!(helper.getBlockEntity(PenFixture.PEN_POS) instanceof AbstractAnimalPenBlockEntity aviary))
+        return placeAviaryAt(helper, PenFixture.PEN_POS, block, facing);
+    }
+
+
+    /**
+     * Places the aviary at the relative position with the given facing and its second decoration, holding birds.
+     */
+    private static BlockState placeAviaryAt(GameTestHelper helper, BlockPos pos, Block block, Direction facing)
+    {
+        helper.setBlock(pos, block.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, facing));
+
+        if (!(helper.getBlockEntity(pos) instanceof AbstractAnimalPenBlockEntity aviary))
         {
             throw new IllegalStateException(Registry.BLOCK.getKey(block) + " has no animal pen block entity");
         }
@@ -279,7 +301,7 @@ public class CopperAviaryGameTests
         // Decoration index 1, so a reset to the default decoration is noticed.
         aviary.setAndUpdateBlockState(1);
 
-        return helper.getBlockState(PenFixture.PEN_POS);
+        return helper.getBlockState(pos);
     }
 
 
@@ -355,4 +377,11 @@ public class CopperAviaryGameTests
 
 
     private static final long BIRDS = 3;
+
+    /**
+     * Relative positions of the lightning test aviaries: at least two blocks apart, so no aviary touches another.
+     */
+    private static final List<BlockPos> LIGHTNING_POSITIONS = List.of(
+        new BlockPos(1, 2, 1), new BlockPos(4, 2, 1), new BlockPos(7, 2, 1),
+        new BlockPos(1, 2, 5), new BlockPos(4, 2, 5), new BlockPos(7, 2, 5));
 }

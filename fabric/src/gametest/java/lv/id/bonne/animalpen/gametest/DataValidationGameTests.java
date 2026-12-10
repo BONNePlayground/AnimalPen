@@ -7,8 +7,11 @@
 package lv.id.bonne.animalpen.gametest;
 
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -21,6 +24,10 @@ import java.util.Set;
 import lv.id.bonne.animalpen.data.listener.AnimalInteractionEntry;
 import lv.id.bonne.animalpen.gametest.util.CaseReport;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
+import lv.id.bonne.animalpen.interaction.cooldown.CooldownEntry;
+import lv.id.bonne.animalpen.interaction.ingredient.ConsumerEntry;
+import lv.id.bonne.animalpen.interaction.ingredient.CustomIngredient;
+import lv.id.bonne.animalpen.interaction.loot.LootEntry;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -58,6 +65,7 @@ public class DataValidationGameTests
 
                 AnimalInteractionEntry.CODEC.parse(JsonOps.INSTANCE, json).error().
                     ifPresent(error -> report.fail(file + ": " + error.message()));
+                checkStrictly(report, file, json);
                 report.passed();
             }
             catch (IOException | RuntimeException exception)
@@ -153,5 +161,94 @@ public class DataValidationGameTests
     }
 
 
+    /**
+     * Checks what the codec lets through silently. An optional field with an invalid value is dropped as if it
+     * were not there (a cooldown with an unknown type gives an interaction without cooldown; an unreadable
+     * {@code items} gives one that needs no item), and an unknown key, such as a misspelled one, is ignored.
+     */
+    private static void checkStrictly(CaseReport report, ResourceLocation file, JsonElement json)
+    {
+        if (!json.isJsonObject())
+        {
+            report.fail(file + ": is not a JSON object");
+        }
+        else
+        {
+            JsonObject entry = json.getAsJsonObject();
+
+            for (String key : entry.keySet())
+            {
+                report.check(ENTRY_KEYS.contains(key), () -> file + ": unknown key '" + key + "'");
+            }
+
+            JsonElement interactions = entry.get("interactions");
+
+            if (interactions != null && interactions.isJsonArray())
+            {
+                JsonArray array = interactions.getAsJsonArray();
+
+                for (int i = 0; i < array.size(); i++)
+                {
+                    checkInteraction(report, file + " interaction #" + i, array.get(i));
+                }
+            }
+        }
+    }
+
+
+    private static void checkInteraction(CaseReport report, String name, JsonElement json)
+    {
+        if (!json.isJsonObject())
+        {
+            report.fail(name + ": is not a JSON object");
+        }
+        else
+        {
+            JsonObject interaction = json.getAsJsonObject();
+
+            for (Map.Entry<String, JsonElement> field : interaction.entrySet())
+            {
+                String key = field.getKey();
+                Codec<?> codec = LENIENT_FIELDS.get(key);
+
+                report.check(INTERACTION_KEYS.contains(key) || LENIENT_FIELDS.containsKey(key),
+                    () -> name + ": unknown key '" + key + "'");
+
+                if (codec != null)
+                {
+                    codec.parse(JsonOps.INSTANCE, field.getValue()).error().
+                        ifPresent(error -> report.fail(name + ": '" + key + "' is invalid and would be ignored: " +
+                            error.message()));
+                }
+            }
+        }
+    }
+
+
     private static final String FOLDER = "animal_interactions";
+
+    /**
+     * Keys of an interaction file.
+     */
+    private static final Set<String> ENTRY_KEYS = Set.of("entity", "interactions", "required_mods");
+
+    /**
+     * Interaction keys whose values the codec checks strictly, so a bad value already fails parsing.
+     */
+    private static final Set<String> INTERACTION_KEYS = Set.of("id", "conditions", "requirements", "text_lines",
+        "run_functions", "finish_functions");
+
+    /**
+     * Optional interaction keys that the codec reads leniently, with the codec of their value: a bad value is
+     * dropped without an error, so each is parsed here on its own.
+     */
+    private static final Map<String, Codec<?>> LENIENT_FIELDS = Map.of(
+        "items", CustomIngredient.CODEC,
+        "even_entity_count", Codec.BOOL,
+        "consumer", ConsumerEntry.CODEC,
+        "loot", LootEntry.CODEC,
+        "cooldown", CooldownEntry.CODEC,
+        "sound", ResourceLocation.CODEC,
+        "redstone_signal", Codec.INT,
+        "ordering", Codec.INT);
 }
