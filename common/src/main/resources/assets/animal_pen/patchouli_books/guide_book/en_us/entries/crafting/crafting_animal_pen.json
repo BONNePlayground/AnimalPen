@@ -37,6 +37,10 @@
       "type": "patchouli:crafting",
       "recipe": "animal_pen:animal_pen_cherry",
       "recipe2": "animal_pen:animal_pen_pale_oak"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "animal_pen:animal_pen_poplar"
     }
   ]
 }
