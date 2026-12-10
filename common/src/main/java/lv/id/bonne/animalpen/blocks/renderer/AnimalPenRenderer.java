@@ -71,12 +71,12 @@ public class AnimalPenRenderer extends AbstractAnimalPenRenderer<AnimalPenTileEn
     @Override
     protected void configureAnimalPose(Mob animal, AnimalPenTileEntity tileEntity)
     {
-        super.configureAnimalPose(animal, tileEntity);
-
         if (animal.tickCount == tileEntity.getTickCounter())
         {
             return;
         }
+
+        super.configureAnimalPose(animal, tileEntity);
 
         Optional.ofNullable(AnimalPenMobAnimationsRegistry.ANIMAL_PEN_ANIMATIONS.get(animal.getType())).
             ifPresent(animator -> animator.animate(animal));
