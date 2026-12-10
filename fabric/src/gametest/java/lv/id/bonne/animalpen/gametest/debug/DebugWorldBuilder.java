@@ -988,6 +988,13 @@ public class DebugWorldBuilder
             // Colours without markings; markings stay random from spawning.
             intRange(variants, "Variant", 7);
         }
+        else if (type == EntityType.FROG)
+        {
+            // Spawned frogs take their variant from the biome, so the flat debug world gives only one.
+            variants.add(stringTag("variant", "minecraft:temperate"));
+            variants.add(stringTag("variant", "minecraft:warm"));
+            variants.add(stringTag("variant", "minecraft:cold"));
+        }
 
         return variants;
     }
