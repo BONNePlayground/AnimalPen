@@ -932,7 +932,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
         double[] position = context.computeOnClient(client ->
         {
             AbstractWidget target = widget.apply(client);
-            assertTrue(target != null && target.visible && target.active, what + " cannot be clicked: " + target);
+            assertTrue(target != null && target.isVisible() && target.active, what + " cannot be clicked: " + target);
             return center(client, target);
         });
 

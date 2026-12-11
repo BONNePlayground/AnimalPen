@@ -7,14 +7,12 @@
 package lv.id.bonne.animalpen.gametest;
 
 
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.config.Configuration;
-import lv.id.bonne.animalpen.gametest.util.Checks;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.gametest.util.TestPlayers;
@@ -104,17 +102,17 @@ public class ReloadGameTests
 
         try
         {
-            // performPrefixedCommand returns nothing since 1.20.3, so run it through the dispatcher for the result.
-            int result = server.getCommands().getDispatcher().
-                execute("animal_pen reload", server.createCommandSourceStack());
+            // performPrefixedCommand returns nothing, and since 26.4 the dispatcher is not public: take the result
+            // from the source's callback. Stays -1 if the command never finishes.
+            int[] results = {-1};
+            server.getCommands().performPrefixedCommand(
+                server.createCommandSourceStack().withCallback((success, value) -> results[0] = success ? value : 0),
+                "animal_pen reload");
+            int result = results[0];
 
             assertEquals(1, result, "/animal_pen reload result (is the config file there and valid?)");
             assertEquals(fileValue, AnimalPen.config().getMaximalAnimalCount(),
                 "maximal animal count after reload, changed only in memory to " + changed);
-        }
-        catch (CommandSyntaxException exception)
-        {
-            throw Checks.failure("/animal_pen reload could not be run: " + exception.getMessage());
         }
         finally
         {
