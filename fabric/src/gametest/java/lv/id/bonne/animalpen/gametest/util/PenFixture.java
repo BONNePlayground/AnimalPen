@@ -7,11 +7,14 @@
 package lv.id.bonne.animalpen.gametest.util;
 
 
+import java.nio.file.Path;
 import java.util.List;
+import java.util.UUID;
 
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
+import lv.id.bonne.animalpen.data.saveddata.IndividualPenStorage;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -40,6 +43,7 @@ import net.minecraft.world.level.block.FlowerBlock;
 import net.minecraft.world.level.block.SuspiciousEffectHolder;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -384,6 +388,17 @@ public final class PenFixture
             filter(entity -> entity.getItem().is(item)).
             mapToInt(entity -> entity.getItem().getCount()).
             sum();
+    }
+
+
+    /**
+     * Returns the file where variant storage with given id is saved.
+     */
+    public static Path variantStorageFile(ServerLevel level, UUID storageId)
+    {
+        return level.getServer().getWorldPath(LevelResource.ROOT).
+            resolve("data").
+            resolve(IndividualPenStorage.storageKey(storageId) + ".dat");
     }
 
 
