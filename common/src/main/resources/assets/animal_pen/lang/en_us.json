@@ -98,7 +98,6 @@
   "display.animal_pen.full_ready": "§aUse %1$s §ato collect %2$s",
   "display.animal_pen.full_protected": "%1$s §6Protected limit reached",
   "display.animal_pen.full_attack": "%1$s §2Attack to get %2$s",
-  "display.animal_pen.full_attack_empty": "%1$s §2Attack to get exp",
 
   "display.animal_pen.requires_pollen": "%1$s §cNeeds at least §2%3$d §cpollen",
   "display.animal_pen.requires_food": "%1$s §cNeeds at least 2 mobs",

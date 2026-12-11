@@ -16,6 +16,7 @@ import lv.id.bonne.animalpen.interaction.ingredient.CustomIngredient;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import static java.time.temporal.ChronoField.MINUTE_OF_HOUR;
 import static java.time.temporal.ChronoField.SECOND_OF_MINUTE;
@@ -99,6 +100,18 @@ public record TextEntry(
         resultPair[1] = this.getItemIcon(this.resultItem().getItems(), tick);
 
         return Pair.of(resultPair, translatedComponent);
+    }
+
+
+    /**
+     * Indicates if the only result of this line is the experience bottle, which stands for experience.
+     *
+     * @return true if result item is only the experience bottle.
+     */
+    public boolean isExperienceResult()
+    {
+        ItemStack[] items = this.resultItem().getItems();
+        return items.length == 1 && items[0].is(Items.EXPERIENCE_BOTTLE);
     }
 
 
