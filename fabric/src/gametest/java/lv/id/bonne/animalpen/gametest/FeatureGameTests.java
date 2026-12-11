@@ -29,6 +29,7 @@ import net.minecraft.core.component.DataComponents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -181,12 +182,12 @@ public class FeatureGameTests
         Mob cached = pen.getStoredAnimal().orElseThrow();
         CompoundTag withEffect = PenFixture.animalTag(pen);
         withEffect.put(PenFixture.MOOSHROOM_STEW_EFFECTS, expectedEffects);
-        cached.load(withEffect);
-        assertTrue(cached.saveWithoutId(new CompoundTag()).contains(PenFixture.MOOSHROOM_STEW_EFFECTS),
+        PenFixture.loadEntity(cached, withEffect);
+        assertTrue(PenFixture.saveEntity(cached).contains(PenFixture.MOOSHROOM_STEW_EFFECTS),
             "Mooshroom did not load a stew effect");
 
-        cached.load(PenFixture.animalTag(pen));
-        assertFalse(cached.saveWithoutId(new CompoundTag()).contains(PenFixture.MOOSHROOM_STEW_EFFECTS),
+        PenFixture.loadEntity(cached, PenFixture.animalTag(pen));
+        assertFalse(PenFixture.saveEntity(cached).contains(PenFixture.MOOSHROOM_STEW_EFFECTS),
             "Mooshroom reloaded from a tag without a stew effect kept the old effect");
 
         // Without an effect, the next bowl gives plain mushroom stew.
@@ -345,7 +346,8 @@ public class FeatureGameTests
     {
         ItemStack cage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.COW, 1);
         ListTag handItems = new ListTag();
-        handItems.add(new ItemStack(Items.DIAMOND_SWORD).save(helper.getLevel().registryAccess()));
+        handItems.add(ItemStack.CODEC.encodeStart(helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE),
+            new ItemStack(Items.DIAMOND_SWORD)).getOrThrow());
         handItems.add(new CompoundTag());
         PenFixture.editStorage(cage,
             tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).put("HandItems", handItems));

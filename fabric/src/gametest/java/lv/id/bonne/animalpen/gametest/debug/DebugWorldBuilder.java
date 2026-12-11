@@ -735,8 +735,8 @@ public class DebugWorldBuilder
                 try
                 {
                     mob.snapTo(pen.getBlockPos(), 0, 0);
-                    CompoundTag mobTag = mob.saveWithoutId(new CompoundTag());
-                    mob.load(mobTag.merge(patch));
+                    CompoundTag mobTag = PenFixture.saveEntity(mob);
+                    PenFixture.loadEntity(mob, mobTag.merge(patch));
                     AnimalPenVariantHelper.storeAnimalVariant(storage, mob, null, error -> {});
                 }
                 finally

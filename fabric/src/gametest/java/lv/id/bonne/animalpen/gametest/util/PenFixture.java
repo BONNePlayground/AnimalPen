@@ -27,6 +27,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -34,13 +35,12 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
@@ -54,6 +54,8 @@ import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.FlowerBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -119,8 +121,7 @@ public final class PenFixture
         }
 
         // Same as catching an animal (AbstractAnimalStorageItem).
-        CompoundTag animalTag = new CompoundTag();
-        mob.saveWithoutId(animalTag);
+        CompoundTag animalTag = saveEntity(mob);
         animalTag.remove("UUID");
         animalTag.remove("Pos");
         mob.discard();
@@ -379,15 +380,35 @@ public final class PenFixture
 
 
     /**
+     * The entity saved the way catching saves it (without id), as a tag. Since 1.21.6 entities save through
+     * ValueOutput.
+     */
+    public static CompoundTag saveEntity(Entity entity)
+    {
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, entity.registryAccess());
+        entity.saveWithoutId(output);
+        return output.buildResult();
+    }
+
+
+    /**
+     * Loads the tag into the entity (since 1.21.6 through ValueInput).
+     */
+    public static void loadEntity(Entity entity, CompoundTag tag)
+    {
+        entity.load(TagValueInput.create(ProblemReporter.DISCARDING, entity.registryAccess(), tag));
+    }
+
+
+    /**
      * Gives a horse an owner who is not loaded, the way taming does. Horses have no setter for an owner id since
      * 1.21.5, so the owner goes in through the saved data.
      */
     public static void setHorseOwner(AbstractHorse horse, UUID owner)
     {
-        CompoundTag tag = new CompoundTag();
-        horse.saveWithoutId(tag);
-        new EntityReference<LivingEntity>(owner).store(tag, "Owner");
-        horse.load(tag);
+        CompoundTag tag = saveEntity(horse);
+        tag.store("Owner", UUIDUtil.CODEC, owner);
+        loadEntity(horse, tag);
     }
 
 

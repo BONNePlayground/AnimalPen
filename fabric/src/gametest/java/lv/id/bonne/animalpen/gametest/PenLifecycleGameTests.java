@@ -25,6 +25,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
@@ -35,6 +36,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
 
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertEquals;
@@ -201,7 +203,7 @@ public class PenLifecycleGameTests
             throw Checks.failure("Second pen has no animal pen block entity");
         }
 
-        loaded.loadWithComponents(saved, helper.getLevel().registryAccess());
+        loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
 
         assertEquals(6, loaded.getAnimalCount(), "loaded animal count");
         assertTrue(loaded.getOwner().filter(owner::equals).isPresent(), "Loaded pen lost its owner");

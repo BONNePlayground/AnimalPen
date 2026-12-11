@@ -139,7 +139,9 @@ public class DataValidationGameTests
     {
         CaseReport report = new CaseReport("data/interaction_references");
         Collection<ResourceLocation> lootTables =
-            helper.getLevel().getServer().reloadableRegistries().getKeys(Registries.LOOT_TABLE);
+            helper.getLevel().getServer().reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE).listElementIds().
+                map(ResourceKey::location).
+                toList();
 
         AnimalPenInteractionRegistry.getAll().forEach((entityKey, interactions) ->
         {
