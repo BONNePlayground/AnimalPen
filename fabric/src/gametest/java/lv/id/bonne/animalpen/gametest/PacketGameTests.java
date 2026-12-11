@@ -27,6 +27,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -213,7 +214,7 @@ public class PacketGameTests
 
             for (DyeColor color : new DyeColor[] {DyeColor.WHITE, DyeColor.RED, DyeColor.BLUE})
             {
-                Sheep sheep = EntityType.SHEEP.create(helper.getLevel());
+                Sheep sheep = EntityType.SHEEP.create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
                 assertTrue(sheep != null, "Could not create a sheep");
                 sheep.setColor(color);
                 AnimalPenVariantHelper.storeAnimalVariant(storage, sheep, null, error -> {});

@@ -41,7 +41,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.animal.Fox;
 import net.minecraft.world.entity.animal.MushroomCow;
 import net.minecraft.world.entity.animal.Panda;
@@ -730,7 +730,7 @@ public class DebugWorldBuilder
         // Variants that spawning never gives (brown mooshroom), or gives only in some biomes or rarely.
         for (CompoundTag patch : knownVariants(this.level, type))
         {
-            if (type.create(this.level) instanceof Mob mob)
+            if (type.create(this.level, EntitySpawnReason.TRIGGERED) instanceof Mob mob)
             {
                 try
                 {
@@ -748,14 +748,14 @@ public class DebugWorldBuilder
 
         for (int i = 0; i < VARIANT_ATTEMPTS; i++)
         {
-            if (type.create(this.level) instanceof Mob mob)
+            if (type.create(this.level, EntitySpawnReason.TRIGGERED) instanceof Mob mob)
             {
                 try
                 {
                     mob.moveTo(pen.getBlockPos(), 0, 0);
                     mob.finalizeSpawn(this.level,
                         this.level.getCurrentDifficultyAt(pen.getBlockPos()),
-                        MobSpawnType.SPAWN_EGG,
+                        EntitySpawnReason.SPAWN_ITEM_USE,
                         null);
                     mob.ejectPassengers();
                     AnimalPenVariantHelper.storeAnimalVariant(storage, mob, null, error -> {});
@@ -948,14 +948,14 @@ public class DebugWorldBuilder
 
         if (type == EntityType.MOOSHROOM)
         {
-            for (MushroomCow.MushroomType mushroomType : MushroomCow.MushroomType.values())
+            for (MushroomCow.Variant mushroomType : MushroomCow.Variant.values())
             {
                 variants.add(stringTag("Type", mushroomType.getSerializedName()));
             }
         }
         else if (type == EntityType.FOX)
         {
-            for (Fox.Type foxType : Fox.Type.values())
+            for (Fox.Variant foxType : Fox.Variant.values())
             {
                 variants.add(stringTag("Type", foxType.getSerializedName()));
             }
@@ -1030,7 +1030,7 @@ public class DebugWorldBuilder
         {
             // Since 1.20.5 wolves take their variant from the biome too. Wolf variants are a datapack registry, so
             // this also lists variants added by datapacks.
-            registryKeys(variants, level.registryAccess().registryOrThrow(Registries.WOLF_VARIANT));
+            registryKeys(variants, level.registryAccess().lookupOrThrow(Registries.WOLF_VARIANT));
         }
 
         return variants;

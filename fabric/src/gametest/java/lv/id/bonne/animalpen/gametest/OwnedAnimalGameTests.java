@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
@@ -95,7 +96,7 @@ public class OwnedAnimalGameTests
      */
     private static boolean canHaveOwner(GameTestHelper helper, EntityType<?> type)
     {
-        Entity entity = type.create(helper.getLevel());
+        Entity entity = type.create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
         boolean result = entity instanceof TamableAnimal || entity instanceof AbstractHorse;
 
         if (entity != null)

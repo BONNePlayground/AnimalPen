@@ -39,6 +39,7 @@ import net.minecraft.stats.Stat;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.Mob;
@@ -1086,7 +1087,7 @@ public class FeatureGameTests
     public void sheepShowOneAttackLine(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.placePen(helper, PenKind.PEN);
-        Sheep sheep = EntityType.SHEEP.create(helper.getLevel());
+        Sheep sheep = EntityType.SHEEP.create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
         assertTrue(sheep != null, "Could not create a sheep");
         List<String> wrong = new ArrayList<>();
 
@@ -1133,7 +1134,7 @@ public class FeatureGameTests
 
     private static boolean storeSheepVariant(GameTestHelper helper, ItemStack storage, DyeColor color)
     {
-        Sheep sheep = EntityType.SHEEP.create(helper.getLevel());
+        Sheep sheep = EntityType.SHEEP.create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
         assertTrue(sheep != null, "Could not create a sheep");
 
         try

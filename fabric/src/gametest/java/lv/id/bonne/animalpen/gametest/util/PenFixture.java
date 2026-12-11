@@ -38,6 +38,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -107,7 +108,7 @@ public final class PenFixture
      */
     public static ItemStack createStorage(ServerLevel level, PenKind kind, EntityType<?> entityType, long amount)
     {
-        Entity entity = entityType.create(level);
+        Entity entity = entityType.create(level, EntitySpawnReason.TRIGGERED);
 
         if (!(entity instanceof Mob mob))
         {
@@ -290,7 +291,7 @@ public final class PenFixture
      */
     public static void attackBlock(ServerPlayer player, BlockPos pos)
     {
-        int maxHeight = player.level().getMaxBuildHeight();
+        int maxHeight = player.level().getMaxY() + 1;
 
         player.gameMode.handleBlockBreakAction(pos,
             ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK,
@@ -311,7 +312,8 @@ public final class PenFixture
      */
     public static void attackPen(ServerPlayer player, AbstractAnimalPenBlockEntity pen)
     {
-        player.getCooldowns().removeCooldown(player.getItemInHand(InteractionHand.MAIN_HAND).getItem());
+        player.getCooldowns().removeCooldown(
+            player.getCooldowns().getCooldownGroup(player.getItemInHand(InteractionHand.MAIN_HAND)));
         attackBlock(player, pen.getBlockPos());
     }
 

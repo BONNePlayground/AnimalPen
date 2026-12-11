@@ -129,7 +129,7 @@ public class PenBehaviourGameTests
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
             PenFixture.attackPen(player, pen);
             assertEquals(7L, pen.getAnimalCount(), "cows after a sword attack");
-            assertTrue(player.getCooldowns().isOnCooldown(Items.IRON_SWORD), "Sword has no cooldown after attack");
+            assertTrue(player.getCooldowns().isOnCooldown(new ItemStack(Items.IRON_SWORD)), "Sword has no cooldown after attack");
 
             // Clicking again at once, without waiting out the cooldown.
             PenFixture.attackBlock(player, pen.getBlockPos());

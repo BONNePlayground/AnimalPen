@@ -7,6 +7,9 @@
 package lv.id.bonne.animalpen.gametest.debug;
 
 
+import java.util.Set;
+
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -229,7 +232,7 @@ public final class ScenarioRunner
         if (source.getEntity() instanceof ServerPlayer player)
         {
             // Yaw 180 looks north, at the station.
-            player.teleportTo(source.getLevel(), viewPos.getX() + 0.5, viewPos.getY(), viewPos.getZ() + 0.5, 180, 20);
+            player.teleportTo(source.getLevel(), viewPos.getX() + 0.5, viewPos.getY(), viewPos.getZ() + 0.5, Set.of(), 180, 20, true);
         }
     }
 

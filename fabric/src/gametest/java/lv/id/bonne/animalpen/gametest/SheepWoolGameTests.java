@@ -111,7 +111,7 @@ public class SheepWoolGameTests
             throw new GameTestAssertException("No wool item " + id);
         }
 
-        return BuiltInRegistries.ITEM.get(id);
+        return BuiltInRegistries.ITEM.getValue(id);
     }
 
 

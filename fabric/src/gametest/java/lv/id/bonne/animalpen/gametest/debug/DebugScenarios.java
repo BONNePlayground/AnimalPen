@@ -38,6 +38,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.Parrot;
@@ -494,7 +495,7 @@ public class DebugScenarios
         plan.step(0, "reset: spawn a cow", () ->
         {
             this.cowsAround(cowPos).forEach(Entity::discard);
-            cow[0] = EntityType.COW.create(this.level);
+            cow[0] = EntityType.COW.create(this.level, EntitySpawnReason.TRIGGERED);
             assertTrue(cow[0] != null, "Could not create a cow");
             cow[0].moveTo(cowPos.getX() + 0.5, cowPos.getY(), cowPos.getZ() + 0.5, 0, 0);
             this.level.addFreshEntity(cow[0]);
@@ -841,7 +842,7 @@ public class DebugScenarios
         {
             this.animalsAround(type, spawnPos, 8).forEach(Entity::discard);
 
-            if (!(type.create(this.level) instanceof Mob mob))
+            if (!(type.create(this.level, EntitySpawnReason.TRIGGERED) instanceof Mob mob))
             {
                 throw new IllegalStateException("could not create the animal");
             }

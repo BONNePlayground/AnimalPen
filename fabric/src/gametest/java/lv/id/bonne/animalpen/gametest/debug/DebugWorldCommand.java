@@ -7,6 +7,9 @@
 package lv.id.bonne.animalpen.gametest.debug;
 
 
+import java.util.Set;
+
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -227,7 +230,7 @@ public class DebugWorldCommand implements ModInitializer
 
         if (source.getEntity() instanceof ServerPlayer player)
         {
-            player.teleportTo(source.getLevel(), start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0, 20);
+            player.teleportTo(source.getLevel(), start.getX() + 0.5, start.getY(), start.getZ() + 0.5, Set.of(), 0, 20, true);
         }
 
         source.sendSuccess(() -> Component.literal("Animal Pen debug world built: " + builder.summary()), true);

@@ -115,7 +115,7 @@ public class DataValidationGameTests
 
         for (ResourceKey<EntityType<?>> entityKey : allInteractions.keySet())
         {
-            EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE.getOrThrow(entityKey);
+            EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE.getValueOrThrow(entityKey);
             boolean storable = false;
 
             for (PenKind kind : PenKind.values())

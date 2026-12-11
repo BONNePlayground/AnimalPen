@@ -29,6 +29,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.animal.Turtle;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -85,7 +86,7 @@ public class RegressionGameTests
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 2);
         Container chest = placeChestBelowPen(helper);
         ServerLevel level = helper.getLevel();
-        Turtle turtle = EntityType.TURTLE.create(level);
+        Turtle turtle = EntityType.TURTLE.create(level, EntitySpawnReason.TRIGGERED);
 
         if (turtle == null)
         {
@@ -126,7 +127,7 @@ public class RegressionGameTests
             List<CompoundTag> variants = new ArrayList<>();
             variants.add(new CompoundTag());
             IndividualPenStorage.getOrCreate(level, penId).setVariants(variants);
-            dataStorage.save();
+            dataStorage.saveAndJoin();
 
             assertTrue(Files.exists(file), "Variant storage was not saved to " + file);
 
@@ -136,7 +137,7 @@ public class RegressionGameTests
             assertTrue(IndividualPenStorage.getOrCreate(level, penId).getVariants().isEmpty(),
                 "Deleted variant storage still returns old variants");
 
-            dataStorage.save();
+            dataStorage.saveAndJoin();
             assertFalse(Files.exists(file), "Deleted variant storage was written again on save");
         }
         finally
