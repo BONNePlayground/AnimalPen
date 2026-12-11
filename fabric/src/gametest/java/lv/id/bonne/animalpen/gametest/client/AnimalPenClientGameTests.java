@@ -18,7 +18,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import com.mojang.blaze3d.platform.Window;
 
@@ -42,7 +42,7 @@ import lv.id.bonne.animalpen.util.AnimalPenVariantHelper;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -110,9 +110,9 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
             // The start packet of the sync sets the real count; until then the registry can never look complete.
             server.runOnServer(server1 -> AnimalPenInteractionRegistry.setEntityCount(-1));
 
-            try (TestServerConnection connection = server.connect())
+            try (TestDedicatedServerConnection connection = server.connect())
             {
-                connection.getClientLevel().waitForChunksRender();
+                connection.waitForChunksRender();
 
                 server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f facing %.2f %.2f %.2f",
                     penPos.getX() - 1.5, penPos.getY(), penPos.getZ() + 0.5,
@@ -140,9 +140,9 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
             // Leave and join again: everything is sent again to the new session.
             server.runOnServer(server1 -> AnimalPenInteractionRegistry.setEntityCount(-1));
 
-            try (TestServerConnection connection = server.connect())
+            try (TestDedicatedServerConnection connection = server.connect())
             {
-                connection.getClientLevel().waitForChunksRender();
+                connection.waitForChunksRender();
                 rejoinSyncsAgain(context, server, serverInteractions, penPos);
             }
         }
@@ -359,7 +359,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
 
         for (int i = 0; i < 3; i++)
         {
-            context.getInput().pressKey(GLFW.GLFW_KEY_BACKSPACE);
+            context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
         }
 
         context.getInput().typeChars("2");
@@ -981,7 +981,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
     private static void clickAt(ClientGameTestContext context, double[] position)
     {
         context.getInput().setCursorPos(position[0], position[1]);
-        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
     }
 
 

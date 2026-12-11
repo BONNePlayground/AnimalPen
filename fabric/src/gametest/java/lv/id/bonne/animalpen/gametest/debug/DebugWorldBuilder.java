@@ -72,6 +72,7 @@ import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.WoodType;
@@ -834,7 +835,8 @@ public class DebugWorldBuilder
 
         if (this.level.getBlockEntity(pos) instanceof SignBlockEntity sign)
         {
-            sign.updateText(text -> text.setMessage(0, firstLine).setMessage(1, secondLine), true);
+            sign.updateText(text -> text.asMutable().setLine(0, firstLine).setLine(1, secondLine).asImmutable(),
+                SignTextSlot.FRONT);
             sign.setChanged();
             this.level.sendBlockUpdated(pos, sign.getBlockState(), sign.getBlockState(), Block.UPDATE_ALL);
         }
