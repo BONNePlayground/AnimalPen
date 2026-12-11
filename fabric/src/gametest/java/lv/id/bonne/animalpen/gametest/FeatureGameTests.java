@@ -739,7 +739,7 @@ public class FeatureGameTests
         RecipeManager recipes = helper.getLevel().getRecipeManager();
         Set<Item> craftable = new HashSet<>();
         recipes.getRecipes().forEach(recipe ->
-            craftable.add(recipe.getResultItem(helper.getLevel().registryAccess()).getItem()));
+            craftable.add(recipe.value().getResultItem(helper.getLevel().registryAccess()).getItem()));
 
         List<String> missing = new ArrayList<>();
 
