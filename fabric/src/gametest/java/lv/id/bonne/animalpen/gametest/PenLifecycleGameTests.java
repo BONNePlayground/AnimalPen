@@ -34,6 +34,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Cow;
@@ -318,7 +319,7 @@ public class PenLifecycleGameTests
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 2);
         ServerPlayer player = TestPlayers.create(helper, "PenTester");
         ItemStack cage = cowCage(helper, 2);
-        Cow cow = EntityType.COW.create(level);
+        Cow cow = EntityType.COW.create(level, EntitySpawnReason.TRIGGERED);
 
         if (cow == null)
         {
@@ -332,7 +333,7 @@ public class PenLifecycleGameTests
             assertTrue(AnimalPenVariantHelper.storeAnimalVariant(cage, cow, null, error -> {}),
                 "Cow variant was not stored in the cage");
             cageStorage = cage.get(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get()).key();
-            level.getServer().overworld().getDataStorage().save();
+            level.getServer().overworld().getDataStorage().saveAndJoin();
             Path file = PenFixture.variantStorageFile(level, cageStorage);
             assertTrue(Files.exists(file), "Cage variant storage was not saved to " + file);
 

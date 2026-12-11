@@ -40,6 +40,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.stats.Stat;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
@@ -61,6 +62,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.SuspiciousStewEffects;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FlowerBlock;
@@ -767,10 +769,11 @@ public class FeatureGameTests
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void everyItemHasRecipe(GameTestHelper helper)
     {
-        RecipeManager recipes = helper.getLevel().getRecipeManager();
+        RecipeManager recipes = helper.getLevel().recipeAccess();
+        ContextMap context = SlotDisplayContext.fromLevel(helper.getLevel());
         Set<Item> craftable = new HashSet<>();
-        recipes.getRecipes().forEach(recipe ->
-            craftable.add(recipe.value().getResultItem(helper.getLevel().registryAccess()).getItem()));
+        recipes.getRecipes().forEach(recipe -> recipe.value().display().forEach(display ->
+            display.result().resolveForStacks(context).forEach(stack -> craftable.add(stack.getItem()))));
 
         List<String> missing = new ArrayList<>();
 
@@ -779,7 +782,7 @@ public class FeatureGameTests
             filter(id -> !id.getPath().matches(".*(exposed|weathered|oxidized|waxed).*")).
             forEach(id ->
             {
-                if (!craftable.contains(BuiltInRegistries.ITEM.get(id)))
+                if (!craftable.contains(BuiltInRegistries.ITEM.getValue(id)))
                 {
                     missing.add(id.toString());
                 }
