@@ -21,6 +21,8 @@ import org.lwjgl.glfw.GLFW;
 
 import com.mojang.blaze3d.platform.Window;
 
+import lv.id.bonne.animalpen.blocks.AnimalPenBlock;
+import lv.id.bonne.animalpen.blocks.AnimalPenBlock.Decoration;
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.client.screens.VariantScreenSelection;
 import lv.id.bonne.animalpen.client.screens.VariantsConfigScreen;
@@ -55,6 +57,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -114,6 +117,18 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
                 configScreenSavesSettings(context, server, penPos);
 
                 context.setScreen(() -> null);
+
+                reloadResendsInteractions(context, server, serverInteractions);
+                variantScreenOpensOnlyWhenItShould(context, server, penPos);
+            }
+
+            // Leave and join again: everything is sent again to the new session.
+            server.runOnServer(server1 -> AnimalPenInteractionRegistry.setEntityCount(-1));
+
+            try (TestServerConnection connection = server.connect())
+            {
+                connection.getClientWorld().waitForChunksRender();
+                rejoinSyncsAgain(context, server, serverInteractions, penPos);
             }
         }
     }
@@ -196,8 +211,9 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
 
 
     /**
-     * The decoration panel lists the pen's decorations and a click changes the pen's block; the cooldown panel opens
-     * and closes (it renders the pen's shearing cooldown) without closing the screen.
+     * The decoration panel lists the pen's decorations, and clicking one applies exactly that decoration to the pen,
+     * on the server and on the client. The cooldown panel opens and closes (it renders the pen's shearing cooldown)
+     * without closing the screen.
      */
     private static void variantScreenPanelsWork(ClientGameTestContext context,
         TestDedicatedServerContext server,
@@ -209,12 +225,29 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
             client -> decorationButtons(client.screen).size() >= 2,
             "Decoration panel shows less than 2 decorations");
 
-        BlockState before = server.computeOnServer(server1 -> server1.overworld().getBlockState(penPos));
-        click(context, client -> decorationButtons(client.screen).getLast(), "last decoration");
+        Decoration current = server.computeOnServer(server1 -> decoration(server1.overworld().getBlockState(penPos)));
+
+        // A decoration the pen does not have yet, as listed on the panel.
+        Decoration chosen = context.computeOnClient(client -> decorationButtons(client.screen).stream().
+            map(button -> decoration(buttonState(button))).
+            filter(value -> value != current).
+            findFirst().
+            orElseThrow(() -> new AssertionError("Decoration panel shows only the current decoration " + current)));
+
+        click(context,
+            client -> decorationButtons(client.screen).stream().
+                filter(button -> decoration(buttonState(button)) == chosen).
+                findFirst().
+                orElse(null),
+            "decoration " + chosen);
 
         waitForServer(context, server,
-            server1 -> !server1.overworld().getBlockState(penPos).equals(before),
-            "Clicking a decoration did not change the pen block on the server");
+            server1 -> decoration(server1.overworld().getBlockState(penPos)) == chosen,
+            "Clicking decoration " + chosen + " did not apply it to the pen on the server (it has " + current + ")");
+        waitForClient(context,
+            client -> decoration(client.level.getBlockState(penPos)) == chosen,
+            client -> "Pen on the client shows decoration " + decoration(client.level.getBlockState(penPos)) +
+                ", not the clicked " + chosen);
 
         click(context, client -> screenField(client.screen, "cooldownButton"), "cooldown panel button");
         context.waitTicks(5);
@@ -294,13 +327,149 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
     }
 
 
+    /**
+     * {@code /reload} reloads the interactions on the server and sends them again to every player
+     * (PlayerListReloadMixin); the client clears its copy and gets the full set again.
+     */
+    private static void reloadResendsInteractions(ClientGameTestContext context,
+        TestDedicatedServerContext server,
+        Map<ResourceKey<EntityType<?>>, List<String>> serverInteractions)
+    {
+        server.runOnServer(server1 -> AnimalPenInteractionRegistry.setEntityCount(-1));
+        server.runCommand("reload");
+
+        waitForClient(context,
+            client -> AnimalPenInteractionRegistry.containsAllEntities(),
+            "Client did not get all interactions again after /reload");
+
+        Map<ResourceKey<EntityType<?>>, List<String>> clientInteractions =
+            context.computeOnClient(client -> interactionIds());
+        assertTrue(serverInteractions.equals(clientInteractions),
+            "Interactions on the client after /reload differ from the server: " + serverInteractions.size() +
+                " animals on the server, " + clientInteractions.size() + " on the client");
+    }
+
+
+    /**
+     * The variant screen opens only for a click with an empty hand, not crouching, on a pen with animals
+     * (AnimalPenClient). Holding an item, crouching or clicking an empty pen opens nothing; crouching takes the cage
+     * out of the pen instead, and clicking the pen with it puts the animals back. The same click with an empty hand
+     * still opens the screen, so the refused clicks did reach the pen.
+     */
+    private static void variantScreenOpensOnlyWhenItShould(ClientGameTestContext context,
+        TestDedicatedServerContext server,
+        BlockPos penPos)
+    {
+        long animals = server.computeOnServer(server1 -> serverPen(server1, penPos).getAnimalCount());
+
+        // Holding an item (a stick has no sheep interaction).
+        server.runOnServer(server1 -> firstPlayer(server1).getInventory().setItem(0, new ItemStack(Items.STICK)));
+        waitForClient(context,
+            client -> client.player.getMainHandItem().is(Items.STICK),
+            "Client did not get the stick in hand");
+        assertNoScreenAfterUse(context, penPos, "when clicking the pen with a stick");
+
+        server.runOnServer(server1 -> firstPlayer(server1).getInventory().setItem(0, ItemStack.EMPTY));
+        waitForClient(context,
+            client -> client.player.getMainHandItem().isEmpty(),
+            "Client still holds the stick");
+
+        // Crouching with an empty hand takes the cage out of the pen instead.
+        context.getInput().holdKey(options -> options.keyShift);
+
+        try
+        {
+            waitForClient(context, client -> client.player.isCrouching(), "Player does not crouch");
+            assertNoScreenAfterUse(context, penPos, "when clicking the pen while crouching");
+        }
+        finally
+        {
+            context.getInput().releaseKey(options -> options.keyShift);
+        }
+
+        waitForClient(context, client -> !client.player.isCrouching(), "Player still crouches");
+        waitForClient(context,
+            client -> PenFixture.storedAmount(client.player.getMainHandItem()) == animals,
+            client -> "Crouching with an empty hand did not take the cage with " + animals + " animals out of " +
+                "the pen; hand holds " + client.player.getMainHandItem());
+
+        // A pen without animals (holding the cage would put it in, so the hand is emptied first).
+        server.runOnServer(server1 -> firstPlayer(server1).getInventory().setItem(SPARE_SLOT,
+            firstPlayer(server1).getInventory().removeItemNoUpdate(0)));
+        waitForClient(context,
+            client -> client.player.getMainHandItem().isEmpty(),
+            "Client still holds the cage");
+        assertNoScreenAfterUse(context, emptyPenPos(penPos), "when clicking an empty pen");
+
+        // Put the cage back: clicking the pen with it deposits the animals again.
+        server.runOnServer(server1 -> firstPlayer(server1).getInventory().setItem(0,
+            firstPlayer(server1).getInventory().removeItemNoUpdate(SPARE_SLOT)));
+        waitForClient(context,
+            client -> PenFixture.storedAmount(client.player.getMainHandItem()) == animals,
+            "Client did not get the cage back in hand");
+        useOnBlock(context, penPos);
+
+        waitForServer(context, server,
+            server1 -> serverPen(server1, penPos).getAnimalCount() == animals,
+            "Clicking the pen with its cage did not put the " + animals + " animals back");
+        waitForClient(context,
+            client -> client.player.getMainHandItem().isEmpty(),
+            "Hand is not empty after putting the cage back");
+        context.waitTicks(5);
+
+        // The same click with an empty hand opens it.
+        openVariantScreen(context, penPos);
+        context.setScreen(() -> null);
+    }
+
+
+    /**
+     * After leaving and joining again, the new session gets the interactions, the pen and the inventory again.
+     */
+    private static void rejoinSyncsAgain(ClientGameTestContext context,
+        TestDedicatedServerContext server,
+        Map<ResourceKey<EntityType<?>>, List<String>> serverInteractions,
+        BlockPos penPos)
+    {
+        waitForClient(context,
+            client -> AnimalPenInteractionRegistry.containsAllEntities(),
+            "Client did not get all interactions after joining again");
+
+        Map<ResourceKey<EntityType<?>>, List<String>> clientInteractions =
+            context.computeOnClient(client -> interactionIds());
+        assertTrue(serverInteractions.equals(clientInteractions),
+            "Interactions on the client after joining again differ from the server");
+
+        long serverAnimals = server.computeOnServer(server1 -> serverPen(server1, penPos).getAnimalCount());
+
+        waitForClient(context,
+            client -> clientPen(client, penPos) != null && clientPen(client, penPos).getStoredAnimal().isPresent(),
+            "Client pen has no animal after joining again");
+
+        context.runOnClient(client ->
+        {
+            assertEquals(serverAnimals, clientPen(client, penPos).getAnimalCount(),
+                "animals in the pen on the client after joining again");
+
+            StoredMob storedMob = client.player.getInventory().getItem(CAGE_SLOT).
+                get(AnimalPenDataComponentRegistry.MOB_COMPONENT.get());
+            assertTrue(storedMob != null && storedMob.tag().getByte("Color") == DyeColor.RED.getId(),
+                "Cage in the client inventory lost its red sheep after joining again");
+        });
+
+        // The screens work in the new session too.
+        openVariantScreen(context, penPos);
+        context.setScreen(() -> null);
+    }
+
+
 // ---------------------------------------------------------------------
 // Section: Server setup
 // ---------------------------------------------------------------------
 
 
     /**
-     * Places a pen next to the world spawn with white sheep, three sheep variants and a running shearing cooldown.
+     * Places a pen next to the world spawn (and an empty one next to it) with white sheep, three sheep variants and a running shearing cooldown.
      */
     private static BlockPos buildPen(MinecraftServer server)
     {
@@ -308,6 +477,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
         BlockPos penPos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, level.getSharedSpawnPos().east(2));
 
         level.setBlock(penPos, PenKind.PEN.block().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(emptyPenPos(penPos), PenKind.PEN.block().defaultBlockState(), Block.UPDATE_ALL);
 
         if (!(level.getBlockEntity(penPos) instanceof AbstractAnimalPenBlockEntity pen))
         {
@@ -332,6 +502,15 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
         level.sendBlockUpdated(penPos, pen.getBlockState(), pen.getBlockState(), Block.UPDATE_ALL);
 
         return penPos;
+    }
+
+
+    /**
+     * A second pen, left empty, that the player standing next to the first pen can reach.
+     */
+    private static BlockPos emptyPenPos(BlockPos penPos)
+    {
+        return penPos.north(2);
     }
 
 
@@ -380,18 +559,45 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
      */
     private static void openVariantScreen(ClientGameTestContext context, BlockPos penPos)
     {
-        // Turn the camera to the pen, like moving the mouse (the client does not take the pitch from tp ... facing).
-        context.runOnClient(client -> client.player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(penPos)));
+        useOnBlock(context, penPos);
+        context.waitForScreen(VariantScreenSelection.class);
+    }
+
+
+    /**
+     * Turns the camera to the block, like moving the mouse (the client does not take the pitch from tp ... facing),
+     * and presses the use key once the crosshair is on it.
+     */
+    private static void useOnBlock(ClientGameTestContext context, BlockPos pos)
+    {
+        context.runOnClient(client -> client.player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(pos)));
 
         waitForClient(context,
             client -> client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK &&
-                hit.getBlockPos().equals(penPos),
-            client -> "Player at " + client.player.position() + " does not look at the pen at " +
-                penPos.toShortString() + " but at " + (client.hitResult instanceof BlockHitResult hit ?
+                hit.getBlockPos().equals(pos),
+            client -> "Player at " + client.player.position() + " does not look at the block at " +
+                pos.toShortString() + " but at " + (client.hitResult instanceof BlockHitResult hit ?
                 hit.getType() + " " + hit.getBlockPos().toShortString() : client.hitResult));
 
         context.getInput().pressKey(options -> options.keyUse);
-        context.waitForScreen(VariantScreenSelection.class);
+    }
+
+
+    /**
+     * Uses the block and checks on every following tick that no screen opened. Checking only at the end would miss
+     * a screen that opens and closes itself again (the variant screen closes when its pen becomes empty).
+     */
+    private static void assertNoScreenAfterUse(ClientGameTestContext context, BlockPos pos, String when)
+    {
+        useOnBlock(context, pos);
+
+        for (int tick = 0; tick < 10; tick++)
+        {
+            context.waitTick();
+
+            String screen = context.computeOnClient(client -> client.screen == null ? null : client.screen.toString());
+            assertTrue(screen == null, "A screen opened " + when + ": " + screen);
+        }
     }
 
 
@@ -458,6 +664,33 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
             (widget.getX() + widget.getWidth() / 2.0) * scaleX,
             (widget.getY() + widget.getHeight() / 2.0) * scaleY
         };
+    }
+
+
+    /**
+     * Decoration of an animal pen block state; null for other blocks.
+     */
+    private static Decoration decoration(BlockState state)
+    {
+        return state.hasProperty(AnimalPenBlock.DECORATION) ? state.getValue(AnimalPenBlock.DECORATION) : null;
+    }
+
+
+    /**
+     * Block state a decoration button applies. The button keeps it private, so it is read by field name.
+     */
+    private static BlockState buttonState(DecorationButton button)
+    {
+        try
+        {
+            Field field = DecorationButton.class.getDeclaredField("blockState");
+            field.setAccessible(true);
+            return (BlockState) field.get(button);
+        }
+        catch (ReflectiveOperationException exception)
+        {
+            throw new IllegalStateException("DecorationButton has no blockState field", exception);
+        }
     }
 
 
@@ -590,6 +823,11 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
      * Hotbar slot of the cage given to the player; the selected slot 0 stays empty to open the variant screen.
      */
     private static final int CAGE_SLOT = 1;
+
+    /**
+     * Hotbar slot where the pen's own cage waits while the hand must be empty.
+     */
+    private static final int SPARE_SLOT = 2;
 
     private static final int TIMEOUT_TICKS = 200;
 }
