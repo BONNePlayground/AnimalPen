@@ -246,7 +246,7 @@ public class PenLifecycleGameTests
 
         CompoundTag saved = pen.saveWithoutMetadata(helper.getLevel().registryAccess());
         AbstractAnimalPenBlockEntity loaded = secondPen(helper);
-        loaded.loadWithComponents(saved, helper.getLevel().registryAccess());
+        loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
 
         assertEquals(3, loaded.getAnimalCount(), "loaded sheep count");
         assertEquals(DyeColor.BLACK.getId(), PenFixture.animalTag(loaded).getByteOr("Color", (byte) 0), "loaded sheep colour");
