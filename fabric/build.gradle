@@ -73,6 +73,17 @@ loom {
             runDir "build/gametest"
         }
 
+        // Game client that runs the client game tests (`fabric-client-gametest` entrypoints): it starts its own
+        // dedicated server, joins it and uses the screens with simulated input, then exits with non-zero code on
+        // failure. Opens a game window. Run with `gradlew :fabric:runClientGametest`.
+        clientGametest {
+            client()
+            name "Client Game Test"
+            source sourceSets.gametest
+            vmArg "-Dfabric.client.gametest"
+            runDir "run/clientgametest/$minecraft_version"
+        }
+
         // Dedicated server with the gametest source set (`/animalpen_debug`), in its own folder with a flat world
         // on port 25570 (see server.properties written below), so it does not touch the normal server.
         debugServer {

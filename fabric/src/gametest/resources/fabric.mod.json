@@ -23,6 +23,9 @@
       "lv.id.bonne.animalpen.gametest.ReloadGameTests",
       "lv.id.bonne.animalpen.gametest.OwnedAnimalGameTests",
       "lv.id.bonne.animalpen.gametest.FeatureGameTests"
+    ],
+    "fabric-client-gametest": [
+      "lv.id.bonne.animalpen.gametest.client.AnimalPenClientGameTests"
     ]
   },
   "depends": {
