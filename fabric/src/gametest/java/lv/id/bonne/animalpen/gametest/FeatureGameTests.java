@@ -29,7 +29,7 @@ import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -716,7 +716,7 @@ public class FeatureGameTests
             assertEquals(1, storages.size(), name + " storage items dropped");
             assertEquals(3, PenFixture.storedAmount(storages.get(0)), "animals in dropped " + name + " storage item");
             assertTrue(PenFixture.storedEntityId(storages.get(0)).
-                    equals(Registry.ENTITY_TYPE.getKey(testCase.entityType()).toString()),
+                    equals(BuiltInRegistries.ENTITY_TYPE.getKey(testCase.entityType()).toString()),
                 "Dropped " + name + " storage item lost its animals");
 
             PenFixture.clearDroppedItems(helper);
@@ -739,12 +739,12 @@ public class FeatureGameTests
 
         List<String> missing = new ArrayList<>();
 
-        Registry.ITEM.keySet().stream().
+        BuiltInRegistries.ITEM.keySet().stream().
             filter(id -> AnimalPen.MOD_ID.equals(id.getNamespace())).
             filter(id -> !id.getPath().matches(".*(exposed|weathered|oxidized|waxed).*")).
             forEach(id ->
             {
-                if (!craftable.contains(Registry.ITEM.get(id)))
+                if (!craftable.contains(BuiltInRegistries.ITEM.get(id)))
                 {
                     missing.add(id.toString());
                 }
