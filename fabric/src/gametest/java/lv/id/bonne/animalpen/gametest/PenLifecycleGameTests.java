@@ -19,6 +19,7 @@ import lv.id.bonne.animalpen.data.saveddata.IndividualPenStorage;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.gametest.util.TestPlayers;
+import lv.id.bonne.animalpen.items.component.StoredMobVariantKey;
 import lv.id.bonne.animalpen.registries.AnimalPenDataComponentRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
@@ -234,13 +235,16 @@ public class PenLifecycleGameTests
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.SHEEP, 3);
 
-        PenFixture.animalTag(pen).putByte("Color", (byte) DyeColor.BLACK.getId());
-        PenFixture.storageTag(pen).getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
-            putInt(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, 2);
+        PenFixture.editStorage(PenFixture.storage(pen), tag ->
+        {
+            tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) DyeColor.BLACK.getId());
+            tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+                putInt(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, 2);
+        });
 
-        CompoundTag saved = pen.saveWithoutMetadata();
+        CompoundTag saved = pen.saveWithoutMetadata(helper.getLevel().registryAccess());
         AbstractAnimalPenBlockEntity loaded = secondPen(helper);
-        loaded.load(saved);
+        loaded.loadWithComponents(saved, helper.getLevel().registryAccess());
 
         assertEquals(3, loaded.getAnimalCount(), "loaded sheep count");
         assertEquals(DyeColor.BLACK.getId(), PenFixture.animalTag(loaded).getByte("Color"), "loaded sheep colour");
@@ -263,7 +267,7 @@ public class PenLifecycleGameTests
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 6);
         ServerPlayer player = TestPlayers.create(helper, "PenTester");
-        setCooldowns(pen, "feeding", 500);
+        setCooldowns(PenFixture.storage(pen), cooldownTag("feeding", 500));
 
         PenFixture.setCrouching(player, true);
         assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(AnimalPensItemRegistry.ANIMAL_CAGE.get())),
@@ -286,15 +290,14 @@ public class PenLifecycleGameTests
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 2);
         ServerPlayer player = TestPlayers.create(helper, "PenTester");
-        setCooldowns(pen, "feeding", 100);
-        PenFixture.cooldowns(pen).putLong("milk", 800);
+        CompoundTag penCooldowns = cooldownTag("feeding", 100);
+        penCooldowns.putLong("milk", 800);
+        setCooldowns(PenFixture.storage(pen), penCooldowns);
 
         ItemStack cage = cowCage(helper, 3);
-        CompoundTag cageCooldowns = new CompoundTag();
-        cageCooldowns.putLong("feeding", 900);
+        CompoundTag cageCooldowns = cooldownTag("feeding", 900);
         cageCooldowns.putLong("milk", 50);
-        cage.getOrCreateTag().getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
-            put(AnimalPenCompoundTags.TAG_COOLDOWN, cageCooldowns);
+        setCooldowns(cage, cageCooldowns);
 
         assertTrue(PenFixture.useOnPen(helper, player, cage), "Cage of cows did not merge into pen");
         assertEquals(5, pen.getAnimalCount(), "cows in pen after merge");
@@ -328,7 +331,7 @@ public class PenLifecycleGameTests
         {
             assertTrue(AnimalPenVariantHelper.storeAnimalVariant(cage, cow, null, error -> {}),
                 "Cow variant was not stored in the cage");
-            cageStorage = cage.getOrCreateTag().getUUID(AnimalPenCompoundTags.TAG_STORAGE_ID);
+            cageStorage = cage.get(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get()).key();
             level.getServer().overworld().getDataStorage().save();
             Path file = PenFixture.variantStorageFile(level, cageStorage);
             assertTrue(Files.exists(file), "Cage variant storage was not saved to " + file);
@@ -336,7 +339,7 @@ public class PenLifecycleGameTests
             assertTrue(PenFixture.useOnPen(helper, player, cage), "Cage of cows did not merge into pen");
 
             assertFalse(Files.exists(file), "Merged cage variant storage file was not deleted");
-            assertFalse(hand(player).getOrCreateTag().contains(AnimalPenCompoundTags.TAG_STORAGE_ID),
+            assertFalse(hand(player).has(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get()),
                 "Merged cage still points to variant storage");
             assertEquals(1, AnimalPenVariantHelper.getAnimalVariants(pen.getInventory().getItem(0), level).
                 map(storage -> storage.getVariants().size()).orElse(0), "variants in pen after merge");
@@ -350,11 +353,12 @@ public class PenLifecycleGameTests
                 IndividualPenStorage.delete(level, cageStorage);
             }
 
-            CompoundTag penTag = PenFixture.storageTag(pen);
+            StoredMobVariantKey penVariants =
+                PenFixture.storage(pen).get(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get());
 
-            if (penTag.hasUUID(AnimalPenCompoundTags.TAG_STORAGE_ID))
+            if (penVariants != null)
             {
-                IndividualPenStorage.delete(level, penTag.getUUID(AnimalPenCompoundTags.TAG_STORAGE_ID));
+                IndividualPenStorage.delete(level, penVariants.key());
             }
         }
 
@@ -477,22 +481,27 @@ public class PenLifecycleGameTests
     }
 
 
-    /**
-     * Creates the cooldown tag in the live animal data of the pen with one cooldown. A filled pen has no cooldown
-     * tag until something starts a cooldown.
-     */
-    private static void setCooldowns(AbstractAnimalPenBlockEntity pen, String key, long ticks)
+    private static CompoundTag cooldownTag(String key, long ticks)
     {
         CompoundTag cooldowns = new CompoundTag();
         cooldowns.putLong(key, ticks);
-        PenFixture.storageTag(pen).getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
-            put(AnimalPenCompoundTags.TAG_COOLDOWN, cooldowns);
+        return cooldowns;
+    }
+
+
+    /**
+     * Replaces the cooldowns of the animals in the storage item.
+     */
+    private static void setCooldowns(ItemStack storage, CompoundTag cooldowns)
+    {
+        PenFixture.editStorage(storage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+            put(AnimalPenCompoundTags.TAG_COOLDOWN, cooldowns));
     }
 
 
     private static CompoundTag cageCooldowns(ItemStack cage)
     {
-        return cage.getOrCreateTag().
+        return PenFixture.readStorage(cage).
             getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
             getCompound(AnimalPenCompoundTags.TAG_COOLDOWN);
     }

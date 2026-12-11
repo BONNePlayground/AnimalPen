@@ -606,7 +606,7 @@ public class FeatureGameTests
         assertEquals(added, PenFixture.storageTag(aquarium).getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
             getInt(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT), "stored last feeding amount");
         assertTrue(cooldown > 0, "Feeding turtles has no cooldown");
-        assertEquals(0, PenFixture.countDropped(helper, Items.SCUTE), "scutes before the cooldown ended");
+        assertEquals(0, PenFixture.countDropped(helper, Items.TURTLE_SCUTE), "scutes before the cooldown ended");
 
         for (long tick = 0; tick <= cooldown; tick++)
         {
@@ -614,7 +614,7 @@ public class FeatureGameTests
         }
 
         assertFalse(PenFixture.cooldowns(aquarium).contains("feeding"), "Feeding cooldown did not end");
-        assertEquals(added, PenFixture.countDropped(helper, Items.SCUTE), "scutes after the feeding cooldown");
+        assertEquals(added, PenFixture.countDropped(helper, Items.TURTLE_SCUTE), "scutes after the feeding cooldown");
 
         PenFixture.clearDroppedItems(helper);
         helper.succeed();
