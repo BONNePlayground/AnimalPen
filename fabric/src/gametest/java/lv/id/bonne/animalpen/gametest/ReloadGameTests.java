@@ -14,14 +14,13 @@ import java.util.concurrent.CompletableFuture;
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.config.Configuration;
+import lv.id.bonne.animalpen.gametest.util.Checks;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.gametest.util.TestPlayers;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,7 +44,7 @@ public class ReloadGameTests
     /**
      * After a data pack reload every animal still has the same interactions, and a pen still works.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "animal_pen_reload_datapacks", timeoutTicks = 200)
+    @GameTest(environment = "animal_pen_gametest:reload_datapacks", maxTicks = 200)
     public void datapackReloadKeepsInteractions(GameTestHelper helper)
     {
         MinecraftServer server = helper.getLevel().getServer();
@@ -92,7 +91,7 @@ public class ReloadGameTests
      * {@code /animal_pen reload} reads the config file again: a value changed only in memory goes back to the
      * file's value.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "animal_pen_reload_config")
+    @GameTest(environment = "animal_pen_gametest:reload_config", maxTicks = 100)
     public void configReloadCommandReadsFile(GameTestHelper helper)
     {
         MinecraftServer server = helper.getLevel().getServer();
@@ -114,7 +113,7 @@ public class ReloadGameTests
         }
         catch (CommandSyntaxException exception)
         {
-            throw new GameTestAssertException("/animal_pen reload could not be run: " + exception.getMessage());
+            throw Checks.failure("/animal_pen reload could not be run: " + exception.getMessage());
         }
         finally
         {

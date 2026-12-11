@@ -520,7 +520,7 @@ public class DebugWorldBuilder
         {
             DyeColor color = i == 0 ? DyeColor.WHITE : DyeColor.BLACK;
             ItemStack storage = PenFixture.createStorage(this.level, PenKind.PEN, EntityType.SHEEP, 4);
-            PenFixture.editStorage(storage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).
+            PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).
                 putByte("Color", (byte) color.getId()));
 
             AbstractAnimalPenBlockEntity pen =
@@ -650,7 +650,7 @@ public class DebugWorldBuilder
     {
         ItemStack storage = PenFixture.createStorage(level, PenKind.PEN, EntityType.MOOSHROOM, amount);
         PenFixture.editStorage(storage,
-            tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putString("Type", mooshroomType));
+            tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).putString("Type", mooshroomType));
         return storage;
     }
 
@@ -734,7 +734,7 @@ public class DebugWorldBuilder
             {
                 try
                 {
-                    mob.moveTo(pen.getBlockPos(), 0, 0);
+                    mob.snapTo(pen.getBlockPos(), 0, 0);
                     CompoundTag mobTag = mob.saveWithoutId(new CompoundTag());
                     mob.load(mobTag.merge(patch));
                     AnimalPenVariantHelper.storeAnimalVariant(storage, mob, null, error -> {});
@@ -752,7 +752,7 @@ public class DebugWorldBuilder
             {
                 try
                 {
-                    mob.moveTo(pen.getBlockPos(), 0, 0);
+                    mob.snapTo(pen.getBlockPos(), 0, 0);
                     mob.finalizeSpawn(this.level,
                         this.level.getCurrentDifficultyAt(pen.getBlockPos()),
                         EntitySpawnReason.SPAWN_ITEM_USE,
@@ -860,7 +860,11 @@ public class DebugWorldBuilder
         }
         else
         {
-            Clearable.tryClear(blockEntity);
+            if (blockEntity instanceof Clearable clearable)
+            {
+                clearable.clearContent();
+            }
+
         }
 
         if (belowGround)
@@ -1018,13 +1022,14 @@ public class DebugWorldBuilder
         }
         else if (type == EntityType.CAT)
         {
-            // Cats save their variant as a registry key (since 1.19), not the old CatType number.
-            registryKeys(variants, BuiltInRegistries.CAT_VARIANT);
+            // Cats save their variant as a registry key (since 1.19), not the old CatType number. A datapack registry
+            // since 1.21.5, like frog variants.
+            registryKeys(variants, level.registryAccess().lookupOrThrow(Registries.CAT_VARIANT));
         }
         else if (type == EntityType.FROG)
         {
             // Spawned frogs take their variant from the biome, so the flat debug world gives only one.
-            registryKeys(variants, BuiltInRegistries.FROG_VARIANT);
+            registryKeys(variants, level.registryAccess().lookupOrThrow(Registries.FROG_VARIANT));
         }
         else if (type == EntityType.WOLF)
         {

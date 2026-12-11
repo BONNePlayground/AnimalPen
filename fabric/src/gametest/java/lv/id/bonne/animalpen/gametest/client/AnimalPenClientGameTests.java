@@ -60,7 +60,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -219,7 +219,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
 
             assertTrue(storedMob != null && storedMob.entityType() == EntityType.SHEEP,
                 "Cage in the client inventory has no sheep: " + cage);
-            assertEquals((int) DyeColor.RED.getId(), (int) storedMob.tag().getByte("Color"),
+            assertEquals((int) DyeColor.RED.getId(), (int) storedMob.tag().getByteOr("Color", (byte) 0),
                 "sheep colour in the cage on the client (mob tag sent over the network)");
             assertTrue(storedData != null && storedData.animalCount() == CAGE_ANIMALS,
                 "Cage in the client inventory lost its animal count: " + storedData);
@@ -607,7 +607,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
         assertEquals((long) DyeColor.values().length, (long) variants, "variants in the pen after adding every colour");
 
         DyeColor lastColor = server.computeOnServer(server1 -> DyeColor.byId(
-            serverPen(server1, penPos).getEntityVariants().getCompound(variants - 1).getByte("Color")));
+            serverPen(server1, penPos).getEntityVariants().getCompoundOrEmpty(variants - 1).getByteOr("Color", (byte) 0)));
 
         openVariantScreen(context, penPos);
         waitForClient(context,
@@ -767,7 +767,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
 
             StoredMob storedMob = client.player.getInventory().getItem(CAGE_SLOT).
                 get(AnimalPenDataComponentRegistry.MOB_COMPONENT.get());
-            assertTrue(storedMob != null && storedMob.tag().getByte("Color") == DyeColor.RED.getId(),
+            assertTrue(storedMob != null && storedMob.tag().getByteOr("Color", (byte) 0) == DyeColor.RED.getId(),
                 "Cage in the client inventory lost its red sheep after joining again");
         });
 
@@ -808,8 +808,8 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
             sheep.discard();
         }
 
-        PenFixture.editStorage(storage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
-            getCompound(AnimalPenCompoundTags.TAG_COOLDOWN).putLong("shearing", 2000L));
+        PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+            getCompoundOrEmpty(AnimalPenCompoundTags.TAG_COOLDOWN).putLong("shearing", 2000L));
 
         PenFixture.fill(pen, storage);
         pen.setChanged();
@@ -831,7 +831,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
     private static ItemStack sheepStorage(ServerLevel level, DyeColor color, int amount)
     {
         ItemStack storage = PenFixture.createStorage(level, PenKind.PEN, EntityType.SHEEP, amount);
-        PenFixture.editStorage(storage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).
+        PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).
             putByte("Color", (byte) color.getId()));
         return storage;
     }

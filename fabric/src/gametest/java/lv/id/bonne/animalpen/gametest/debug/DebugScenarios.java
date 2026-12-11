@@ -246,8 +246,16 @@ public class DebugScenarios
         plan.step(0, "reset: 16 cows, empty hopper and chest", () ->
         {
             this.refill(penPos, cows(16));
-            Clearable.tryClear(this.level.getBlockEntity(pos));
-            Clearable.tryClear(this.level.getBlockEntity(pos.below()));
+            if (this.level.getBlockEntity(pos) instanceof Clearable clearable)
+            {
+                clearable.clearContent();
+            }
+
+            if (this.level.getBlockEntity(pos.below()) instanceof Clearable clearable)
+            {
+                clearable.clearContent();
+            }
+
             this.droppedItems(penPos).forEach(Entity::discard);
         });
 
@@ -497,7 +505,7 @@ public class DebugScenarios
             this.cowsAround(cowPos).forEach(Entity::discard);
             cow[0] = EntityType.COW.create(this.level, EntitySpawnReason.TRIGGERED);
             assertTrue(cow[0] != null, "Could not create a cow");
-            cow[0].moveTo(cowPos.getX() + 0.5, cowPos.getY(), cowPos.getZ() + 0.5, 0, 0);
+            cow[0].snapTo(cowPos.getX() + 0.5, cowPos.getY(), cowPos.getZ() + 0.5, 0, 0);
             this.level.addFreshEntity(cow[0]);
             PenFixture.setCrouching(plan.player, false);
         });
@@ -847,7 +855,7 @@ public class DebugScenarios
                 throw new IllegalStateException("could not create the animal");
             }
 
-            mob.moveTo(spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5, 0, 0);
+            mob.snapTo(spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5, 0, 0);
             this.level.addFreshEntity(mob);
             animal[0] = mob;
 
@@ -991,7 +999,7 @@ public class DebugScenarios
             ItemStack storage = original.copy();
             PenFixture.editStorage(storage, tag ->
             {
-                CompoundTag animalData = tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA);
+                CompoundTag animalData = tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA);
                 animalData.putLong(AnimalPenCompoundTags.TAG_AMOUNT, count);
                 animalData.remove(AnimalPenCompoundTags.TAG_COOLDOWN);
             });
@@ -1196,7 +1204,7 @@ public class DebugScenarios
     {
         ItemStack storage = PenFixture.createStorage(this.level, PenKind.PEN, EntityType.SHEEP, 4);
         PenFixture.editStorage(storage,
-            tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId()));
+            tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId()));
         return storage;
     }
 

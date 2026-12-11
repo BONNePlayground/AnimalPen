@@ -31,12 +31,11 @@ import lv.id.bonne.animalpen.interaction.ingredient.CustomIngredient;
 import lv.id.bonne.animalpen.interaction.loot.LootEntry;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
@@ -53,7 +52,7 @@ public class DataValidationGameTests
     /**
      * Every interaction file must parse. The reload listener only logs errors and skips broken files.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void interactionFilesParse(GameTestHelper helper)
     {
         CaseReport report = new CaseReport("data/interaction_files");
@@ -86,7 +85,7 @@ public class DataValidationGameTests
     /**
      * Every animal that can be stored must have interactions, and every animal with interactions must be storable.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void tagsAndInteractionsCoverEachOther(GameTestHelper helper)
     {
         CaseReport report = new CaseReport("data/tags_and_interactions");
@@ -135,7 +134,7 @@ public class DataValidationGameTests
     /**
      * Every item, loot table and sound referenced by interactions must exist.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void interactionReferencesExist(GameTestHelper helper)
     {
         CaseReport report = new CaseReport("data/interaction_references");

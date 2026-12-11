@@ -23,11 +23,10 @@ import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenVariantHelper;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -44,16 +43,15 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Cow;
-import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.animal.TropicalFish;
-import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.SuspiciousStewEffects;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
@@ -77,11 +75,11 @@ public class FeatureGameTests
     /**
      * Shearing loot is rolled once per sheep: 8 sheep give at least 8 wool, not the 1 to 3 of a single roll.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void shearingLootRollsPerSheep(GameTestHelper helper)
     {
         ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, 8);
-        PenFixture.editStorage(storage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).
+        PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).
             putByte("Color", (byte) DyeColor.WHITE.getId()));
         penWithStorage(helper, PenKind.PEN, storage);
         PenFixture.clearDroppedItems(helper);
@@ -102,7 +100,7 @@ public class FeatureGameTests
     /**
      * Linear cooldown grows (or shrinks) with the animal count and stays between base and limit.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void linearCooldownFollowsAnimalCount(GameTestHelper helper)
     {
         CooldownEntry growing = new CooldownEntry.Linear(1000, 20, 6000);
@@ -121,7 +119,7 @@ public class FeatureGameTests
      * Feeding counts only an even number of animals ({@code even_entity_count}): 5 cows use 4 wheat and get the
      * cooldown of 4 cows.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void feedingCountsEvenAnimals(GameTestHelper helper)
     {
         AnimalInteraction feeding = interaction(EntityType.COW, "feeding");
@@ -136,7 +134,7 @@ public class FeatureGameTests
 
         assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.WHEAT, 16)), "5 cows could not be fed");
         assertEquals(12, player.getItemInHand(InteractionHand.MAIN_HAND).getCount(), "wheat left after feeding 5 cows");
-        assertEquals(feeding.cooldown().calculateCooldown(4), PenFixture.cooldowns(pen).getInt("feeding"),
+        assertEquals(feeding.cooldown().calculateCooldown(4), PenFixture.cooldowns(pen).getIntOr("feeding", 0),
             "feeding cooldown of 5 cows (should be the one for 4)");
 
         helper.succeed();
@@ -147,7 +145,7 @@ public class FeatureGameTests
      * A flower gives a brown mooshroom the flower's stew effect; a bowl then gives suspicious stew with that effect
      * and clears it from the mooshroom.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void brownMooshroomStoresAndGivesStewEffect(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = penWithStorage(helper, PenKind.PEN, mooshroomStorage(helper, "brown"));
@@ -209,7 +207,7 @@ public class FeatureGameTests
     /**
      * Flower interactions require a brown mooshroom: a red one refuses the flower and gets no effect.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void redMooshroomRefusesFlowers(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = penWithStorage(helper, PenKind.PEN, mooshroomStorage(helper, "red"));
@@ -228,24 +226,24 @@ public class FeatureGameTests
     /**
      * Dye changes the colour of sheep in the pen, from a player and from a dispenser.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void dyeChangesSheepColour(GameTestHelper helper)
     {
         ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, 4);
-        PenFixture.editStorage(storage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).
+        PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).
             putByte("Color", (byte) DyeColor.WHITE.getId()));
         AbstractAnimalPenBlockEntity pen = penWithStorage(helper, PenKind.PEN, storage);
         ServerPlayer player = TestPlayers.create(helper, "Dyer");
 
         assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.RED_DYE)), "Sheep could not be dyed red");
-        assertEquals(DyeColor.RED.getId(), PenFixture.animalTag(pen).getByte("Color"), "sheep colour after red dye");
+        assertEquals(DyeColor.RED.getId(), PenFixture.animalTag(pen).getByteOr("Color", (byte) 0), "sheep colour after red dye");
 
         DispenserBlockEntity dispenser = PenFixture.placeDispenser(helper);
         dispenser.setItem(0, new ItemStack(Items.BLUE_DYE));
 
         assertTrue(pen.interactWithPen(helper.getLevel(), dispenser, 0, dispenser.getItem(0)).success(),
             "Dispenser could not dye sheep blue");
-        assertEquals(DyeColor.BLUE.getId(), PenFixture.animalTag(pen).getByte("Color"),
+        assertEquals(DyeColor.BLUE.getId(), PenFixture.animalTag(pen).getByteOr("Color", (byte) 0),
             "sheep colour after blue dye from a dispenser");
 
         helper.succeed();
@@ -256,12 +254,12 @@ public class FeatureGameTests
      * A tropical fish taken out with a water bucket keeps its variant in the bucket, from a player and from a
      * dispenser.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void fishBucketKeepsVariant(GameTestHelper helper)
     {
         int variant = TropicalFish.COMMON_VARIANTS.get(5).getPackedId();
         ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.AQUARIUM, EntityType.TROPICAL_FISH, 4);
-        PenFixture.editStorage(storage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putInt("Variant", variant));
+        PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).putInt("Variant", variant));
         AbstractAnimalPenBlockEntity aquarium = penWithStorage(helper, PenKind.AQUARIUM, storage);
         ServerPlayer player = TestPlayers.create(helper, "Fisher");
 
@@ -283,7 +281,7 @@ public class FeatureGameTests
     /**
      * Baby animals cannot be caught.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void babyAnimalsAreRefused(GameTestHelper helper)
     {
         ServerPlayer player = TestPlayers.create(helper, "BabyCatcher");
@@ -309,7 +307,7 @@ public class FeatureGameTests
     /**
      * A cage that holds the maximal animal count catches no more.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void fullCageRefusesAnimals(GameTestHelper helper)
     {
         Configuration config = AnimalPen.config();
@@ -342,7 +340,7 @@ public class FeatureGameTests
     /**
      * A released animal does not wear equipment stored with it, so the equipment cannot be duplicated.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void releasedAnimalHasNoEquipment(GameTestHelper helper)
     {
         ItemStack cage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.COW, 1);
@@ -350,7 +348,7 @@ public class FeatureGameTests
         handItems.add(new ItemStack(Items.DIAMOND_SWORD).save(helper.getLevel().registryAccess()));
         handItems.add(new CompoundTag());
         PenFixture.editStorage(cage,
-            tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).put("HandItems", handItems));
+            tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).put("HandItems", handItems));
 
         ServerPlayer player = TestPlayers.create(helper, "Releaser");
         player.setItemInHand(InteractionHand.MAIN_HAND, cage);
@@ -383,7 +381,7 @@ public class FeatureGameTests
      * A real dispenser, powered by redstone, feeds the pen in front of it (DispenserMixin). The interaction tests
      * call the pen directly, so they do not go through the dispenser itself.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void poweredDispenserFeedsPen(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
@@ -404,7 +402,7 @@ public class FeatureGameTests
     /**
      * A stranger cannot kill animals in a pen that belongs to someone else.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void strangerCannotAttackOwnedPen(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
@@ -425,7 +423,7 @@ public class FeatureGameTests
     /**
      * A stranger cannot split, merge into, or take out the cage of a pen that belongs to someone else.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void strangerCannotUseCagesOnOwnedPen(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
@@ -459,7 +457,7 @@ public class FeatureGameTests
     /**
      * A comparator reads the pen's redstone signal.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void comparatorReadsPenSignal(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
@@ -478,7 +476,7 @@ public class FeatureGameTests
     /**
      * Killing an animal in the pen drops experience when the config allows it.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void killDropsExperience(GameTestHelper helper)
     {
         Configuration config = AnimalPen.config();
@@ -512,7 +510,7 @@ public class FeatureGameTests
     /**
      * Killing an animal counts as a mob kill and as a kill of that animal in the statistics.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void killAwardsStatistics(GameTestHelper helper)
     {
         Configuration config = AnimalPen.config();
@@ -547,7 +545,7 @@ public class FeatureGameTests
     /**
      * Each kill damages the weapon by one.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void killDamagesWeapon(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
@@ -567,7 +565,7 @@ public class FeatureGameTests
     /**
      * Attack tools (swords, axes) never wear the pen block down, so holding attack cannot break it by accident.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void attackToolsDoNotBreakPen(GameTestHelper helper)
     {
         PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
@@ -594,7 +592,7 @@ public class FeatureGameTests
     /**
      * Merging a cage into a pen keeps the variants of both.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void mergingCagesKeepsVariants(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.placePen(helper, PenKind.PEN);
@@ -616,7 +614,7 @@ public class FeatureGameTests
     /**
      * A storage item never stores more variants than the config allows.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void variantLimitIsRespected(GameTestHelper helper)
     {
         Configuration config = AnimalPen.config();
@@ -645,7 +643,7 @@ public class FeatureGameTests
     /**
      * Interactions count the used items in the "item used" statistic.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void interactionAwardsItemUsedStatistic(GameTestHelper helper)
     {
         Configuration config = AnimalPen.config();
@@ -672,10 +670,10 @@ public class FeatureGameTests
 
 
     /**
-     * With "block dispenser interactions" on, a powered dispenser leaves the pen alone. Its own batch, as the config
-     * stays changed for some ticks and other tests of a batch run at the same time.
+     * With "block dispenser interactions" on, a powered dispenser leaves the pen alone. In its own test environment (so its own
+     * batch), as the config stays changed for some ticks and other tests of a batch run at the same time.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "animal_pen_dispenser_config")
+    @GameTest(environment = "animal_pen_gametest:dispenser_config", maxTicks = 100)
     public void dispenserInteractionsCanBeBlocked(GameTestHelper helper)
     {
         Configuration config = AnimalPen.config();
@@ -716,7 +714,7 @@ public class FeatureGameTests
      * Looting adds drops to kills. A cow without looting drops at most 3 beef, so 100 kills with Looting III must
      * give more than 300 (on average they give 350; below 300 by chance is about 1 in 25 000).
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void lootingIncreasesKillDrops(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 101);
@@ -744,7 +742,7 @@ public class FeatureGameTests
     /**
      * Feeding counts in the "animals bred" statistic.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void feedingAwardsBredStatistic(GameTestHelper helper)
     {
         Configuration config = AnimalPen.config();
@@ -773,7 +771,7 @@ public class FeatureGameTests
     /**
      * Feeding fires the vanilla breeding trigger, so it earns "The Parrots and the Bats".
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void feedingEarnsBreedingAdvancement(GameTestHelper helper)
     {
         Configuration config = AnimalPen.config();
@@ -803,7 +801,7 @@ public class FeatureGameTests
     /**
      * Catching an animal earns its Animal Pen catch advancement.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void catchingEarnsCatchAdvancement(GameTestHelper helper)
     {
         ServerPlayer player = TestPlayers.create(helper, "CatchAdvancer");
@@ -832,7 +830,7 @@ public class FeatureGameTests
     /**
      * Breaking an aviary drops its bird catcher with all birds inside. Aviaries have their own removal code.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void breakingAviaryDropsFilledCatcher(GameTestHelper helper)
     {
         PenFixture.penWith(helper, PenKind.AVIARY, EntityType.PARROT, 3);
@@ -851,7 +849,7 @@ public class FeatureGameTests
     /**
      * Crouch-splitting a pen never takes it below its protected amount.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void splitRespectsProtectedAmount(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 6);
@@ -878,7 +876,7 @@ public class FeatureGameTests
     /**
      * An interaction that takes an animal out (a fish bucket) is refused when only protected animals are left.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void bucketRespectsProtectedAmount(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity aquarium = PenFixture.penWith(helper, PenKind.AQUARIUM, EntityType.TROPICAL_FISH, 3);
@@ -899,7 +897,7 @@ public class FeatureGameTests
      * Catching an animal tied to a fence drops its lead, so the lead is not lost. (An animal on the player's own lead
      * cannot be caught: vanilla unties it on the click, before the cage gets it.)
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void catchingLeashedAnimalDropsLead(GameTestHelper helper)
     {
         ServerPlayer player = TestPlayers.create(helper, "LeashCatcher");
@@ -938,7 +936,7 @@ public class FeatureGameTests
      * untamed one. Catching it drops the armor once, and the released wolf wears none, so the armor is neither lost
      * nor duplicated.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void catchingWolfDropsBodyArmor(GameTestHelper helper)
     {
         ServerPlayer player = TestPlayers.create(helper, "WolfCatcher");
@@ -993,7 +991,7 @@ public class FeatureGameTests
      * Since 1.20.5 items carry data components. Ingredients match the item and ignore durability, so used,
      * enchanted or renamed shears still shear, and the pen damages them further.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void usedEnchantedRenamedShearsShearSheep(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.SHEEP, 2);
@@ -1005,7 +1003,7 @@ public class FeatureGameTests
         shears.set(DataComponents.CUSTOM_NAME, Component.literal("Old Shears"));
 
         PenFixture.useOnPen(helper, player, shears);
-        assertTrue(PenFixture.animalTag(pen).getBoolean("Sheared"),
+        assertTrue(PenFixture.animalTag(pen).getBooleanOr("Sheared", false),
             "Used, enchanted and renamed shears did not shear the sheep");
 
         ItemStack held = player.getMainHandItem();
@@ -1022,7 +1020,7 @@ public class FeatureGameTests
     /**
      * Renamed food still feeds animals: the name is a data component that ingredients ignore.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void renamedFoodFeedsAnimals(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
@@ -1042,7 +1040,7 @@ public class FeatureGameTests
     /**
      * A used brush still brushes an armadillo, and the pen damages it further.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void usedBrushBrushesArmadillo(GameTestHelper helper)
     {
         PenFixture.penWith(helper, PenKind.PEN, EntityType.ARMADILLO, 2);
@@ -1083,7 +1081,7 @@ public class FeatureGameTests
      * A sheep of every colour matches exactly one attack interaction, so the pen shows one attack line, not a
      * generic "exp" line next to the colour's loot line.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void sheepShowOneAttackLine(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.placePen(helper, PenKind.PEN);
@@ -1097,7 +1095,7 @@ public class FeatureGameTests
             {
                 ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, 2);
                 PenFixture.editStorage(storage,
-                    tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId()));
+                    tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId()));
 
                 long matching = AnimalPenInteractionRegistry.getInteractions(sheep).stream().
                     filter(interaction -> interaction.id().equals("attack")).
@@ -1126,7 +1124,7 @@ public class FeatureGameTests
     private static ItemStack sheepCage(GameTestHelper helper, DyeColor color)
     {
         ItemStack cage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, 2);
-        PenFixture.editStorage(cage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId()));
+        PenFixture.editStorage(cage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId()));
         assertTrue(storeSheepVariant(helper, cage, color), "Could not store a " + color.getName() + " sheep variant");
         return cage;
     }
@@ -1152,10 +1150,13 @@ public class FeatureGameTests
     private static void checkFishBucket(ItemStack bucket, int variant, String who)
     {
         assertTrue(bucket.is(Items.TROPICAL_FISH_BUCKET), who + " got " + bucket + " instead of a tropical fish bucket");
-        CompoundTag bucketData = bucket.getOrDefault(DataComponents.BUCKET_ENTITY_DATA, CustomData.EMPTY).copyTag();
-        assertTrue(bucketData.contains(TropicalFish.BUCKET_VARIANT_TAG),
+        // Since 1.21.5 the bucket keeps the fish variant as three components.
+        TropicalFish.Pattern pattern = bucket.get(DataComponents.TROPICAL_FISH_PATTERN);
+        DyeColor baseColor = bucket.get(DataComponents.TROPICAL_FISH_BASE_COLOR);
+        DyeColor patternColor = bucket.get(DataComponents.TROPICAL_FISH_PATTERN_COLOR);
+        assertTrue(pattern != null && baseColor != null && patternColor != null,
             "Tropical fish bucket from " + who + " has no fish variant");
-        assertEquals(variant, bucketData.getInt(TropicalFish.BUCKET_VARIANT_TAG),
+        assertEquals(variant, new TropicalFish.Variant(pattern, baseColor, patternColor).getPackedId(),
             "fish variant in the bucket from " + who);
     }
 
@@ -1174,7 +1175,7 @@ public class FeatureGameTests
     private static ItemStack mooshroomStorage(GameTestHelper helper, String type)
     {
         ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.MOOSHROOM, 4);
-        PenFixture.editStorage(storage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putString("Type", type));
+        PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).putString("Type", type));
         return storage;
     }
 

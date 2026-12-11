@@ -10,6 +10,7 @@ package lv.id.bonne.animalpen.gametest.util;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
@@ -26,7 +27,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -37,10 +37,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -72,11 +75,11 @@ public final class PenFixture
     public static AbstractAnimalPenBlockEntity placePen(GameTestHelper helper, PenKind kind)
     {
         helper.setBlock(PEN_POS, kind.block());
-        BlockEntity blockEntity = helper.getBlockEntity(PEN_POS);
+        BlockEntity blockEntity = helper.getBlockEntity(PEN_POS, BlockEntity.class);
 
         if (!(blockEntity instanceof AbstractAnimalPenBlockEntity pen))
         {
-            throw new GameTestAssertException("Block " + kind.block() + " did not create an animal pen block entity");
+            throw Checks.failure("Block " + kind.block() + " did not create an animal pen block entity");
         }
 
         return pen;
@@ -90,11 +93,11 @@ public final class PenFixture
     {
         helper.setBlock(DISPENSER_POS, Blocks.DISPENSER.defaultBlockState().
             setValue(DispenserBlock.FACING, Direction.NORTH));
-        BlockEntity blockEntity = helper.getBlockEntity(DISPENSER_POS);
+        BlockEntity blockEntity = helper.getBlockEntity(DISPENSER_POS, BlockEntity.class);
 
         if (!(blockEntity instanceof DispenserBlockEntity dispenser))
         {
-            throw new GameTestAssertException("Dispenser block entity was not created");
+            throw Checks.failure("Dispenser block entity was not created");
         }
 
         return dispenser;
@@ -178,30 +181,30 @@ public final class PenFixture
         if (storedMob != null)
         {
             storage.set(AnimalPenDataComponentRegistry.MOB_COMPONENT.get(),
-                StoredMob.of(storedMob.entityType(), tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL)));
+                StoredMob.of(storedMob.entityType(), tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL)));
         }
 
-        CompoundTag animalData = tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA);
+        CompoundTag animalData = tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA);
         Map<String, Integer> properties = new HashMap<>();
         Map<String, Long> cooldowns = new HashMap<>();
 
-        for (String key : animalData.getAllKeys())
+        for (String key : animalData.keySet())
         {
             if (key.equals(AnimalPenCompoundTags.TAG_COOLDOWN))
             {
-                CompoundTag cooldownTag = animalData.getCompound(key);
-                cooldownTag.getAllKeys().forEach(id -> cooldowns.put(id, cooldownTag.getLong(id)));
+                CompoundTag cooldownTag = animalData.getCompoundOrEmpty(key);
+                cooldownTag.keySet().forEach(id -> cooldowns.put(id, cooldownTag.getLongOr(id, 0L)));
             }
             else if (!key.equals(AnimalPenCompoundTags.TAG_AMOUNT))
             {
-                properties.put(key, animalData.getInt(key));
+                properties.put(key, animalData.getIntOr(key, 0));
             }
         }
 
         if (storedMob != null || storage.has(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get()))
         {
             storage.set(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get(),
-                StoredMobData.of(animalData.getLong(AnimalPenCompoundTags.TAG_AMOUNT), properties, cooldowns));
+                StoredMobData.of(animalData.getLongOr(AnimalPenCompoundTags.TAG_AMOUNT, 0L), properties, cooldowns));
         }
     }
 
@@ -376,13 +379,26 @@ public final class PenFixture
 
 
     /**
+     * Gives a horse an owner who is not loaded, the way taming does. Horses have no setter for an owner id since
+     * 1.21.5, so the owner goes in through the saved data.
+     */
+    public static void setHorseOwner(AbstractHorse horse, UUID owner)
+    {
+        CompoundTag tag = new CompoundTag();
+        horse.saveWithoutId(tag);
+        new EntityReference<LivingEntity>(owner).store(tag, "Owner");
+        horse.load(tag);
+    }
+
+
+    /**
      * Returns a copy of the cooldowns of animals in pen.
      */
     public static CompoundTag cooldowns(AbstractAnimalPenBlockEntity pen)
     {
         return storageTag(pen).
-            getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
-            getCompound(AnimalPenCompoundTags.TAG_COOLDOWN);
+            getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+            getCompoundOrEmpty(AnimalPenCompoundTags.TAG_COOLDOWN);
     }
 
 
@@ -418,7 +434,7 @@ public final class PenFixture
      */
     public static CompoundTag animalTag(AbstractAnimalPenBlockEntity pen)
     {
-        return storageTag(pen).getCompound(AnimalPenCompoundTags.TAG_ANIMAL);
+        return storageTag(pen).getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL);
     }
 
 

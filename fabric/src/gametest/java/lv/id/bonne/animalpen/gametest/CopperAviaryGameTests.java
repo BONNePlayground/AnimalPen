@@ -12,18 +12,17 @@ import java.util.List;
 import java.util.Map;
 
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
+import lv.id.bonne.animalpen.gametest.util.Checks;
 import lv.id.bonne.animalpen.gametest.util.CaseReport;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.gametest.util.TestPlayers;
 import lv.id.bonne.animalpen.registries.AnimalPenBlockRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -38,6 +37,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
@@ -55,7 +55,7 @@ public class CopperAviaryGameTests
     /**
      * Honeycomb turns each stage into its waxed block and is used up.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void honeycombWaxesEveryStage(GameTestHelper helper)
     {
         CaseReport report = new CaseReport("copper_aviary/wax");
@@ -92,7 +92,7 @@ public class CopperAviaryGameTests
     /**
      * Axe removes wax: each waxed stage turns back into the same unwaxed stage, and the axe loses durability.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void axeRemovesWaxFromEveryStage(GameTestHelper helper)
     {
         CaseReport report = new CaseReport("copper_aviary/wax_off");
@@ -130,7 +130,7 @@ public class CopperAviaryGameTests
      * Axe scrapes one oxidation stage off each unwaxed stage. The unaffected stage has nothing to scrape, so it
      * stays as it is and the axe is not damaged.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void axeScrapesEveryStage(GameTestHelper helper)
     {
         CaseReport report = new CaseReport("copper_aviary/scrape");
@@ -188,7 +188,7 @@ public class CopperAviaryGameTests
      * pass now and then (a broken mixin did pass once). Six separate aviaries, each struck once,
      * all have to be cleared from oxidized: random walks alone doing that for all six is practically impossible.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 100)
+    @GameTest(maxTicks = 100)
     public void lightningClearsOxidation(GameTestHelper helper)
     {
         Block oxidized = AnimalPenBlockRegistry.COPPER_AVIARIES.get(WeatheringCopper.WeatherState.OXIDIZED).get();
@@ -218,7 +218,7 @@ public class CopperAviaryGameTests
     /**
      * Waxed aviaries are not cleared by lightning, the same as waxed vanilla copper.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 100)
+    @GameTest(maxTicks = 100)
     public void lightningLeavesWaxedAviary(GameTestHelper helper)
     {
         BlockState before = placeAviary(helper,
@@ -249,13 +249,13 @@ public class CopperAviaryGameTests
 
     private static void assertBirdsKept(GameTestHelper helper, BlockPos pos)
     {
-        if (helper.getBlockEntity(pos) instanceof AbstractAnimalPenBlockEntity aviary)
+        if (helper.getBlockEntity(pos, BlockEntity.class) instanceof AbstractAnimalPenBlockEntity aviary)
         {
             assertEquals(BIRDS, aviary.getAnimalCount(), "birds in the struck aviary");
         }
         else
         {
-            throw new GameTestAssertException("Struck aviary lost its block entity");
+            throw Checks.failure("Struck aviary lost its block entity");
         }
     }
 
@@ -290,7 +290,7 @@ public class CopperAviaryGameTests
     {
         helper.setBlock(pos, block.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, facing));
 
-        if (!(helper.getBlockEntity(pos) instanceof AbstractAnimalPenBlockEntity aviary))
+        if (!(helper.getBlockEntity(pos, BlockEntity.class) instanceof AbstractAnimalPenBlockEntity aviary))
         {
             throw new IllegalStateException(BuiltInRegistries.BLOCK.getKey(block) + " has no animal pen block entity");
         }
@@ -340,7 +340,7 @@ public class CopperAviaryGameTests
         report.check(after.getValues().equals(before.getValues()),
             () -> name + ": block properties changed from " + before.getValues() + " to " + after.getValues());
 
-        if (helper.getBlockEntity(PenFixture.PEN_POS) instanceof AbstractAnimalPenBlockEntity aviary)
+        if (helper.getBlockEntity(PenFixture.PEN_POS, BlockEntity.class) instanceof AbstractAnimalPenBlockEntity aviary)
         {
             report.check(aviary.getAnimalCount() == BIRDS,
                 () -> name + ": aviary holds " + aviary.getAnimalCount() + " birds instead of " + BIRDS);

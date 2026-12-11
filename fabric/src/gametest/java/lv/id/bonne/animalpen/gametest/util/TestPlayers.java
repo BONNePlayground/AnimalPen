@@ -70,7 +70,7 @@ public final class TestPlayers
             player,
             CommonListenerCookie.createInitial(profile, false));
 
-        player.moveTo(standPos.getX() + 0.5, standPos.getY(), standPos.getZ() + 0.5, 0.0F, 0.0F);
+        player.snapTo(standPos.getX() + 0.5, standPos.getY(), standPos.getZ() + 0.5, 0.0F, 0.0F);
 
         return player;
     }

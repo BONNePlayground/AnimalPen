@@ -12,10 +12,7 @@ import java.util.*;
 import lv.id.bonne.animalpen.data.helper.SimpleTagAppender;
 import lv.id.bonne.animalpen.data.provider.ModEntityTypeTagsProvider;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTestGenerator;
-import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
@@ -29,23 +26,18 @@ import net.minecraft.world.entity.EntityType;
  */
 public class InteractionGameTests
 {
-    @GameTestGenerator
-    public Collection<TestFunction> generateInteractionTests()
+    public static List<GeneratedGameTests.Test> generateInteractionTests()
     {
-        List<TestFunction> tests = new ArrayList<>();
+        List<GeneratedGameTests.Test> tests = new ArrayList<>();
 
         collectPickableAnimals().forEach((kind, entityTypes) ->
             entityTypes.forEach(entityType ->
             {
                 for (InteractionScenario.Driver driver : InteractionScenario.Driver.values())
                 {
-                    tests.add(new TestFunction(BATCH,
-                        testName(kind, entityType, driver),
-                        FabricGameTest.EMPTY_STRUCTURE,
-                        TIMEOUT_TICKS,
-                        0L,
-                        true,
-                        helper -> new InteractionScenario(helper, kind, entityType, driver).run()));
+                    tests.add(new GeneratedGameTests.Test(testName(kind, entityType, driver),
+                        helper -> new InteractionScenario(helper, kind, entityType, driver).run(),
+                        TIMEOUT_TICKS));
                 }
             }));
 
@@ -96,8 +88,6 @@ public class InteractionGameTests
         }
     }
 
-
-    private static final String BATCH = "animal_pen_interactions";
 
     private static final int TIMEOUT_TICKS = 100;
 }

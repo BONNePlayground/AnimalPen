@@ -8,21 +8,17 @@ package lv.id.bonne.animalpen.gametest;
 
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
+import lv.id.bonne.animalpen.gametest.util.Checks;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.gametest.util.TestPlayers;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTestAssertException;
-import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
@@ -45,20 +41,15 @@ import static lv.id.bonne.animalpen.gametest.util.Checks.assertTrue;
  */
 public class SheepWoolGameTests
 {
-    @GameTestGenerator
-    public Collection<TestFunction> generateWoolTests()
+    public static List<GeneratedGameTests.Test> generateWoolTests()
     {
-        List<TestFunction> tests = new ArrayList<>();
+        List<GeneratedGameTests.Test> tests = new ArrayList<>();
 
         for (DyeColor color : DyeColor.values())
         {
-            tests.add(new TestFunction(BATCH,
-                "sheepwool." + color.getName().toLowerCase(Locale.ROOT),
-                FabricGameTest.EMPTY_STRUCTURE,
-                TIMEOUT_TICKS,
-                0L,
-                true,
-                helper -> shearColor(helper, color)));
+            tests.add(new GeneratedGameTests.Test("sheepwool." + color.getName().toLowerCase(Locale.ROOT),
+                helper -> shearColor(helper, color),
+                TIMEOUT_TICKS));
         }
 
         return tests;
@@ -70,7 +61,7 @@ public class SheepWoolGameTests
         Item expectedWool = woolOf(color);
 
         ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, SHEEP);
-        PenFixture.editStorage(storage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId()));
+        PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId()));
 
         AbstractAnimalPenBlockEntity pen = PenFixture.placePen(helper, PenKind.PEN);
         PenFixture.fill(pen, storage);
@@ -80,7 +71,7 @@ public class SheepWoolGameTests
         assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.SHEARS)),
             color.getName() + " sheep could not be sheared");
 
-        assertTrue(PenFixture.animalTag(pen).getBoolean("Sheared"), color.getName() + " sheep is not marked as sheared");
+        assertTrue(PenFixture.animalTag(pen).getBooleanOr("Sheared", false), color.getName() + " sheep is not marked as sheared");
         assertTrue(PenFixture.cooldowns(pen).contains("shearing"), "Shearing " + color.getName() + " has no cooldown");
 
         List<ItemStack> wool = droppedWool(helper);
@@ -108,7 +99,7 @@ public class SheepWoolGameTests
 
         if (!BuiltInRegistries.ITEM.containsKey(id))
         {
-            throw new GameTestAssertException("No wool item " + id);
+            throw Checks.failure("No wool item " + id);
         }
 
         return BuiltInRegistries.ITEM.getValue(id);
@@ -129,8 +120,6 @@ public class SheepWoolGameTests
             toList();
     }
 
-
-    private static final String BATCH = "animal_pen_sheep_wool";
 
     private static final int TIMEOUT_TICKS = 100;
 

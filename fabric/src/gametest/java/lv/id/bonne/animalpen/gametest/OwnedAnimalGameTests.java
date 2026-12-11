@@ -14,14 +14,14 @@ import lv.id.bonne.animalpen.gametest.util.CaseReport;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.gametest.util.TestPlayers;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
@@ -37,7 +37,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public class OwnedAnimalGameTests
 {
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void ownedAnimalsAreRefused(GameTestHelper helper)
     {
         CaseReport report = new CaseReport("owned_animals");
@@ -116,12 +116,12 @@ public class OwnedAnimalGameTests
         if (entity instanceof TamableAnimal tamable)
         {
             tamable.setTame(true, false);
-            tamable.setOwnerUUID(OWNER);
+            tamable.setOwnerReference(new EntityReference<>(OWNER));
         }
         else if (entity instanceof AbstractHorse horse)
         {
             horse.setTamed(true);
-            horse.setOwnerUUID(OWNER);
+            PenFixture.setHorseOwner(horse, OWNER);
         }
         else if (entity instanceof Mob)
         {

@@ -13,16 +13,15 @@ import java.util.UUID;
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.config.Configuration;
+import lv.id.bonne.animalpen.gametest.util.Checks;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.gametest.util.TestPlayers;
 import lv.id.bonne.animalpen.registries.AnimalPenDataComponentRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -52,7 +51,7 @@ public class PenLifecycleGameTests
     /**
      * Empty cage catches animals one by one, and releases them one by one until it is empty again.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void catchAndReleaseAnimals(GameTestHelper helper)
     {
         ServerPlayer player = TestPlayers.create(helper, "PenCatcher");
@@ -104,7 +103,7 @@ public class PenLifecycleGameTests
      * A cage holding one kind of animal refuses another kind, and a storage item refuses animals of other
      * containers.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void storageRefusesWrongAnimals(GameTestHelper helper)
     {
         ServerPlayer player = TestPlayers.create(helper, "PenCatcher");
@@ -140,7 +139,7 @@ public class PenLifecycleGameTests
      * Cage goes into an empty pen, a cage of the same animal merges into it, a cage of another animal is refused,
      * crouching with an empty cage takes half, and crouching with an empty hand takes the cage out.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void depositMergeSplitAndTakeOut(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.placePen(helper, PenKind.PEN);
@@ -177,7 +176,7 @@ public class PenLifecycleGameTests
     /**
      * Pen state survives saving and loading.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void saveAndLoadKeepsPenState(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 6);
@@ -189,17 +188,17 @@ public class PenLifecycleGameTests
         // Pen has no cooldowns yet, so add one to the stored animal data.
         CompoundTag cooldowns = new CompoundTag();
         cooldowns.putLong("feeding", 500);
-        PenFixture.editStorage(PenFixture.storage(pen), tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+        PenFixture.editStorage(PenFixture.storage(pen), tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
             put(AnimalPenCompoundTags.TAG_COOLDOWN, cooldowns));
 
         CompoundTag saved = pen.saveWithoutMetadata(helper.getLevel().registryAccess());
 
         helper.setBlock(PenFixture.SECOND_PEN_POS, PenKind.PEN.block());
-        BlockEntity blockEntity = helper.getBlockEntity(PenFixture.SECOND_PEN_POS);
+        BlockEntity blockEntity = helper.getBlockEntity(PenFixture.SECOND_PEN_POS, BlockEntity.class);
 
         if (!(blockEntity instanceof AbstractAnimalPenBlockEntity loaded))
         {
-            throw new GameTestAssertException("Second pen has no animal pen block entity");
+            throw Checks.failure("Second pen has no animal pen block entity");
         }
 
         loaded.loadWithComponents(saved, helper.getLevel().registryAccess());
@@ -208,7 +207,7 @@ public class PenLifecycleGameTests
         assertTrue(loaded.getOwner().filter(owner::equals).isPresent(), "Loaded pen lost its owner");
         assertEquals(2, loaded.getProtectedAmount(), "loaded protected amount");
         assertEquals(3, loaded.getAnimalDisplaySize(), "loaded display size");
-        assertEquals(500, PenFixture.cooldowns(loaded).getLong("feeding"), "loaded feeding cooldown");
+        assertEquals(500, PenFixture.cooldowns(loaded).getLongOr("feeding", 0L), "loaded feeding cooldown");
         assertTrue(loaded.getStoredAnimal().map(Mob::getType).filter(EntityType.COW::equals).isPresent(),
             "Loaded pen does not hold a cow");
 
@@ -219,7 +218,7 @@ public class PenLifecycleGameTests
     /**
      * Breaking the pen drops its cage with all animals inside.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void breakingPenDropsFilledCage(GameTestHelper helper)
     {
         PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 5);
@@ -239,7 +238,7 @@ public class PenLifecycleGameTests
     /**
      * Feeding never grows the pen past the configured maximum, and a full pen does not take food.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void feedingStopsAtMaximalCount(GameTestHelper helper)
     {
         Configuration config = AnimalPen.config();
@@ -275,7 +274,7 @@ public class PenLifecycleGameTests
      * Feeding starts a cooldown that clears the feeding redstone bit. When cooldown ends, the bit comes back and
      * animals can be fed again.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void feedingCooldownEndsAndRedstoneFollows(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
@@ -286,7 +285,7 @@ public class PenLifecycleGameTests
 
         assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.WHEAT, 16)), "Cows could not be fed");
         long fedCount = pen.getAnimalCount();
-        long cooldown = PenFixture.cooldowns(pen).getLong("feeding");
+        long cooldown = PenFixture.cooldowns(pen).getLongOr("feeding", 0L);
 
         assertTrue(fedCount > 4, "Feeding did not add cows");
         assertTrue(cooldown > 0, "Feeding has no cooldown");

@@ -15,15 +15,14 @@ import java.util.UUID;
 
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.data.saveddata.IndividualPenStorage;
+import lv.id.bonne.animalpen.gametest.util.Checks;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.processing.function.core.TurtleScuteDrop;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import lv.id.bonne.animalpen.util.ItemTransferUtil;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -34,6 +33,7 @@ import net.minecraft.world.entity.animal.Turtle;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.storage.DimensionDataStorage;
 import net.minecraft.world.level.storage.LevelResource;
 
@@ -52,7 +52,7 @@ public class RegressionGameTests
      * MERGE_FIXES 5b: loot tables can roll count 0, which gives an empty stack. Passing it to a storage below
      * the pen must not throw (Fabric: "Transfer variant may not be blank").
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void emptyStackOverStorageDoesNotThrow(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 2);
@@ -80,7 +80,7 @@ public class RegressionGameTests
     /**
      * Turtle feeding drops one scute per added turtle, into the storage below the pen.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void turtleScutesGoIntoStorageBelow(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 2);
@@ -90,7 +90,7 @@ public class RegressionGameTests
 
         if (turtle == null)
         {
-            throw new GameTestAssertException("Could not create a turtle");
+            throw Checks.failure("Could not create a turtle");
         }
 
         try
@@ -112,7 +112,7 @@ public class RegressionGameTests
     /**
      * MERGE_FIXES 2 / #59: deleting variant storage removes its file, and nothing writes it back on next save.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void deletedVariantStorageStaysDeleted(GameTestHelper helper)
     {
         ServerLevel level = helper.getLevel();
@@ -153,7 +153,7 @@ public class RegressionGameTests
      * MERGE_FIXES 3: the configuration packet passes client values as they are. Out-of-range values must never
      * make the pen show more animals than it holds, or protect a negative amount.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void configurationValuesStayInRange(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
@@ -182,9 +182,9 @@ public class RegressionGameTests
         BlockPos chestPos = PenFixture.PEN_POS.below();
         helper.setBlock(chestPos, Blocks.CHEST);
 
-        if (!(helper.getBlockEntity(chestPos) instanceof Container chest))
+        if (!(helper.getBlockEntity(chestPos, BlockEntity.class) instanceof Container chest))
         {
-            throw new GameTestAssertException("Chest block entity was not created");
+            throw Checks.failure("Chest block entity was not created");
         }
 
         return chest;
@@ -197,7 +197,7 @@ public class RegressionGameTests
     private static ItemStack feedingStorage(ServerLevel level, int added)
     {
         ItemStack storage = PenFixture.createStorage(level, PenKind.AQUARIUM, EntityType.TURTLE, added);
-        PenFixture.editStorage(storage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+        PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
             putInt(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, added));
         return storage;
     }

@@ -15,8 +15,7 @@ import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.gametest.util.TestPlayers;
 import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,7 +38,7 @@ public class PenBehaviourGameTests
     /**
      * Only owner can interact with protected pen. Dispensers are always blocked.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void ownerProtectionBlocksOthers(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
@@ -67,7 +66,7 @@ public class PenBehaviourGameTests
     /**
      * Attack removes one animal, but never goes below protected amount.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void attackRespectsProtectedAmount(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 3);
@@ -89,7 +88,7 @@ public class PenBehaviourGameTests
     /**
      * Killing the last animal pops out empty storage item.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void attackOnLastAnimalDropsEmptyCage(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 1);
@@ -110,7 +109,7 @@ public class PenBehaviourGameTests
      * A left click with something that is not an attack tool kills nothing, and after an attack the weapon is on
      * cooldown, so clicking again right away kills nothing until the cooldown ends.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void attackNeedsToolAndWaitsForCooldown(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 8);
@@ -151,7 +150,7 @@ public class PenBehaviourGameTests
      * Killing with a Fire Aspect sword sets the dying animal on fire, so vanilla loot drops cooked beef only.
      * A plain sword is the control: raw beef only.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void fireAspectDropsCookedFood(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 8);
@@ -189,16 +188,16 @@ public class PenBehaviourGameTests
     /**
      * Shearing marks sheep as sheared, and finish function restores wool when cooldown ends.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void shearingCooldownRegrowsWool(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.SHEEP, 2);
         ServerPlayer player = TestPlayers.create(helper, "PenTester");
 
         assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.SHEARS)), "Sheep could not be sheared");
-        assertTrue(PenFixture.animalTag(pen).getBoolean("Sheared"), "Sheep is not marked as sheared");
+        assertTrue(PenFixture.animalTag(pen).getBooleanOr("Sheared", false), "Sheep is not marked as sheared");
 
-        long cooldown = PenFixture.cooldowns(pen).getLong("shearing");
+        long cooldown = PenFixture.cooldowns(pen).getLongOr("shearing", 0L);
         assertTrue(cooldown > 0, "Shearing has no cooldown");
 
         for (long tick = 0; tick <= cooldown; tick++)
@@ -207,7 +206,7 @@ public class PenBehaviourGameTests
         }
 
         assertTrue(!PenFixture.cooldowns(pen).contains("shearing"), "Shearing cooldown did not end");
-        assertTrue(!PenFixture.animalTag(pen).getBoolean("Sheared"), "Wool did not regrow after cooldown");
+        assertTrue(!PenFixture.animalTag(pen).getBooleanOr("Sheared", false), "Wool did not regrow after cooldown");
 
         helper.succeed();
     }
@@ -218,22 +217,22 @@ public class PenBehaviourGameTests
      * can be harvested. Interaction tests only see that harvesting works, so a harvest that never used up pollen
      * (endless honey) would slip through them.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void honeyHarvestUsesPollen(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.AVIARY, EntityType.BEE, 3);
         ServerPlayer player = TestPlayers.create(helper, "BeeKeeper");
 
-        PenFixture.editStorage(PenFixture.storage(pen), tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+        PenFixture.editStorage(PenFixture.storage(pen), tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
             putInt(AnimalPenCompoundTags.TAG_POLLEN_LEVEL, 12));
 
         assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.GLASS_BOTTLE)),
             "Honey could not be bottled with 12 pollen");
-        assertEquals(7, animalData(pen).getInt(AnimalPenCompoundTags.TAG_POLLEN_LEVEL), "pollen after bottling");
+        assertEquals(7, animalData(pen).getIntOr(AnimalPenCompoundTags.TAG_POLLEN_LEVEL, 0), "pollen after bottling");
 
         assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.SHEARS)),
             "Honeycomb could not be sheared with 7 pollen");
-        assertEquals(2, animalData(pen).getInt(AnimalPenCompoundTags.TAG_POLLEN_LEVEL), "pollen after shearing");
+        assertEquals(2, animalData(pen).getIntOr(AnimalPenCompoundTags.TAG_POLLEN_LEVEL, 0), "pollen after shearing");
 
         // The click result may still be a success (the pen answers with a message), so check what changed instead.
         player.getInventory().clearContent();
@@ -242,7 +241,7 @@ public class PenBehaviourGameTests
         assertTrue(player.getInventory().countItem(Items.HONEY_BOTTLE) == 0 &&
                 PenFixture.countDropped(helper, Items.HONEY_BOTTLE) == 0,
             "Honey was bottled with only 2 pollen");
-        assertEquals(2, animalData(pen).getInt(AnimalPenCompoundTags.TAG_POLLEN_LEVEL),
+        assertEquals(2, animalData(pen).getIntOr(AnimalPenCompoundTags.TAG_POLLEN_LEVEL, 0),
             "pollen after a refused harvest");
 
         helper.succeed();
@@ -254,6 +253,6 @@ public class PenBehaviourGameTests
      */
     private static CompoundTag animalData(AbstractAnimalPenBlockEntity pen)
     {
-        return PenFixture.storageTag(pen).getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA);
+        return PenFixture.storageTag(pen).getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA);
     }
 }

@@ -14,16 +14,16 @@ import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.TestPlayers;
 import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.item.ItemStack;
@@ -41,7 +41,7 @@ import static lv.id.bonne.animalpen.gametest.util.Checks.assertTrue;
  */
 public class HorseCatchGameTests
 {
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void untamedDonkeyIsCaught(GameTestHelper helper)
     {
         catchHorse(helper, EntityType.DONKEY, donkey -> {});
@@ -52,7 +52,7 @@ public class HorseCatchGameTests
     /**
      * Without FixChestedHorseInteraction the player would ride this donkey instead of catching it.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void tamedDonkeyWithoutOwnerIsCaught(GameTestHelper helper)
     {
         catchHorse(helper, EntityType.DONKEY, donkey -> donkey.setTamed(true));
@@ -60,19 +60,19 @@ public class HorseCatchGameTests
     }
 
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void ownedDonkeyIsRefused(GameTestHelper helper)
     {
         refuseHorse(helper, EntityType.DONKEY, donkey ->
         {
             donkey.setTamed(true);
-            donkey.setOwnerUUID(SOMEONE_ELSE);
+            PenFixture.setHorseOwner(donkey, SOMEONE_ELSE);
         });
         helper.succeed();
     }
 
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void donkeyWithChestIsRefused(GameTestHelper helper)
     {
         refuseHorse(helper, EntityType.DONKEY, HorseCatchGameTests::tamedWithChest);
@@ -80,7 +80,7 @@ public class HorseCatchGameTests
     }
 
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void muleWithChestIsRefused(GameTestHelper helper)
     {
         refuseHorse(helper, EntityType.MULE, HorseCatchGameTests::tamedWithChest);
@@ -88,7 +88,7 @@ public class HorseCatchGameTests
     }
 
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void llamaWithChestIsRefused(GameTestHelper helper)
     {
         refuseHorse(helper, EntityType.LLAMA, HorseCatchGameTests::tamedWithChest);
@@ -96,16 +96,16 @@ public class HorseCatchGameTests
     }
 
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void tamedSaddledHorseWithoutOwnerIsCaught(GameTestHelper helper)
     {
         CompoundTag animal = catchHorse(helper, EntityType.HORSE, horse ->
         {
             horse.setTamed(true);
-            horse.equipSaddle(new ItemStack(Items.SADDLE), null);
+            horse.setItemSlot(EquipmentSlot.SADDLE, new ItemStack(Items.SADDLE));
         });
 
-        assertTrue(animal.contains("SaddleItem"), "Stored horse lost its saddle");
+        assertTrue(animal.getCompoundOrEmpty("equipment").contains("saddle"), "Stored horse lost its saddle: " + animal);
         helper.succeed();
     }
 
@@ -183,7 +183,7 @@ public class HorseCatchGameTests
             assertTrue(horse.isRemoved(), "Caught " + name + " is still in the world");
             assertEquals(1, PenFixture.storedAmount(cage), name + "s in cage");
 
-            CompoundTag animal = PenFixture.readStorage(cage).getCompound(AnimalPenCompoundTags.TAG_ANIMAL);
+            CompoundTag animal = PenFixture.readStorage(cage).getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL);
             return animal;
         }
         finally

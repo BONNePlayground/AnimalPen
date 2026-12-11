@@ -8,6 +8,7 @@ package lv.id.bonne.animalpen.gametest.util;
 
 
 import net.minecraft.gametest.framework.GameTestAssertException;
+import net.minecraft.network.chat.Component;
 
 
 /**
@@ -20,11 +21,20 @@ public final class Checks
     }
 
 
+    /**
+     * The exception that fails a test with the given message.
+     */
+    public static GameTestAssertException failure(String message)
+    {
+        return new GameTestAssertException(Component.literal(message), 0);
+    }
+
+
     public static void assertTrue(boolean condition, String message)
     {
         if (!condition)
         {
-            throw new GameTestAssertException(message);
+            throw failure(message);
         }
     }
 
@@ -39,7 +49,7 @@ public final class Checks
     {
         if (expected != actual)
         {
-            throw new GameTestAssertException("Expected " + what + " to be " + expected + ", but was " + actual);
+            throw failure("Expected " + what + " to be " + expected + ", but was " + actual);
         }
     }
 
@@ -55,7 +65,7 @@ public final class Checks
         }
         catch (RuntimeException exception)
         {
-            throw new GameTestAssertException(message + ": " + exception);
+            throw failure(message + ": " + exception);
         }
     }
 }

@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 
 
@@ -88,7 +87,7 @@ public final class CaseReport
         {
             this.failures.forEach(message -> LOGGER.error("[{}] {}", this.subject, message));
 
-            throw new GameTestAssertException(this.subject + ": " + this.failures.size() + " problem(s): " +
+            throw Checks.failure(this.subject + ": " + this.failures.size() + " problem(s): " +
                 String.join(" | ", this.failures));
         }
     }

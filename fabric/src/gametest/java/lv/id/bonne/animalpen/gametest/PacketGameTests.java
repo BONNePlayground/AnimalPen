@@ -20,15 +20,14 @@ import lv.id.bonne.animalpen.network.packets.RemoveDisplayAnimalData;
 import lv.id.bonne.animalpen.network.packets.UpdateConfigurationData;
 import lv.id.bonne.animalpen.network.packets.UpdateDisplayAnimalData;
 import lv.id.bonne.animalpen.util.AnimalPenVariantHelper;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 
@@ -47,7 +46,7 @@ public class PacketGameTests
     /**
      * Changing the displayed variant (variant screen).
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void variantChangeNeedsOwnerAndReach(GameTestHelper helper)
     {
         Setup setup = new Setup(helper);
@@ -66,7 +65,7 @@ public class PacketGameTests
         assertTrue(PenFixture.animalTag(pen).equals(before), "Variant index out of range changed the variant");
 
         sendVariantChange(setup.owner, setup.pos, target);
-        assertTrue(PenFixture.animalTag(pen).equals(pen.getEntityVariants().getCompound(target)),
+        assertTrue(PenFixture.animalTag(pen).equals(pen.getEntityVariants().getCompoundOrEmpty(target)),
             "Owner could not change the variant");
 
         helper.succeed();
@@ -76,7 +75,7 @@ public class PacketGameTests
     /**
      * Removing a stored variant (variant screen).
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void variantRemovalNeedsOwnerAndReach(GameTestHelper helper)
     {
         Setup setup = new Setup(helper);
@@ -103,7 +102,7 @@ public class PacketGameTests
     /**
      * Changing the pen decoration (variant screen).
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void decorationChangeNeedsOwnerAndReach(GameTestHelper helper)
     {
         Setup setup = new Setup(helper);
@@ -130,7 +129,7 @@ public class PacketGameTests
     /**
      * Pen settings (display size, protected amount, lock).
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    @GameTest(maxTicks = 100)
     public void configurationNeedsOwnerAndReach(GameTestHelper helper)
     {
         Setup setup = new Setup(helper);
@@ -240,7 +239,7 @@ public class PacketGameTests
 
             for (int i = 0; i < this.pen.getEntityVariants().size() && result < 0; i++)
             {
-                if (!this.pen.getEntityVariants().getCompound(i).equals(animal))
+                if (!this.pen.getEntityVariants().getCompoundOrEmpty(i).equals(animal))
                 {
                     result = i;
                 }

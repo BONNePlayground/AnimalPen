@@ -8,15 +8,14 @@
   "environment": "*",
   "entrypoints": {
     "main": [
-      "lv.id.bonne.animalpen.gametest.debug.DebugWorldCommand"
+      "lv.id.bonne.animalpen.gametest.debug.DebugWorldCommand",
+      "lv.id.bonne.animalpen.gametest.GeneratedGameTests"
     ],
     "fabric-gametest": [
-      "lv.id.bonne.animalpen.gametest.InteractionGameTests",
       "lv.id.bonne.animalpen.gametest.DataValidationGameTests",
       "lv.id.bonne.animalpen.gametest.PenBehaviourGameTests",
       "lv.id.bonne.animalpen.gametest.PenLifecycleGameTests",
       "lv.id.bonne.animalpen.gametest.RegressionGameTests",
-      "lv.id.bonne.animalpen.gametest.SheepWoolGameTests",
       "lv.id.bonne.animalpen.gametest.CopperAviaryGameTests",
       "lv.id.bonne.animalpen.gametest.HorseCatchGameTests",
       "lv.id.bonne.animalpen.gametest.PacketGameTests",

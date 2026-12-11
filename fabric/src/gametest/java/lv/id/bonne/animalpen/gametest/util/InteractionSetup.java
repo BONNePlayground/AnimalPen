@@ -17,10 +17,10 @@ import lv.id.bonne.animalpen.interaction.value.Value;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.LongTag;
 import net.minecraft.nbt.ShortTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FlowerBlock;
 
@@ -47,8 +47,8 @@ public final class InteractionSetup
      */
     public static void applyConditions(CompoundTag storageTag, AnimalInteraction interaction)
     {
-        CompoundTag animalData = storageTag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA);
-        CompoundTag animal = storageTag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL);
+        CompoundTag animalData = storageTag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA);
+        CompoundTag animal = storageTag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL);
 
         List<ConditionEntry> all = new ArrayList<>(interaction.requirements());
         all.addAll(interaction.conditions());
@@ -65,10 +65,10 @@ public final class InteractionSetup
             }
         }
 
-        // getCompound returns a detached tag when the key is missing, so put both back.
+        // getCompoundOrEmpty returns a detached tag when the key is missing, so put both back.
         storageTag.put(AnimalPenCompoundTags.TAG_ANIMAL_DATA, animalData);
 
-        if (storageTag.contains(AnimalPenCompoundTags.TAG_ANIMAL, Tag.TAG_COMPOUND) || !animal.isEmpty())
+        if (storageTag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).isPresent() || !animal.isEmpty())
         {
             storageTag.put(AnimalPenCompoundTags.TAG_ANIMAL, animal);
         }
