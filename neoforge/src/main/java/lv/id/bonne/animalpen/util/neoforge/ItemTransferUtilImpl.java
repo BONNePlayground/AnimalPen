@@ -14,6 +14,12 @@ public class ItemTransferUtilImpl
 {
     public static boolean canInsert(Level level, BlockPos pos, Direction side, ItemStack stack)
     {
+        if (stack.isEmpty())
+        {
+            // Nothing to insert.
+            return false;
+        }
+
         BlockEntity blockEntity = level.getBlockEntity(pos);
 
         if (blockEntity == null)
