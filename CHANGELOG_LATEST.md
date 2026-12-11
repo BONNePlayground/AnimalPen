@@ -18,6 +18,13 @@
 - Fixes the wrong animal being shown after pressing the apply button.
 - Fixes a possible error when a loot table drops an empty stack into a container below the pen.
 - Fixes dispenser interactions with a single bucket or bowl.
+- Fixes the wax on and wax off advancements for copper aviaries.
+- Fixes the missing eating sound when animals are fed.
+- Fixes unused animal variant storage files not being deleted.
+- Fixes pens losing their animals and cooldowns when upgrading from 1.21.4.
+- Fixes redstone not being updated after a pen is removed.
+- Fixes the egg shown for warm and cold chickens.
+- Fixes suspicious stew durations from brown mooshrooms.
 - Other small fixes.
 
 #### API Changes:
