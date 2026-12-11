@@ -416,6 +416,10 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
                 itemTag.put(AnimalPenCompoundTags.TAG_ANIMAL, animalTag);
 
                 animalData.putLong(AnimalPenCompoundTags.TAG_AMOUNT, newCount);
+                // Copy cooldowns, so split animals cannot skip them in another pen.
+                animalData.put(AnimalPenCompoundTags.TAG_COOLDOWN, this.getItemStack().getOrCreateTag().
+                    getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+                    getCompound(AnimalPenCompoundTags.TAG_COOLDOWN).copy());
                 itemTag.put(AnimalPenCompoundTags.TAG_ANIMAL_DATA, animalData);
                 itemInHand.setTag(itemTag);
 
@@ -488,6 +492,21 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
 
                     // Not all variants may be moved, so remove storage of cleared cage
                     CompoundTag penTag = this.getItemStack().getOrCreateTag();
+
+                    // Take the biggest cooldown from both, so depositing cannot skip a cooldown.
+                    CompoundTag cageCooldowns = animalData.getCompound(AnimalPenCompoundTags.TAG_COOLDOWN);
+
+                    if (!cageCooldowns.isEmpty())
+                    {
+                        CompoundTag penAnimalData = penTag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA);
+                        CompoundTag penCooldowns = penAnimalData.getCompound(AnimalPenCompoundTags.TAG_COOLDOWN);
+
+                        cageCooldowns.getAllKeys().forEach(key -> penCooldowns.putLong(key,
+                            Math.max(cageCooldowns.getLong(key), penCooldowns.getLong(key))));
+
+                        penAnimalData.put(AnimalPenCompoundTags.TAG_COOLDOWN, penCooldowns);
+                        penTag.put(AnimalPenCompoundTags.TAG_ANIMAL_DATA, penAnimalData);
+                    }
 
                     if (itemTag.hasUUID(AnimalPenCompoundTags.TAG_STORAGE_ID) &&
                         !(penTag.hasUUID(AnimalPenCompoundTags.TAG_STORAGE_ID) &&
@@ -1407,6 +1426,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         }
 
         boolean showAllTextLines = AnimalPen.config().isShowAllInteractions() || !shortText;
+        boolean dropExperience = AnimalPen.config().isDropExperience();
 
         this.getStoredAnimal().ifPresent(animal ->
             AnimalPenInteractionRegistry.getInteractions(animal).stream().
@@ -1430,7 +1450,8 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
                                 case ON_MATCH -> matchConditions;
                             };
 
-                            if (shouldExecute)
+                            // Experience is shown as an experience bottle. Hide the line when experience is disabled.
+                            if (shouldExecute && (dropExperience || !line.isExperienceResult()))
                             {
                                 long reminingTime = cooldown.getLong(animalInteraction.id()) - this.level.getGameTime();
 
