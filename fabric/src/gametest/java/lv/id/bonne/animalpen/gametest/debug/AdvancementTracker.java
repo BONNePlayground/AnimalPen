@@ -14,7 +14,7 @@ import java.util.List;
 import lv.id.bonne.animalpen.AnimalPen;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.PlayerAdvancements;
@@ -100,7 +100,7 @@ public final class AdvancementTracker
 
         for (AdvancementHolder advancement : server.getAdvancements().getAllAdvancements())
         {
-            ResourceLocation id = advancement.id();
+            Identifier id = advancement.id();
             boolean modded = id.getNamespace().equals(AnimalPen.MOD_ID) &&
                 !id.getPath().startsWith("recipes/") &&
                 !id.getPath().equals("grant_book_on_first_join");
@@ -167,9 +167,9 @@ public final class AdvancementTracker
     }
 
 
-    static final ResourceLocation WAX_ON = ResourceLocation.withDefaultNamespace("husbandry/wax_on");
+    static final Identifier WAX_ON = Identifier.withDefaultNamespace("husbandry/wax_on");
 
-    static final ResourceLocation WAX_OFF = ResourceLocation.withDefaultNamespace("husbandry/wax_off");
+    static final Identifier WAX_OFF = Identifier.withDefaultNamespace("husbandry/wax_off");
 
     private static ServerPlayer tester;
 }

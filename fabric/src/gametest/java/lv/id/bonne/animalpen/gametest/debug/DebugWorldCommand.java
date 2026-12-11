@@ -26,6 +26,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
 
 
 /**
@@ -114,7 +117,7 @@ public class DebugWorldCommand implements ModInitializer
             else if (--autorunWait <= 0)
             {
                 autorunDone = true;
-                startAutorun(autorunPlayer.createCommandSourceStack().withPermission(4),
+                startAutorun(autorunPlayer.createCommandSourceStack().withPermission(LevelBasedPermissionSet.OWNER),
                     System.getProperty(AUTORUN_PROPERTY).trim());
                 autorunPlayer = null;
             }
@@ -177,7 +180,7 @@ public class DebugWorldCommand implements ModInitializer
         }
 
         dispatcher.register(Commands.literal("animalpen_debug").
-            requires(source -> source.hasPermission(2)).
+            requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER))).
             then(Commands.literal("build").executes(context -> build(context.getSource()))).
             then(Commands.literal("clear").executes(DebugWorldCommand::clear)).
             then(run).

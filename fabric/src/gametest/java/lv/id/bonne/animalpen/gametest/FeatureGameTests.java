@@ -34,7 +34,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stat;
 import net.minecraft.stats.Stats;
@@ -44,9 +44,9 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.sheep.Sheep;
-import net.minecraft.world.entity.animal.TropicalFish;
+import net.minecraft.world.entity.animal.fish.TropicalFish;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -785,7 +785,7 @@ public class FeatureGameTests
         {
             PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
             ServerPlayer player = TestPlayers.create(helper, "BreedAdvancer");
-            AdvancementHolder advancement = advancement(helper, ResourceLocation.withDefaultNamespace("husbandry/breed_an_animal"));
+            AdvancementHolder advancement = advancement(helper, Identifier.withDefaultNamespace("husbandry/breed_an_animal"));
             revokeAll(player, advancement);
 
             assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.WHEAT, 16)), "4 cows could not be fed");
@@ -1064,7 +1064,7 @@ public class FeatureGameTests
     }
 
 
-    private static AdvancementHolder advancement(GameTestHelper helper, ResourceLocation id)
+    private static AdvancementHolder advancement(GameTestHelper helper, Identifier id)
     {
         AdvancementHolder advancement = helper.getLevel().getServer().getAdvancements().get(id);
         assertTrue(advancement != null, "No advancement " + id);

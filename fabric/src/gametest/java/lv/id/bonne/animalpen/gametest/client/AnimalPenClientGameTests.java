@@ -32,7 +32,6 @@ import lv.id.bonne.animalpen.client.screens.widget.DecorationButton;
 import lv.id.bonne.animalpen.client.screens.widget.EntityButton;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
-import lv.id.bonne.animalpen.gametest.util.TestPlayers;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.items.component.StoredMob;
 import lv.id.bonne.animalpen.items.component.StoredMobData;
@@ -535,8 +534,10 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
 
 
     /**
-     * The open variant screen follows the server: when another player puts a cage with a new variant into the pen,
-     * the screen shows the extra variant without being reopened (UpdateVariantScreenData).
+     * The open variant screen follows the server: when a cage with a new variant is put into the pen on the server, the
+     * screen shows the extra variant without being reopened (UpdateVariantScreenData). The deposit is done on the
+     * server for the joined player: a mock player with its own channel breaks the client test's network
+     * synchronizer (from 1.21.11).
      */
     private static void variantScreenUpdatesLive(ClientGameTestContext context,
         TestDedicatedServerContext server,
@@ -553,24 +554,23 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
         {
             ServerLevel level = server1.overworld();
             AbstractAnimalPenBlockEntity pen = serverPen(server1, penPos);
-            UUID owner = pen.getOwner().orElse(null);
+            ServerPlayer player = firstPlayer(server1);
+            ItemStack held = player.getItemInHand(InteractionHand.MAIN_HAND).copy();
 
-            // Another player puts a cage with a green sheep into the pen.
-            ServerPlayer other = TestPlayers.create(level, penPos.south(), "CageDepositor");
+            // A cage with a green sheep goes into the pen.
             ItemStack cage = sheepStorage(level, DyeColor.GREEN, 1);
             Sheep green = EntityType.SHEEP.create(level, EntitySpawnReason.TRIGGERED);
             green.setColor(DyeColor.GREEN);
             AnimalPenVariantHelper.storeAnimalVariant(cage, green, null, error -> {});
             green.discard();
 
-            pen.setOwner(null);
-            other.setItemInHand(InteractionHand.MAIN_HAND, cage);
-            pen.processContainer(other, InteractionHand.MAIN_HAND);
-            pen.setOwner(owner);
+            player.setItemInHand(InteractionHand.MAIN_HAND, cage);
+            pen.processContainer(player, InteractionHand.MAIN_HAND);
+            player.setItemInHand(InteractionHand.MAIN_HAND, held);
         });
 
         int after = server.computeOnServer(server1 -> serverPen(server1, penPos).getEntityVariants().size());
-        assertEquals((long) before + 1, (long) after, "variants on the server after another player's deposit");
+        assertEquals((long) before + 1, (long) after, "variants on the server after the deposit");
 
         waitForClient(context,
             client -> client.screen instanceof VariantScreenSelection && entityButtons(client.screen).size() == after,

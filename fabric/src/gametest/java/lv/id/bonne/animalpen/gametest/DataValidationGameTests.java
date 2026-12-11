@@ -37,7 +37,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.EntityType;
@@ -58,10 +58,10 @@ public class DataValidationGameTests
         CaseReport report = new CaseReport("data/interaction_files");
         ResourceManager resourceManager = helper.getLevel().getServer().getResourceManager();
 
-        for (Map.Entry<ResourceLocation, Resource> entry :
+        for (Map.Entry<Identifier, Resource> entry :
             resourceManager.listResources(FOLDER, path -> path.getPath().endsWith(".json")).entrySet())
         {
-            ResourceLocation file = entry.getKey();
+            Identifier file = entry.getKey();
 
             try (Reader reader = new InputStreamReader(entry.getValue().open(), StandardCharsets.UTF_8))
             {
@@ -138,14 +138,14 @@ public class DataValidationGameTests
     public void interactionReferencesExist(GameTestHelper helper)
     {
         CaseReport report = new CaseReport("data/interaction_references");
-        Collection<ResourceLocation> lootTables =
+        Collection<Identifier> lootTables =
             helper.getLevel().getServer().reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE).listElementIds().
-                map(ResourceKey::location).
+                map(ResourceKey::identifier).
                 toList();
 
         AnimalPenInteractionRegistry.getAll().forEach((entityKey, interactions) ->
         {
-            ResourceLocation entityId = entityKey.location();
+            Identifier entityId = entityKey.identifier();
 
             for (AnimalInteraction interaction : interactions)
             {
@@ -156,8 +156,8 @@ public class DataValidationGameTests
                     () -> name + ": ingredient resolves to no items (unknown or empty item tag?)");
 
                 report.check(interaction.lootEntry() == null ||
-                        lootTables.contains(interaction.lootEntry().lootTable().location()),
-                    () -> name + ": loot table " + interaction.lootEntry().lootTable().location() + " does not exist");
+                        lootTables.contains(interaction.lootEntry().lootTable().identifier()),
+                    () -> name + ": loot table " + interaction.lootEntry().lootTable().identifier() + " does not exist");
 
                 report.check(interaction.sound() == null || BuiltInRegistries.SOUND_EVENT.containsKey(interaction.sound()),
                     () -> name + ": sound " + interaction.sound() + " does not exist");
@@ -175,7 +175,7 @@ public class DataValidationGameTests
      * were not there (a cooldown with an unknown type gives an interaction without cooldown; an unreadable
      * {@code items} gives one that needs no item), and an unknown key, such as a misspelled one, is ignored.
      */
-    private static void checkStrictly(CaseReport report, ResourceLocation file, JsonElement json)
+    private static void checkStrictly(CaseReport report, Identifier file, JsonElement json)
     {
         if (!json.isJsonObject())
         {
@@ -257,7 +257,7 @@ public class DataValidationGameTests
         "consumer", ConsumerEntry.CODEC,
         "loot", LootEntry.CODEC,
         "cooldown", CooldownEntry.CODEC,
-        "sound", ResourceLocation.CODEC,
+        "sound", Identifier.CODEC,
         "redstone_signal", Codec.INT,
         "ordering", Codec.INT);
 }

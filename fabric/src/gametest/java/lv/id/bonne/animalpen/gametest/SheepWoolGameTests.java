@@ -19,7 +19,7 @@ import lv.id.bonne.animalpen.gametest.util.TestPlayers;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.Entity;
@@ -95,7 +95,7 @@ public class SheepWoolGameTests
      */
     private static Item woolOf(DyeColor color)
     {
-        ResourceLocation id = ResourceLocation.withDefaultNamespace(color.getName() + "_wool");
+        Identifier id = Identifier.withDefaultNamespace(color.getName() + "_wool");
 
         if (!BuiltInRegistries.ITEM.containsKey(id))
         {

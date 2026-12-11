@@ -23,7 +23,7 @@ import net.minecraft.gametest.framework.GameTestInstance;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 
 /**
@@ -52,7 +52,7 @@ public class GeneratedGameTests implements ModInitializer
             view.getOptional(Registries.TEST_INSTANCE).ifPresent(instances ->
                 view.<TestEnvironmentDefinition>registerEntryAdded(Registries.TEST_ENVIRONMENT, (rawId, id, environment) ->
                 {
-                    if (DEFAULT_ENVIRONMENT.location().equals(id))
+                    if (DEFAULT_ENVIRONMENT.identifier().equals(id))
                     {
                         @SuppressWarnings("unchecked")
                         Registry<GameTestInstance> testInstances = (Registry<GameTestInstance>) (Registry<?>) instances;
@@ -81,19 +81,19 @@ public class GeneratedGameTests implements ModInitializer
      */
     public record Test(String name, Consumer<GameTestHelper> function, int maxTicks)
     {
-        ResourceLocation id()
+        Identifier id()
         {
-            return ResourceLocation.fromNamespaceAndPath("animal_pen_gametest", this.name);
+            return Identifier.fromNamespaceAndPath("animal_pen_gametest", this.name);
         }
     }
 
 
     private static final ResourceKey<TestEnvironmentDefinition> DEFAULT_ENVIRONMENT =
-        ResourceKey.create(Registries.TEST_ENVIRONMENT, ResourceLocation.withDefaultNamespace("default"));
+        ResourceKey.create(Registries.TEST_ENVIRONMENT, Identifier.withDefaultNamespace("default"));
 
     /**
      * Fabric's empty test structure, the same one {@code @GameTest} uses.
      */
-    private static final ResourceLocation EMPTY_STRUCTURE =
-        ResourceLocation.fromNamespaceAndPath("fabric-gametest-api-v1", "empty");
+    private static final Identifier EMPTY_STRUCTURE =
+        Identifier.fromNamespaceAndPath("fabric-gametest-api-v1", "empty");
 }
