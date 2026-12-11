@@ -32,16 +32,20 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stat;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.entity.animal.TropicalFish;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.DyeColor;
@@ -172,6 +176,29 @@ public class FeatureGameTests
             "effects of the suspicious stew: expected " + flower.getSuspiciousEffects() + ", found " + effects);
         assertFalse(PenFixture.animalTag(pen).contains(PenFixture.MOOSHROOM_STEW_EFFECTS),
             "Brown mooshroom kept its stew effect after giving suspicious stew");
+
+        // The client reloads its cached mooshroom in place from every pen update (and the server does on a variant
+        // change). Vanilla keeps an old stew effect when the loaded tag has none; MushroomStewEffectRemove clears it.
+        Mob cached = pen.getStoredAnimal().orElseThrow();
+        CompoundTag withEffect = PenFixture.animalTag(pen);
+        withEffect.put(PenFixture.MOOSHROOM_STEW_EFFECTS, expectedEffects);
+        cached.load(withEffect);
+        assertTrue(cached.saveWithoutId(new CompoundTag()).contains(PenFixture.MOOSHROOM_STEW_EFFECTS),
+            "Mooshroom did not load a stew effect");
+
+        cached.load(PenFixture.animalTag(pen));
+        assertFalse(cached.saveWithoutId(new CompoundTag()).contains(PenFixture.MOOSHROOM_STEW_EFFECTS),
+            "Mooshroom reloaded from a tag without a stew effect kept the old effect");
+
+        // Without an effect, the next bowl gives plain mushroom stew.
+        player.getInventory().clearContent();
+        PenFixture.clearDroppedItems(helper);
+
+        assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.BOWL)), "Second bowl gave nothing");
+        assertFalse(findItem(helper, player, Items.MUSHROOM_STEW).isEmpty(),
+            "Second bowl on the brown mooshroom gave no mushroom stew");
+        assertTrue(findItem(helper, player, Items.SUSPICIOUS_STEW).isEmpty(),
+            "Second bowl gave suspicious stew again, the effect was not cleared");
 
         PenFixture.clearDroppedItems(helper);
         helper.succeed();
@@ -901,6 +928,136 @@ public class FeatureGameTests
             helper.getLevel().getEntitiesOfClass(ItemEntity.class, area).forEach(ItemEntity::discard);
         }
 
+        helper.succeed();
+    }
+
+
+    /**
+     * Vanilla puts armor only on tamed wolves, and those cannot be caught, but a mod or a command can put it on an
+     * untamed one. Catching it drops the armor once, and the released wolf wears none, so the armor is neither lost
+     * nor duplicated.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void catchingWolfDropsBodyArmor(GameTestHelper helper)
+    {
+        ServerPlayer player = TestPlayers.create(helper, "WolfCatcher");
+        Wolf wolf = helper.spawn(EntityType.WOLF, CATCH_POS);
+        AABB area = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(12);
+        helper.setBlock(RELEASE_FLOOR, Blocks.STONE);
+
+        List<Wolf> released = List.of();
+
+        try
+        {
+            wolf.setBodyArmorItem(new ItemStack(Items.WOLF_ARMOR));
+            wolf.setGuaranteedDrop(EquipmentSlot.BODY);
+            assertTrue(!wolf.isTame() && wolf.isWearingBodyArmor(), "Wolf is tamed or wears no armor");
+
+            PenFixture.clickEntity(player, wolf, new ItemStack(AnimalPensItemRegistry.ANIMAL_CAGE.get()));
+            assertTrue(wolf.isRemoved(), "Untamed wolf with body armor was not caught");
+            assertEquals(1, wolfArmorDropped(helper, area), "wolf armor dropped after catching the wolf");
+
+            ItemStack cage = player.getMainHandItem();
+            assertEquals(1L, PenFixture.storedAmount(cage), "wolves in the cage");
+
+            PenFixture.setCrouching(player, true);
+            PenFixture.useItemOnTop(helper, player, RELEASE_FLOOR);
+            released = helper.getLevel().getEntitiesOfClass(Wolf.class, area);
+
+            assertEquals(1, released.size(), "released wolves");
+            assertFalse(released.get(0).isWearingBodyArmor(),
+                "Released wolf wears " + released.get(0).getBodyArmorItem() + " that already dropped when caught");
+            assertEquals(1, wolfArmorDropped(helper, area), "wolf armor dropped after releasing the wolf");
+        }
+        finally
+        {
+            wolf.discard();
+            released.forEach(Wolf::discard);
+            PenFixture.setCrouching(player, false);
+            helper.getLevel().getEntitiesOfClass(ItemEntity.class, area).forEach(ItemEntity::discard);
+        }
+
+        helper.succeed();
+    }
+
+
+    private static int wolfArmorDropped(GameTestHelper helper, AABB area)
+    {
+        return helper.getLevel().getEntitiesOfClass(ItemEntity.class, area,
+            item -> item.getItem().is(Items.WOLF_ARMOR)).stream().mapToInt(item -> item.getItem().getCount()).sum();
+    }
+
+
+    /**
+     * Since 1.20.5 items carry data components. Ingredients match the item and ignore durability, so used,
+     * enchanted or renamed shears still shear, and the pen damages them further.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void usedEnchantedRenamedShearsShearSheep(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.SHEEP, 2);
+        ServerPlayer player = TestPlayers.create(helper, "Shearer");
+
+        ItemStack shears = new ItemStack(Items.SHEARS);
+        shears.setDamageValue(100);
+        shears.enchant(Enchantments.UNBREAKING, 1);
+        shears.set(DataComponents.CUSTOM_NAME, Component.literal("Old Shears"));
+
+        PenFixture.useOnPen(helper, player, shears);
+        assertTrue(PenFixture.animalTag(pen).getBoolean("Sheared"),
+            "Used, enchanted and renamed shears did not shear the sheep");
+
+        ItemStack held = player.getMainHandItem();
+        assertTrue(held.is(Items.SHEARS), "Shears are gone after shearing: " + held);
+        assertTrue(held.getDamageValue() >= 100, "Shears lost damage after shearing: " + held.getDamageValue());
+        assertTrue("Old Shears".equals(held.getHoverName().getString()),
+            "Shears lost their name after shearing: " + held.getHoverName().getString());
+
+        PenFixture.clearDroppedItems(helper);
+        helper.succeed();
+    }
+
+
+    /**
+     * Renamed food still feeds animals: the name is a data component that ingredients ignore.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void renamedFoodFeedsAnimals(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+        ServerPlayer player = TestPlayers.create(helper, "Feeder");
+
+        ItemStack wheat = new ItemStack(Items.WHEAT, 4);
+        wheat.set(DataComponents.CUSTOM_NAME, Component.literal("Tasty Wheat"));
+
+        PenFixture.useOnPen(helper, player, wheat);
+        assertTrue(pen.getAnimalCount() > 4, "Renamed wheat did not feed the cows: " + pen.getAnimalCount());
+        assertTrue(player.getMainHandItem().getCount() < 4, "Renamed wheat was not used up");
+
+        helper.succeed();
+    }
+
+
+    /**
+     * A used brush still brushes an armadillo, and the pen damages it further.
+     */
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void usedBrushBrushesArmadillo(GameTestHelper helper)
+    {
+        PenFixture.penWith(helper, PenKind.PEN, EntityType.ARMADILLO, 2);
+        ServerPlayer player = TestPlayers.create(helper, "Brusher");
+        PenFixture.clearDroppedItems(helper);
+
+        ItemStack brush = new ItemStack(Items.BRUSH);
+        brush.setDamageValue(10);
+
+        PenFixture.useOnPen(helper, player, brush);
+        assertFalse(findItem(helper, player, Items.ARMADILLO_SCUTE).isEmpty(),
+            "Used brush gave no armadillo scute");
+        assertTrue(player.getMainHandItem().getDamageValue() > 10,
+            "Brush was not damaged: " + player.getMainHandItem().getDamageValue());
+
+        PenFixture.clearDroppedItems(helper);
         helper.succeed();
     }
 
