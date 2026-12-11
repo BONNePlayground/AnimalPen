@@ -38,7 +38,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.Pig;
-import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -237,8 +237,8 @@ public class PenLifecycleGameTests
 
         PenFixture.editStorage(PenFixture.storage(pen), tag ->
         {
-            tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) DyeColor.BLACK.getId());
-            tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+            tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) DyeColor.BLACK.getId());
+            tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
                 putInt(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, 2);
         });
 
@@ -247,12 +247,12 @@ public class PenLifecycleGameTests
         loaded.loadWithComponents(saved, helper.getLevel().registryAccess());
 
         assertEquals(3, loaded.getAnimalCount(), "loaded sheep count");
-        assertEquals(DyeColor.BLACK.getId(), PenFixture.animalTag(loaded).getByte("Color"), "loaded sheep colour");
+        assertEquals(DyeColor.BLACK.getId(), PenFixture.animalTag(loaded).getByteOr("Color", (byte) 0), "loaded sheep colour");
         assertTrue(loaded.getStoredAnimal().
                 filter(animal -> animal instanceof Sheep sheep && sheep.getColor() == DyeColor.BLACK).isPresent(),
             "Loaded pen does not hold a black sheep");
-        assertEquals(2, PenFixture.storageTag(loaded).getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
-            getInt(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT), "loaded last feeding amount");
+        assertEquals(2, PenFixture.storageTag(loaded).getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+            getIntOr(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, 0), "loaded last feeding amount");
 
         helper.succeed();
     }
@@ -274,8 +274,8 @@ public class PenLifecycleGameTests
             "Crouching with empty cage did not split the pen");
 
         assertEquals(3, PenFixture.storedAmount(hand(player)), "cows in cage after split");
-        assertEquals(500, cageCooldowns(hand(player)).getLong("feeding"), "feeding cooldown in split cage");
-        assertEquals(500, PenFixture.cooldowns(pen).getLong("feeding"), "feeding cooldown left in pen");
+        assertEquals(500, cageCooldowns(hand(player)).getLongOr("feeding", 0L), "feeding cooldown in split cage");
+        assertEquals(500, PenFixture.cooldowns(pen).getLongOr("feeding", 0L), "feeding cooldown left in pen");
 
         helper.succeed();
     }
@@ -301,8 +301,8 @@ public class PenLifecycleGameTests
 
         assertTrue(PenFixture.useOnPen(helper, player, cage), "Cage of cows did not merge into pen");
         assertEquals(5, pen.getAnimalCount(), "cows in pen after merge");
-        assertEquals(900, PenFixture.cooldowns(pen).getLong("feeding"), "feeding cooldown after merge");
-        assertEquals(800, PenFixture.cooldowns(pen).getLong("milk"), "milk cooldown after merge");
+        assertEquals(900, PenFixture.cooldowns(pen).getLongOr("feeding", 0L), "feeding cooldown after merge");
+        assertEquals(800, PenFixture.cooldowns(pen).getLongOr("milk", 0L), "milk cooldown after merge");
 
         helper.succeed();
     }
@@ -470,7 +470,7 @@ public class PenLifecycleGameTests
     private static AbstractAnimalPenBlockEntity secondPen(GameTestHelper helper)
     {
         helper.setBlock(PenFixture.SECOND_PEN_POS, PenKind.PEN.block());
-        BlockEntity blockEntity = helper.getBlockEntity(PenFixture.SECOND_PEN_POS);
+        BlockEntity blockEntity = helper.getBlockEntity(PenFixture.SECOND_PEN_POS, BlockEntity.class);
 
         if (!(blockEntity instanceof AbstractAnimalPenBlockEntity pen))
         {
@@ -494,7 +494,7 @@ public class PenLifecycleGameTests
      */
     private static void setCooldowns(ItemStack storage, CompoundTag cooldowns)
     {
-        PenFixture.editStorage(storage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+        PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
             put(AnimalPenCompoundTags.TAG_COOLDOWN, cooldowns));
     }
 
@@ -502,8 +502,8 @@ public class PenLifecycleGameTests
     private static CompoundTag cageCooldowns(ItemStack cage)
     {
         return PenFixture.readStorage(cage).
-            getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
-            getCompound(AnimalPenCompoundTags.TAG_COOLDOWN);
+            getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+            getCompoundOrEmpty(AnimalPenCompoundTags.TAG_COOLDOWN);
     }
 
 

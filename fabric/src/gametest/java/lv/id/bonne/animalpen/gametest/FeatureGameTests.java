@@ -63,6 +63,7 @@ import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.FlowerBlock;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -574,7 +575,7 @@ public class FeatureGameTests
     private static AbstractAnimalPenBlockEntity secondPenWith(GameTestHelper helper, EntityType<?> entityType)
     {
         helper.setBlock(PenFixture.SECOND_PEN_POS, PenKind.PEN.block());
-        AbstractAnimalPenBlockEntity pen = (AbstractAnimalPenBlockEntity) helper.getBlockEntity(PenFixture.SECOND_PEN_POS);
+        AbstractAnimalPenBlockEntity pen = (AbstractAnimalPenBlockEntity) helper.getBlockEntity(PenFixture.SECOND_PEN_POS, BlockEntity.class);
         PenFixture.fill(pen, PenFixture.createStorage(helper.getLevel(), PenKind.PEN, entityType, 4));
         return pen;
     }
@@ -601,11 +602,11 @@ public class FeatureGameTests
         assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.SEAGRASS, 16)), "Turtles could not be fed");
 
         long added = aquarium.getAnimalCount() - 4;
-        long cooldown = PenFixture.cooldowns(aquarium).getLong("feeding");
+        long cooldown = PenFixture.cooldowns(aquarium).getLongOr("feeding", 0L);
 
         assertTrue(added > 0, "Feeding did not add turtles");
-        assertEquals(added, PenFixture.storageTag(aquarium).getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
-            getInt(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT), "stored last feeding amount");
+        assertEquals(added, PenFixture.storageTag(aquarium).getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+            getIntOr(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, 0), "stored last feeding amount");
         assertTrue(cooldown > 0, "Feeding turtles has no cooldown");
         assertEquals(0, PenFixture.countDropped(helper, Items.TURTLE_SCUTE), "scutes before the cooldown ended");
 
@@ -638,10 +639,10 @@ public class FeatureGameTests
             AbstractAnimalPenBlockEntity pen = PenFixture.placePen(helper, PenKind.PEN);
             helper.setBlock(PenFixture.SECOND_PEN_POS, PenKind.AQUARIUM.block());
             AbstractAnimalPenBlockEntity aquarium =
-                (AbstractAnimalPenBlockEntity) helper.getBlockEntity(PenFixture.SECOND_PEN_POS);
+                (AbstractAnimalPenBlockEntity) helper.getBlockEntity(PenFixture.SECOND_PEN_POS, BlockEntity.class);
             helper.setBlock(PenFixture.PLAYER_POS, PenKind.AVIARY.block());
             AbstractAnimalPenBlockEntity aviary =
-                (AbstractAnimalPenBlockEntity) helper.getBlockEntity(PenFixture.PLAYER_POS);
+                (AbstractAnimalPenBlockEntity) helper.getBlockEntity(PenFixture.PLAYER_POS, BlockEntity.class);
 
             for (boolean grow : new boolean[] {true, false})
             {
