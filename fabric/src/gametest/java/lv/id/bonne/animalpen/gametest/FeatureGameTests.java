@@ -36,7 +36,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TranslatableComponent;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stat;
@@ -669,7 +669,7 @@ public class FeatureGameTests
     private static boolean hasLine(List<Pair<ItemStack[], Component>> lines, String key)
     {
         return lines.stream().
-            anyMatch(line -> line.getRight() instanceof TranslatableComponent text && key.equals(text.getKey()));
+            anyMatch(line -> line.getRight().getContents() instanceof TranslatableContents text && key.equals(text.getKey()));
     }
 
 
