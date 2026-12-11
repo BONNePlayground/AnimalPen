@@ -38,9 +38,9 @@ public interface IItemTransferHelper
         BlockPos blockPos,
         BlockPos dropPos)
     {
-        if (level.isClientSide())
+        if (level.isClientSide() || stack.isEmpty())
         {
-            // Cannot insert
+            // Cannot insert.
             return;
         }
 

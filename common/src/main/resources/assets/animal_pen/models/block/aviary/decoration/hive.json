@@ -8,7 +8,8 @@
 		"grass": "animal_pen:block/decoration/grass",
 		"flower_1": "animal_pen:block/decoration/flower_1",
 		"flower_3": "animal_pen:block/decoration/flower_3",
-		"flower_4": "animal_pen:block/decoration/flower_4"
+		"flower_4": "animal_pen:block/decoration/flower_4",
+		"particle": "animal_pen:block/decoration/hive"
 	},
 	"elements": [
 		{
