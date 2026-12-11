@@ -102,6 +102,13 @@ public class PenBehaviourGameTests
         assertEquals(1, PenFixture.countDropped(helper, AnimalPensItemRegistry.ANIMAL_CAGE.get()),
             "dropped empty cages");
 
+        ItemStack cage = PenFixture.droppedStacks(helper, AnimalPensItemRegistry.ANIMAL_CAGE.get()).get(0);
+        assertTrue(PenFixture.storedEntityId(cage).isEmpty(), "Dropped cage still stores an animal");
+        assertEquals(0, PenFixture.storedAmount(cage), "animals in dropped cage");
+        assertTrue(cage.getTag() == null || !cage.getTag().contains(AnimalPenCompoundTags.TAG_STORAGE_ID),
+            "Dropped cage still points to variant storage");
+
+        PenFixture.clearDroppedItems(helper);
         helper.succeed();
     }
 
