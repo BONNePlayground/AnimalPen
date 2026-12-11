@@ -533,7 +533,7 @@ public class FeatureGameTests
         try
         {
             // Goats have no loot, so their attack line shows experience.
-            AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.GOAT, 4);
+            AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.GOAT, 4);
 
             config.setDropExperience(true);
             assertTrue(FeatureGameTests.showsExperienceBottle(pen),
@@ -548,7 +548,7 @@ public class FeatureGameTests
             assertFalse(FeatureGameTests.hasLine(pen.getCooldownLines(false), "display.animal_pen.full_attack"),
                 "Goat still has an attack line with experience disabled");
 
-            AbstractAnimalPenBlockEntity cows = FeatureGameTests.secondPenWith(helper, EntityType.COW);
+            AbstractAnimalPenBlockEntity cows = FeatureGameTests.secondPenWith(helper, EntityTypes.COW);
             assertTrue(FeatureGameTests.hasLine(cows.getCooldownLines(false), "display.animal_pen.full_attack"),
                 "Cow lost its attack line with experience disabled");
 
@@ -599,7 +599,7 @@ public class FeatureGameTests
     @GameTest(maxTicks = 100)
     public void feedingTurtlesDropsScutes(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity aquarium = PenFixture.penWith(helper, PenKind.AQUARIUM, EntityType.TURTLE, 4);
+        AbstractAnimalPenBlockEntity aquarium = PenFixture.penWith(helper, PenKind.AQUARIUM, EntityTypes.TURTLE, 4);
         ServerPlayer player = TestPlayers.create(helper, "TurtleFeeder");
         PenFixture.clearDroppedItems(helper);
 
@@ -682,7 +682,7 @@ public class FeatureGameTests
 
         try
         {
-            AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+            AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 4);
 
             config.setShowAllInteractions(true);
             assertTrue(FeatureGameTests.hasLine(pen.getCooldownLines(true), "display.animal_pen.attack"),
@@ -741,7 +741,7 @@ public class FeatureGameTests
     {
         record Case(PenKind kind, EntityType<?> entityType) {}
 
-        for (Case testCase : List.of(new Case(PenKind.PEN, EntityType.COW), new Case(PenKind.AQUARIUM, EntityType.COD)))
+        for (Case testCase : List.of(new Case(PenKind.PEN, EntityTypes.COW), new Case(PenKind.AQUARIUM, EntityTypes.COD)))
         {
             PenFixture.penWith(helper, testCase.kind(), testCase.entityType(), 3);
             PenFixture.clearDroppedItems(helper);

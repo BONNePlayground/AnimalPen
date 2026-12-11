@@ -237,7 +237,7 @@ public class PenLifecycleGameTests
     @GameTest(maxTicks = 100)
     public void saveAndLoadKeepsAnimalProperties(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.SHEEP, 3);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.SHEEP, 3);
 
         PenFixture.editStorage(PenFixture.storage(pen), tag ->
         {
@@ -269,7 +269,7 @@ public class PenLifecycleGameTests
     @GameTest(maxTicks = 100)
     public void splitCopiesCooldowns(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 6);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 6);
         ServerPlayer player = TestPlayers.create(helper, "PenTester");
         setCooldowns(PenFixture.storage(pen), cooldownTag("feeding", 500));
 
@@ -292,7 +292,7 @@ public class PenLifecycleGameTests
     @GameTest(maxTicks = 100)
     public void mergeKeepsLongerCooldown(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 2);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 2);
         ServerPlayer player = TestPlayers.create(helper, "PenTester");
         CompoundTag penCooldowns = cooldownTag("feeding", 100);
         penCooldowns.putLong("milk", 800);
@@ -319,10 +319,10 @@ public class PenLifecycleGameTests
     public void mergeDeletesCageVariantStorage(GameTestHelper helper)
     {
         ServerLevel level = helper.getLevel();
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 2);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 2);
         ServerPlayer player = TestPlayers.create(helper, "PenTester");
         ItemStack cage = cowCage(helper, 2);
-        Cow cow = EntityType.COW.create(level, EntitySpawnReason.TRIGGERED);
+        Cow cow = EntityTypes.COW.create(level, EntitySpawnReason.TRIGGERED);
 
         if (cow == null)
         {
