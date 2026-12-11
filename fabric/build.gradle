@@ -151,7 +151,6 @@ dependencies {
     shadowBundle project(path: ':common', configuration: 'transformProductionFabric')
 
     modRuntimeOnly "net.fabricmc:fabric-language-kotlin:1.13.12+kotlin.2.4.0"
-    modRuntimeOnly "curse.maven:observable-509575:${rootProject.observable_version}"
 }
 
 processResources {
