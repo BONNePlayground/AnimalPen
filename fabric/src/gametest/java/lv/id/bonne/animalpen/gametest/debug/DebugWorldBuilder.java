@@ -30,9 +30,10 @@ import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import lv.id.bonne.animalpen.util.AnimalPenVariantHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Clearable;
@@ -41,6 +42,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.animal.Fox;
+import net.minecraft.world.entity.animal.MushroomCow;
+import net.minecraft.world.entity.animal.Panda;
+import net.minecraft.world.entity.animal.Parrot;
+import net.minecraft.world.entity.animal.Rabbit;
+import net.minecraft.world.entity.animal.axolotl.Axolotl;
+import net.minecraft.world.entity.animal.horse.Llama;
+import net.minecraft.world.entity.animal.horse.Variant;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -718,7 +727,7 @@ public class DebugWorldBuilder
         }
 
         // Variants that spawning never gives (brown mooshroom), or gives only in some biomes or rarely.
-        for (CompoundTag patch : knownVariants(type))
+        for (CompoundTag patch : knownVariants(this.level, type))
         {
             if (type.create(this.level) instanceof Mob mob)
             {
@@ -932,19 +941,23 @@ public class DebugWorldBuilder
      * NBT patches for every variant of animals whose variants spawning does not cover. Keys are the 1.18.2 save
      * format: check them when merging up, as several moved to registries in later versions.
      */
-    private static List<CompoundTag> knownVariants(EntityType<?> type)
+    private static List<CompoundTag> knownVariants(ServerLevel level, EntityType<?> type)
     {
         List<CompoundTag> variants = new ArrayList<>();
 
         if (type == EntityType.MOOSHROOM)
         {
-            variants.add(stringTag("Type", "red"));
-            variants.add(stringTag("Type", "brown"));
+            for (MushroomCow.MushroomType mushroomType : MushroomCow.MushroomType.values())
+            {
+                variants.add(stringTag("Type", mushroomType.getSerializedName()));
+            }
         }
         else if (type == EntityType.FOX)
         {
-            variants.add(stringTag("Type", "red"));
-            variants.add(stringTag("Type", "snow"));
+            for (Fox.Type foxType : Fox.Type.values())
+            {
+                variants.add(stringTag("Type", foxType.getSerializedName()));
+            }
         }
         else if (type == EntityType.SHEEP)
         {
@@ -957,57 +970,81 @@ public class DebugWorldBuilder
         }
         else if (type == EntityType.RABBIT)
         {
-            // 0-5 are the normal types, 99 is the killer bunny.
-            for (int rabbitType : new int[] {0, 1, 2, 3, 4, 5, 99})
+            // Includes the killer bunny (99).
+            for (Rabbit.Variant rabbitType : Rabbit.Variant.values())
             {
-                variants.add(intTag("RabbitType", rabbitType));
+                variants.add(intTag("RabbitType", rabbitType.id()));
             }
         }
         else if (type == EntityType.PANDA)
         {
-            for (String gene : new String[] {"normal", "lazy", "worried", "playful", "brown", "weak", "aggressive"})
+            for (Panda.Gene gene : Panda.Gene.values())
             {
                 // Both genes the same, so the gene is shown.
-                CompoundTag tag = stringTag("MainGene", gene);
-                tag.putString("HiddenGene", gene);
+                CompoundTag tag = stringTag("MainGene", gene.getSerializedName());
+                tag.putString("HiddenGene", gene.getSerializedName());
                 variants.add(tag);
             }
         }
-        else if (type == EntityType.AXOLOTL || type == EntityType.PARROT)
+        else if (type == EntityType.AXOLOTL)
         {
-            intRange(variants, "Variant", 5);
+            for (Axolotl.Variant variant : Axolotl.Variant.values())
+            {
+                variants.add(intTag("Variant", variant.getId()));
+            }
+        }
+        else if (type == EntityType.PARROT)
+        {
+            for (Parrot.Variant variant : Parrot.Variant.values())
+            {
+                variants.add(intTag("Variant", variant.getId()));
+            }
         }
         else if (type == EntityType.LLAMA || type == EntityType.TRADER_LLAMA)
         {
-            intRange(variants, "Variant", 4);
-        }
-        else if (type == EntityType.CAT)
-        {
-            intRange(variants, "CatType", 11);
+            for (Llama.Variant variant : Llama.Variant.values())
+            {
+                variants.add(intTag("Variant", variant.getId()));
+            }
         }
         else if (type == EntityType.HORSE)
         {
             // Colours without markings; markings stay random from spawning.
-            intRange(variants, "Variant", 7);
+            for (Variant variant : Variant.values())
+            {
+                variants.add(intTag("Variant", variant.getId()));
+            }
+        }
+        else if (type == EntityType.CAT)
+        {
+            // Cats save their variant as a registry key (since 1.19), not the old CatType number.
+            registryKeys(variants, BuiltInRegistries.CAT_VARIANT);
         }
         else if (type == EntityType.FROG)
         {
             // Spawned frogs take their variant from the biome, so the flat debug world gives only one.
-            variants.add(stringTag("variant", "minecraft:temperate"));
-            variants.add(stringTag("variant", "minecraft:warm"));
-            variants.add(stringTag("variant", "minecraft:cold"));
+            registryKeys(variants, BuiltInRegistries.FROG_VARIANT);
+        }
+        else if (type == EntityType.WOLF)
+        {
+            // Since 1.20.5 wolves take their variant from the biome too. Wolf variants are a datapack registry, so
+            // this also lists variants added by datapacks.
+            registryKeys(variants, level.registryAccess().registryOrThrow(Registries.WOLF_VARIANT));
         }
 
         return variants;
     }
 
 
-    private static void intRange(List<CompoundTag> variants, String key, int count)
+    /**
+     * Adds every key of the registry, sorted, as a {@code variant} tag.
+     */
+    private static void registryKeys(List<CompoundTag> variants, Registry<?> registry)
     {
-        for (int value = 0; value < count; value++)
-        {
-            variants.add(intTag(key, value));
-        }
+        registry.registryKeySet().stream().
+            map(key -> key.location().toString()).
+            sorted().
+            forEach(id -> variants.add(stringTag("variant", id)));
     }
 
 
