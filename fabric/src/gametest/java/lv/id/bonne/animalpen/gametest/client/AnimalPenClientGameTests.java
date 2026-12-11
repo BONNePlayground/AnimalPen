@@ -8,6 +8,7 @@ package lv.id.bonne.animalpen.gametest.client;
 
 
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -21,6 +22,7 @@ import org.lwjgl.glfw.GLFW;
 
 import com.mojang.blaze3d.platform.Window;
 
+import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.AnimalPenBlock;
 import lv.id.bonne.animalpen.blocks.AnimalPenBlock.Decoration;
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
@@ -30,6 +32,7 @@ import lv.id.bonne.animalpen.client.screens.widget.DecorationButton;
 import lv.id.bonne.animalpen.client.screens.widget.EntityButton;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
+import lv.id.bonne.animalpen.gametest.util.TestPlayers;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.items.component.StoredMob;
 import lv.id.bonne.animalpen.items.component.StoredMobData;
@@ -42,22 +45,27 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -66,6 +74,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertEquals;
+import static lv.id.bonne.animalpen.gametest.util.Checks.assertFalse;
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertTrue;
 
 
@@ -89,6 +98,8 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
         properties.setProperty("generate-structures", "false");
         properties.setProperty("spawn-monsters", "false");
 
+        boolean growPenMobs = AnimalPen.config().isGrowAnimalPenMob();
+
         try (TestDedicatedServerContext server = context.worldBuilder().createServer(properties))
         {
             BlockPos penPos = server.computeOnServer(AnimalPenClientGameTests::buildPen);
@@ -106,11 +117,12 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
                 server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f facing %.2f %.2f %.2f",
                     penPos.getX() - 1.5, penPos.getY(), penPos.getZ() + 0.5,
                     penPos.getX() + 0.5, penPos.getY() + 0.5, penPos.getZ() + 0.5));
-                server.runOnServer(server1 -> firstPlayer(server1).getInventory().setItem(CAGE_SLOT,
-                    sheepStorage(server1.overworld(), DyeColor.RED, CAGE_ANIMALS)));
+                server.runOnServer(AnimalPenClientGameTests::giveStorageItems);
                 context.waitTicks(10);
 
                 joinSyncsInteractionsPenAndItems(context, serverInteractions, penPos);
+                storageTooltipsShowContents(context);
+                showAllInteractionsListsMoreLines(context, penPos);
                 variantScreenAppliesVariant(context, server, penPos);
                 variantScreenPanelsWork(context, server, penPos);
                 variantScreenSurvivesFastClicks(context, server, penPos);
@@ -118,6 +130,9 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
 
                 context.setScreen(() -> null);
 
+                screensOnOtherPlayersPenChangeNothing(context, server, penPos);
+                variantScreenUpdatesLive(context, server, penPos);
+                variantScreenScrollsToLastVariant(context, server, penPos);
                 reloadResendsInteractions(context, server, serverInteractions);
                 variantScreenOpensOnlyWhenItShould(context, server, penPos);
             }
@@ -131,6 +146,36 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
                 rejoinSyncsAgain(context, server, serverInteractions, penPos);
             }
         }
+        finally
+        {
+            AnimalPen.config().setGrowAnimalPenMob(growPenMobs);
+        }
+    }
+
+
+    /**
+     * Puts the storage items the tests read into the player's hotbar: a red sheep cage, a cage with two stored
+     * variants and an empty cage. The selected slot 0 stays empty.
+     */
+    private static void giveStorageItems(MinecraftServer server)
+    {
+        ServerLevel level = server.overworld();
+        ServerPlayer player = firstPlayer(server);
+
+        player.getInventory().setItem(CAGE_SLOT, sheepStorage(level, DyeColor.RED, CAGE_ANIMALS));
+
+        ItemStack variantCage = sheepStorage(level, DyeColor.WHITE, 2);
+
+        for (DyeColor color : List.of(DyeColor.WHITE, DyeColor.BLACK))
+        {
+            Sheep sheep = EntityType.SHEEP.create(level, EntitySpawnReason.TRIGGERED);
+            sheep.setColor(color);
+            AnimalPenVariantHelper.storeAnimalVariant(variantCage, sheep, null, error -> {});
+            sheep.discard();
+        }
+
+        player.getInventory().setItem(VARIANT_CAGE_SLOT, variantCage);
+        player.getInventory().setItem(EMPTY_CAGE_SLOT, new ItemStack(PenKind.PEN.storageItem()));
     }
 
 
@@ -288,15 +333,27 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
 
 
     /**
-     * The configure button opens the config screen; typing a minimal animal count, ticking protection and pressing
-     * save sets both on the server pen, and returns to the variant screen.
+     * The configure button opens the config screen; typing a minimal animal count, moving the display size slider to
+     * its smallest value, ticking protection and pressing save sets all three on the server pen, and returns to the
+     * variant screen. With growth turned off in the config, the size slider is disabled.
      */
     private static void configScreenSavesSettings(ClientGameTestContext context,
         TestDedicatedServerContext server,
         BlockPos penPos)
     {
+        // The slider is only enabled when pen animals grow with their count (canGrowEntity).
+        server.runOnServer(server1 -> AnimalPen.config().setGrowAnimalPenMob(true));
+
         click(context, client -> screenField(client.screen, "configureButton"), "configure button");
         context.waitForScreen(VariantsConfigScreen.class);
+
+        // Left end of the slider: display size 1.
+        clickPoint(context, client ->
+        {
+            AbstractSliderButton slider = child(client.screen, AbstractSliderButton.class);
+            assertTrue(slider != null && slider.active, "Display size slider is missing or disabled with growth on");
+            return new double[] {slider.getX() + 1, slider.getY() + slider.getHeight() / 2.0};
+        });
 
         click(context, client -> child(client.screen, EditBox.class), "minimal animal count field");
 
@@ -324,6 +381,263 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
         waitForServer(context, server,
             server1 -> serverPen(server1, penPos).getOwner().map(playerId::equals).orElse(false),
             "Config screen did not protect the pen for the player");
+        waitForServer(context, server,
+            server1 -> serverPen(server1, penPos).getAnimalDisplaySize() == 1,
+            "Config screen did not set the display size 1 on the server");
+
+        // Growth off: the slider cannot be used.
+        server.runOnServer(server1 -> AnimalPen.config().setGrowAnimalPenMob(false));
+
+        click(context, client -> screenField(client.screen, "configureButton"), "configure button");
+        context.waitForScreen(VariantsConfigScreen.class);
+
+        assertFalse(context.computeOnClient(client -> child(client.screen, AbstractSliderButton.class).active),
+            "Display size slider is enabled although growth is off in the config");
+
+        click(context,
+            client -> widgetWithKey(client.screen, "gui.animal_pen.variant_selection_screen.configure.cancel"),
+            "cancel button");
+        context.waitForScreen(VariantScreenSelection.class);
+    }
+
+
+    /**
+     * The interaction lines the pen renderer draws come from {@code getCooldownLines(true)} on the client pen. With
+     * {@code showAllInteractions} off only interactions with a cooldown are listed; with it on, every interaction with
+     * text lines is.
+     */
+    private static void showAllInteractionsListsMoreLines(ClientGameTestContext context, BlockPos penPos)
+    {
+        boolean previous = AnimalPen.config().isShowAllInteractions();
+
+        try
+        {
+            AnimalPen.config().setShowAllInteractions(false);
+            List<String> cooldownOnly = context.computeOnClient(client -> lineTexts(clientPen(client, penPos)));
+
+            AnimalPen.config().setShowAllInteractions(true);
+            List<String> all = context.computeOnClient(client -> lineTexts(clientPen(client, penPos)));
+
+            assertFalse(cooldownOnly.isEmpty(), "Pen shows no interaction lines with showAllInteractions off");
+            assertTrue(all.size() > cooldownOnly.size(),
+                "showAllInteractions on does not list more lines: off " + cooldownOnly + ", on " + all);
+        }
+        finally
+        {
+            AnimalPen.config().setShowAllInteractions(previous);
+        }
+    }
+
+
+    private static List<String> lineTexts(AbstractAnimalPenBlockEntity pen)
+    {
+        return pen.getCooldownLines(true).stream().map(line -> line.getRight().getString()).toList();
+    }
+
+
+    /**
+     * The storage item tooltip shows the animal, the amount, the variant count and how to release; an empty one shows
+     * how to catch.
+     */
+    private static void storageTooltipsShowContents(ClientGameTestContext context)
+    {
+        List<String> cage = tooltip(context, CAGE_SLOT);
+        assertTrue(cage.contains("Entity: Sheep"), "Cage tooltip does not name the sheep: " + cage);
+        assertTrue(cage.contains("Count: " + CAGE_ANIMALS), "Cage tooltip does not show the count: " + cage);
+        assertTrue(cage.contains("Sneak + right-click on a block to release it"),
+            "Cage tooltip does not explain releasing: " + cage);
+        assertTrue(cage.stream().noneMatch(line -> line.startsWith("Variants:")),
+            "Cage without stored variants shows a variant count: " + cage);
+
+        List<String> variantCage = tooltip(context, VARIANT_CAGE_SLOT);
+        assertTrue(variantCage.contains("Variants: 2"),
+            "Tooltip of a cage with 2 stored variants does not show them: " + variantCage);
+
+        List<String> emptyCage = tooltip(context, EMPTY_CAGE_SLOT);
+        assertTrue(emptyCage.contains("Right-click an animal to catch it"),
+            "Empty cage tooltip does not explain catching: " + emptyCage);
+        assertTrue(emptyCage.stream().noneMatch(line -> line.startsWith("Entity:")),
+            "Empty cage tooltip names an animal: " + emptyCage);
+    }
+
+
+    /**
+     * On a pen owned by another player the screens open, but cannot change anything: delete and apply stay inactive
+     * even with a variant selected, the config fields do not take input, and Save changes nothing on the server.
+     */
+    private static void screensOnOtherPlayersPenChangeNothing(ClientGameTestContext context,
+        TestDedicatedServerContext server,
+        BlockPos penPos)
+    {
+        UUID stranger = UUID.nameUUIDFromBytes("animal_pen_client_test:stranger".getBytes(StandardCharsets.UTF_8));
+        UUID playerId = context.computeOnClient(client -> client.player.getUUID());
+        long protectedAmount = server.computeOnServer(server1 -> serverPen(server1, penPos).getProtectedAmount());
+
+        server.runOnServer(server1 -> serverPen(server1, penPos).setOwner(stranger));
+        waitForClient(context,
+            client -> clientPen(client, penPos).getOwner().map(stranger::equals).orElse(false),
+            "Client pen did not get the other owner");
+
+        try
+        {
+            openVariantScreen(context, penPos);
+            waitForClient(context,
+                client -> !entityButtons(client.screen).isEmpty(),
+                "Variant screen of another player's pen shows no variants");
+
+            assertFalse(context.computeOnClient(client -> screenField(client.screen, "deleteButton").active),
+                "Delete button is active on another player's pen");
+
+            click(context, client -> entityButtons(client.screen).getFirst(), "first variant");
+            assertFalse(context.computeOnClient(client -> screenField(client.screen, "applyButton").active),
+                "Apply button is active on another player's pen");
+
+            click(context, client -> screenField(client.screen, "configureButton"), "configure button");
+            context.waitForScreen(VariantsConfigScreen.class);
+
+            assertFalse(context.computeOnClient(client -> child(client.screen, AbstractSliderButton.class).active),
+                "Display size slider is enabled on another player's pen");
+            assertFalse(context.computeOnClient(client ->
+                    widgetWithKey(client.screen, "gui.animal_pen.variant_selection_screen.configure.enable_protection").
+                        active),
+                "Protection checkbox is enabled on another player's pen");
+
+            String before = context.computeOnClient(client -> child(client.screen, EditBox.class).getValue());
+            click(context, client -> child(client.screen, EditBox.class), "minimal animal count field");
+            context.getInput().typeChars("7");
+            String after = context.computeOnClient(client -> child(client.screen, EditBox.class).getValue());
+            assertTrue(before.equals(after),
+                "Minimal animal count field on another player's pen took input: " + before + " -> " + after);
+
+            click(context,
+                client -> widgetWithKey(client.screen, "gui.animal_pen.variant_selection_screen.configure.save"),
+                "save button");
+            context.waitForScreen(VariantScreenSelection.class);
+            context.waitTicks(10);
+
+            assertEquals(protectedAmount,
+                (long) server.computeOnServer(server1 -> serverPen(server1, penPos).getProtectedAmount()),
+                "minimal animal count after Save on another player's pen");
+            assertTrue(server.computeOnServer(server1 ->
+                    serverPen(server1, penPos).getOwner().map(stranger::equals).orElse(false)),
+                "Save on another player's pen changed its owner");
+        }
+        finally
+        {
+            context.setScreen(() -> null);
+            server.runOnServer(server1 -> serverPen(server1, penPos).setOwner(playerId));
+        }
+
+        waitForClient(context,
+            client -> clientPen(client, penPos).getOwner().map(playerId::equals).orElse(false),
+            "Client pen did not get the player back as owner");
+    }
+
+
+    /**
+     * The open variant screen follows the server: when another player puts a cage with a new variant into the pen,
+     * the screen shows the extra variant without being reopened (UpdateVariantScreenData).
+     */
+    private static void variantScreenUpdatesLive(ClientGameTestContext context,
+        TestDedicatedServerContext server,
+        BlockPos penPos)
+    {
+        openVariantScreen(context, penPos);
+
+        int before = server.computeOnServer(server1 -> serverPen(server1, penPos).getEntityVariants().size());
+        waitForClient(context,
+            client -> entityButtons(client.screen).size() == before,
+            "Variant screen does not show the " + before + " variants of the pen");
+
+        server.runOnServer(server1 ->
+        {
+            ServerLevel level = server1.overworld();
+            AbstractAnimalPenBlockEntity pen = serverPen(server1, penPos);
+            UUID owner = pen.getOwner().orElse(null);
+
+            // Another player puts a cage with a green sheep into the pen.
+            ServerPlayer other = TestPlayers.create(level, penPos.south(), "CageDepositor");
+            ItemStack cage = sheepStorage(level, DyeColor.GREEN, 1);
+            Sheep green = EntityType.SHEEP.create(level, EntitySpawnReason.TRIGGERED);
+            green.setColor(DyeColor.GREEN);
+            AnimalPenVariantHelper.storeAnimalVariant(cage, green, null, error -> {});
+            green.discard();
+
+            pen.setOwner(null);
+            other.setItemInHand(InteractionHand.MAIN_HAND, cage);
+            pen.processContainer(other, InteractionHand.MAIN_HAND);
+            pen.setOwner(owner);
+        });
+
+        int after = server.computeOnServer(server1 -> serverPen(server1, penPos).getEntityVariants().size());
+        assertEquals((long) before + 1, (long) after, "variants on the server after another player's deposit");
+
+        waitForClient(context,
+            client -> client.screen instanceof VariantScreenSelection && entityButtons(client.screen).size() == after,
+            "Open variant screen did not show the new variant (" + after + " on the server)");
+
+        context.setScreen(() -> null);
+    }
+
+
+    /**
+     * With more variants than fit, scrolling down reaches the last one, which can then be selected and applied, while
+     * a variant scrolled out of view ignores clicks.
+     */
+    private static void variantScreenScrollsToLastVariant(ClientGameTestContext context,
+        TestDedicatedServerContext server,
+        BlockPos penPos)
+    {
+        // Fill the pen up to the variant limit with every sheep colour.
+        server.runOnServer(server1 ->
+        {
+            ServerLevel level = server1.overworld();
+            ItemStack storage = PenFixture.storage(serverPen(server1, penPos));
+
+            for (DyeColor color : DyeColor.values())
+            {
+                Sheep sheep = EntityType.SHEEP.create(level, EntitySpawnReason.TRIGGERED);
+                sheep.setColor(color);
+                AnimalPenVariantHelper.storeAnimalVariant(storage, sheep, null, error -> {});
+                sheep.discard();
+            }
+        });
+
+        int variants = server.computeOnServer(server1 -> serverPen(server1, penPos).getEntityVariants().size());
+        assertEquals((long) DyeColor.values().length, (long) variants, "variants in the pen after adding every colour");
+
+        DyeColor lastColor = server.computeOnServer(server1 -> DyeColor.byId(
+            serverPen(server1, penPos).getEntityVariants().getCompound(variants - 1).getByte("Color")));
+
+        openVariantScreen(context, penPos);
+        waitForClient(context,
+            client -> entityButtons(client.screen).size() == variants,
+            "Variant screen does not show all " + variants + " variants");
+
+        assertFalse(context.computeOnClient(client -> lastVariantInView(client.screen)),
+            "The last of " + variants + " variants is already in view, so the list does not need scrolling");
+
+        // Scroll down to the end with the mouse wheel, over the variant list.
+        double[] overList = context.computeOnClient(client -> center(client, entityButtons(client.screen).getFirst()));
+        context.getInput().setCursorPos(overList[0], overList[1]);
+        context.getInput().scroll(-20);
+        context.waitTicks(2);
+
+        assertTrue(context.computeOnClient(client -> lastVariantInView(client.screen)),
+            "Scrolling down did not bring the last variant into view");
+
+        click(context, client -> entityButtons(client.screen).getLast(), "last variant after scrolling");
+        assertTrue(context.computeOnClient(client -> screenField(client.screen, "applyButton").active),
+            "Clicking the last variant after scrolling did not select it");
+
+        click(context, client -> screenField(client.screen, "applyButton"), "apply button");
+
+        waitForServer(context, server,
+            server1 -> serverPen(server1, penPos).getStoredAnimal().orElse(null) instanceof Sheep sheep &&
+                sheep.getColor() == lastColor,
+            "Applying the last variant (" + lastColor + ") after scrolling did not change the pen on the server");
+
+        context.setScreen(() -> null);
     }
 
 
@@ -644,6 +958,25 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
     }
 
 
+    /**
+     * Clicks a point given in GUI coordinates (for widgets like sliders, where the spot matters).
+     */
+    private static void clickPoint(ClientGameTestContext context, Function<Minecraft, double[]> guiPoint)
+    {
+        double[] position = context.computeOnClient(client ->
+        {
+            double[] point = guiPoint.apply(client);
+            Window window = client.getWindow();
+            return new double[] {
+                point[0] * window.getScreenWidth() / window.getGuiScaledWidth(),
+                point[1] * window.getScreenHeight() / window.getGuiScaledHeight()
+            };
+        });
+
+        clickAt(context, position);
+    }
+
+
     private static void clickAt(ClientGameTestContext context, double[] position)
     {
         context.getInput().setCursorPos(position[0], position[1]);
@@ -691,6 +1024,46 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
         {
             throw new IllegalStateException("DecorationButton has no blockState field", exception);
         }
+    }
+
+
+    /**
+     * Whether the last variant button lies fully inside the visible part of the variant list.
+     */
+    private static boolean lastVariantInView(Screen screen)
+    {
+        EntityButton last = entityButtons(screen).getLast();
+        int top = intField(screen, "bodyTopPos");
+        int bottom = top + intField(screen, "buttonAreaHeight");
+        return last.getY() >= top && last.getY() + last.getHeight() <= bottom;
+    }
+
+
+    private static int intField(Screen screen, String name)
+    {
+        try
+        {
+            Field field = VariantScreenSelection.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return field.getInt(screen);
+        }
+        catch (ReflectiveOperationException exception)
+        {
+            throw new IllegalStateException("VariantScreenSelection has no int field " + name, exception);
+        }
+    }
+
+
+    /**
+     * Tooltip lines of the item in the given inventory slot, as plain text.
+     */
+    private static List<String> tooltip(ClientGameTestContext context, int slot)
+    {
+        return context.computeOnClient(client -> client.player.getInventory().getItem(slot).
+            getTooltipLines(Item.TooltipContext.of(client.level), client.player, TooltipFlag.NORMAL).
+            stream().
+            map(Component::getString).
+            toList());
     }
 
 
@@ -828,6 +1201,13 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
      * Hotbar slot where the pen's own cage waits while the hand must be empty.
      */
     private static final int SPARE_SLOT = 2;
+
+    /**
+     * Hotbar slots of a cage with two stored variants and of an empty cage, for the tooltip test.
+     */
+    private static final int VARIANT_CAGE_SLOT = 3;
+
+    private static final int EMPTY_CAGE_SLOT = 4;
 
     private static final int TIMEOUT_TICKS = 200;
 }
