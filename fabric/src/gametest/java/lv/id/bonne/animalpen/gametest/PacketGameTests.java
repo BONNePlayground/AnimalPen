@@ -13,7 +13,6 @@ import lv.id.bonne.animalpen.blocks.AnimalPenBlock;
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
-import lv.id.bonne.animalpen.gametest.util.ServerPacketContext;
 import lv.id.bonne.animalpen.gametest.util.TestPlayers;
 import lv.id.bonne.animalpen.network.packets.ChangeDecorationData;
 import lv.id.bonne.animalpen.network.packets.RemoveDisplayAnimalData;
@@ -165,19 +164,19 @@ public class PacketGameTests
 
     private static void sendVariantChange(ServerPlayer sender, BlockPos pos, int index)
     {
-        UpdateDisplayAnimalData.handle(new UpdateDisplayAnimalData(pos, index), new ServerPacketContext(sender));
+        UpdateDisplayAnimalData.handle(new UpdateDisplayAnimalData(pos, index), sender);
     }
 
 
     private static void sendVariantRemoval(ServerPlayer sender, BlockPos pos, int index)
     {
-        RemoveDisplayAnimalData.handle(new RemoveDisplayAnimalData(pos, index), new ServerPacketContext(sender));
+        RemoveDisplayAnimalData.handle(new RemoveDisplayAnimalData(pos, index), sender);
     }
 
 
     private static void sendDecoration(ServerPlayer sender, BlockPos pos, int index)
     {
-        ChangeDecorationData.handle(new ChangeDecorationData(pos, index), new ServerPacketContext(sender));
+        ChangeDecorationData.handle(new ChangeDecorationData(pos, index), sender);
     }
 
 
@@ -188,7 +187,7 @@ public class PacketGameTests
         boolean protect)
     {
         UpdateConfigurationData.handle(new UpdateConfigurationData(pos, displaySize, protectedAmount, protect),
-            new ServerPacketContext(sender));
+            sender);
     }
 
 

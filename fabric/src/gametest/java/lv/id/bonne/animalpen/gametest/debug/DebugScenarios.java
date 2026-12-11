@@ -48,6 +48,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.SuspiciousStewEffects;
 import net.minecraft.world.level.block.Block;
@@ -59,6 +60,7 @@ import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertEquals;
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertFalse;
@@ -513,7 +515,7 @@ public class DebugScenarios
         plan.step(20, "catch it with an empty cage", () ->
         {
             plan.player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AnimalPensItemRegistry.ANIMAL_CAGE.get()));
-            plan.player.interactOn(cow[0], InteractionHand.MAIN_HAND);
+            plan.player.interactOn(cow[0], InteractionHand.MAIN_HAND, Vec3.ZERO);
 
             assertTrue(cow[0].isRemoved(), "Cow is still in the world");
             assertEquals(1, PenFixture.storedAmount(this.hand(plan.player)), "cows in cage");
@@ -862,7 +864,7 @@ public class DebugScenarios
             PenFixture.setCrouching(plan.player, false);
             plan.player.getInventory().clearContent();
             plan.player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(kind.storageItem()));
-            plan.player.interactOn(mob, InteractionHand.MAIN_HAND);
+            plan.player.interactOn(mob, InteractionHand.MAIN_HAND, Vec3.ZERO);
 
             assertTrue(mob.isRemoved(), "animal is still in the world");
             assertEquals(1, PenFixture.storedAmount(this.hand(plan.player)), "animals in the storage item");
@@ -902,8 +904,10 @@ public class DebugScenarios
     {
         List<ItemStack> items = new ArrayList<>();
 
-        for (ItemStack candidate : interaction.ingredient().getItems())
+        for (ItemStackTemplate template : interaction.ingredient().getItems())
         {
+            ItemStack candidate = template.create();
+
             if (items.stream().noneMatch(item -> ItemStack.isSameItemSameComponents(item, candidate)))
             {
                 items.add(candidate.copy());

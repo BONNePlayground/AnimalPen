@@ -50,14 +50,14 @@ public class GeneratedGameTests implements ModInitializer
 
         DynamicRegistrySetupCallback.EVENT.register(view ->
             view.getOptional(Registries.TEST_INSTANCE).ifPresent(instances ->
-                view.<TestEnvironmentDefinition>registerEntryAdded(Registries.TEST_ENVIRONMENT, (rawId, id, environment) ->
+                view.<TestEnvironmentDefinition<?>>registerEntryAdded(Registries.TEST_ENVIRONMENT, (rawId, id, environment) ->
                 {
                     if (DEFAULT_ENVIRONMENT.identifier().equals(id))
                     {
                         @SuppressWarnings("unchecked")
                         Registry<GameTestInstance> testInstances = (Registry<GameTestInstance>) (Registry<?>) instances;
-                        Holder<TestEnvironmentDefinition> environmentHolder = view.
-                            <TestEnvironmentDefinition>getOptional(Registries.TEST_ENVIRONMENT).
+                        Holder<TestEnvironmentDefinition<?>> environmentHolder = view.
+                            <TestEnvironmentDefinition<?>>getOptional(Registries.TEST_ENVIRONMENT).
                             orElseThrow().
                             getOrThrow(DEFAULT_ENVIRONMENT);
 
@@ -88,7 +88,7 @@ public class GeneratedGameTests implements ModInitializer
     }
 
 
-    private static final ResourceKey<TestEnvironmentDefinition> DEFAULT_ENVIRONMENT =
+    private static final ResourceKey<TestEnvironmentDefinition<?>> DEFAULT_ENVIRONMENT =
         ResourceKey.create(Registries.TEST_ENVIRONMENT, Identifier.withDefaultNamespace("default"));
 
     /**

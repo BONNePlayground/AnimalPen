@@ -20,7 +20,7 @@ import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.processing.function.core.TurtleScuteDrop;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
-import lv.id.bonne.animalpen.util.ItemTransferUtil;
+import lv.id.bonne.animalpen.platform.Services;
 import net.minecraft.core.BlockPos;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -34,7 +34,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.storage.DimensionDataStorage;
+import net.minecraft.world.level.storage.SavedDataStorage;
 import net.minecraft.world.level.storage.LevelResource;
 
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertEquals;
@@ -58,7 +58,7 @@ public class RegressionGameTests
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 2);
         Container chest = placeChestBelowPen(helper);
 
-        assertNoThrow(() -> ItemTransferUtil.insertBellowOrDrop(helper.getLevel(),
+        assertNoThrow(() -> Services.ITEM_TRANSFER.insertBellowOrDrop(helper.getLevel(),
                 ItemStack.EMPTY,
                 pen.getBlockPos(),
                 pen.dropPosition()),
@@ -67,7 +67,7 @@ public class RegressionGameTests
         assertTrue(chest.isEmpty(), "Chest below the pen received items from an empty stack");
 
         // Normal stack still goes into the chest.
-        ItemTransferUtil.insertBellowOrDrop(helper.getLevel(),
+        Services.ITEM_TRANSFER.insertBellowOrDrop(helper.getLevel(),
             new ItemStack(Items.LEATHER, 2),
             pen.getBlockPos(),
             pen.dropPosition());
@@ -116,11 +116,12 @@ public class RegressionGameTests
     public void deletedVariantStorageStaysDeleted(GameTestHelper helper)
     {
         ServerLevel level = helper.getLevel();
-        DimensionDataStorage dataStorage = level.getServer().overworld().getDataStorage();
+        SavedDataStorage dataStorage = level.getServer().getDataStorage();
         UUID penId = UUID.randomUUID();
-        Path file = level.getServer().getWorldPath(LevelResource.ROOT).
-            resolve("data").
-            resolve(IndividualPenStorage.storageKey(penId) + ".dat");
+        // Since 26.1 pen data is server saved data: <world>/data/animal_pen/<pen id>.dat.
+        Path file = level.getServer().getWorldPath(LevelResource.DATA).
+            resolve("animal_pen").
+            resolve(penId + ".dat");
 
         try
         {

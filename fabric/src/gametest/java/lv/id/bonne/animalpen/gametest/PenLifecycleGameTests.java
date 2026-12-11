@@ -38,6 +38,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertEquals;
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertFalse;
@@ -63,7 +64,7 @@ public class PenLifecycleGameTests
         for (int caught = 1; caught <= 2; caught++)
         {
             Cow cow = helper.spawn(EntityType.COW, CATCH_POS);
-            InteractionResult result = player.interactOn(cow, InteractionHand.MAIN_HAND);
+            InteractionResult result = player.interactOn(cow, InteractionHand.MAIN_HAND, Vec3.ZERO);
 
             assertTrue(result.consumesAction(), "Cage did not catch cow #" + caught + ": " + result);
             assertTrue(cow.isRemoved(), "Caught cow #" + caught + " is still in the world");
@@ -116,13 +117,13 @@ public class PenLifecycleGameTests
         {
             player.setItemInHand(InteractionHand.MAIN_HAND,
                 PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.COW, 1));
-            player.interactOn(pig, InteractionHand.MAIN_HAND);
+            player.interactOn(pig, InteractionHand.MAIN_HAND, Vec3.ZERO);
 
             assertFalse(pig.isRemoved(), "Cage with a cow caught a pig");
             assertEquals(1, PenFixture.storedAmount(hand(player)), "cows in cage after trying to catch a pig");
 
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AnimalPensItemRegistry.BIRD_CATCHER.get()));
-            player.interactOn(cow, InteractionHand.MAIN_HAND);
+            player.interactOn(cow, InteractionHand.MAIN_HAND, Vec3.ZERO);
 
             assertFalse(cow.isRemoved(), "Bird catcher caught a cow");
             assertEquals(0, PenFixture.storedAmount(hand(player)), "animals in bird catcher");

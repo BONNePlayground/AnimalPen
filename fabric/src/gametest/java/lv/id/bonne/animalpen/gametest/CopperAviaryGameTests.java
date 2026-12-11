@@ -10,6 +10,7 @@ package lv.id.bonne.animalpen.gametest;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.gametest.util.Checks;
@@ -39,6 +40,7 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.AABB;
 
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertEquals;
@@ -207,9 +209,9 @@ public class CopperAviaryGameTests
 
             assertTrue(after.is(expected), "Struck aviary at " + pos.toShortString() + " is " +
                 BuiltInRegistries.BLOCK.getKey(after.getBlock()) + " instead of " + BuiltInRegistries.BLOCK.getKey(expected));
-            assertTrue(after.getValues().equals(state.getValues()),
-                "Block properties at " + pos.toShortString() + " changed from " + state.getValues() + " to " +
-                    after.getValues());
+            assertTrue(properties(after).equals(properties(state)),
+                "Block properties at " + pos.toShortString() + " changed from " + properties(state) + " to " +
+                    properties(after));
             assertBirdsKept(helper, pos);
         }));
     }
@@ -337,8 +339,9 @@ public class CopperAviaryGameTests
                 before.getValue(HorizontalDirectionalBlock.FACING),
             () -> name + ": aviary turned from " + before.getValue(HorizontalDirectionalBlock.FACING) + " to " +
                 after.getValue(HorizontalDirectionalBlock.FACING));
-        report.check(after.getValues().equals(before.getValues()),
-            () -> name + ": block properties changed from " + before.getValues() + " to " + after.getValues());
+        report.check(properties(after).equals(properties(before)),
+            () -> name + ": block properties changed from " + properties(before) + " to " +
+                properties(after));
 
         if (helper.getBlockEntity(PenFixture.PEN_POS, BlockEntity.class) instanceof AbstractAnimalPenBlockEntity aviary)
         {
@@ -360,6 +363,15 @@ public class CopperAviaryGameTests
     /**
      * Live parrots around the aviary: stored birds must never appear in the world.
      */
+    /**
+     * The block state's property values, in any order. Since 26.1 getValues gives a stream, not a map.
+     */
+    private static Set<Property.Value<?>> properties(BlockState state)
+    {
+        return Set.copyOf(state.getValues().toList());
+    }
+
+
     private static List<Parrot> releasedBirds(GameTestHelper helper)
     {
         return helper.getLevel().getEntitiesOfClass(Parrot.class,

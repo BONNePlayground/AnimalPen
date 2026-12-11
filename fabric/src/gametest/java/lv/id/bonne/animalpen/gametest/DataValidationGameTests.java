@@ -119,7 +119,7 @@ public class DataValidationGameTests
 
             for (PenKind kind : PenKind.values())
             {
-                storable |= entityType.is(kind.pickableTag());
+                storable |= entityType.builtInRegistryHolder().is(kind.pickableTag());
             }
 
             boolean finalStorable = storable;

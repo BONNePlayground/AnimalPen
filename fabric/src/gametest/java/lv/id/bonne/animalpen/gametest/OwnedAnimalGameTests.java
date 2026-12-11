@@ -48,7 +48,7 @@ public class OwnedAnimalGameTests
         {
             for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE)
             {
-                if (type.is(kind.pickableTag()) && canHaveOwner(helper, type))
+                if (type.builtInRegistryHolder().is(kind.pickableTag()) && canHaveOwner(helper, type))
                 {
                     tested++;
                     report.guarded(kind.id() + "/" + BuiltInRegistries.ENTITY_TYPE.getKey(type),

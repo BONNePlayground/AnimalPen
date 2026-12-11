@@ -111,7 +111,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
 
             try (TestServerConnection connection = server.connect())
             {
-                connection.getClientWorld().waitForChunksRender();
+                connection.getClientLevel().waitForChunksRender();
 
                 server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %d %.2f facing %.2f %.2f %.2f",
                     penPos.getX() - 1.5, penPos.getY(), penPos.getZ() + 0.5,
@@ -141,7 +141,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
 
             try (TestServerConnection connection = server.connect())
             {
-                connection.getClientWorld().waitForChunksRender();
+                connection.getClientLevel().waitForChunksRender();
                 rejoinSyncsAgain(context, server, serverInteractions, penPos);
             }
         }

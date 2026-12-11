@@ -7,6 +7,7 @@
 package lv.id.bonne.animalpen.gametest;
 
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 
 
@@ -142,7 +144,9 @@ public final class InteractionScenario
      */
     private void testActiveInteraction(AbstractAnimalPenBlockEntity pen, AnimalInteraction interaction, String name)
     {
-        ItemStack[] candidates = interaction.ingredient().getItems();
+        ItemStack[] candidates = Arrays.stream(interaction.ingredient().getItems()).
+            map(ItemStackTemplate::create).
+            toArray(ItemStack[]::new);
 
         if (candidates.length == 0)
         {

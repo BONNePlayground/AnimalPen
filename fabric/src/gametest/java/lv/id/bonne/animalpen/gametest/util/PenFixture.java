@@ -331,7 +331,7 @@ public final class PenFixture
     public static InteractionResult clickEntity(Player player, Entity entity, ItemStack item)
     {
         player.setItemInHand(InteractionHand.MAIN_HAND, item);
-        return player.interactOn(entity, InteractionHand.MAIN_HAND);
+        return player.interactOn(entity, InteractionHand.MAIN_HAND, Vec3.ZERO);
     }
 
 

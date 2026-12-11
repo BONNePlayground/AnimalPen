@@ -12,6 +12,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.StreamSupport;
 
@@ -53,6 +54,7 @@ import net.minecraft.world.entity.animal.equine.Variant;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -669,7 +671,7 @@ public class DebugWorldBuilder
             animalsOf(kind).stream().
                 limit(SPAWN_EGGS_PER_KIND).
                 map(SpawnEggItem::byId).
-                filter(egg -> egg != null).
+                flatMap(Optional::stream).
                 forEach(egg -> items.add(new ItemStack(egg, 16)));
         }
 
@@ -786,8 +788,10 @@ public class DebugWorldBuilder
         {
             for (AnimalInteraction interaction : interactions)
             {
-                for (ItemStack candidate : interaction.ingredient().getItems())
+                for (ItemStackTemplate template : interaction.ingredient().getItems())
                 {
+                    ItemStack candidate = template.create();
+
                     if (items.stream().noneMatch(stack -> ItemStack.isSameItemSameComponents(stack, candidate)))
                     {
                         ItemStack stack = candidate.copy();
@@ -913,7 +917,7 @@ public class DebugWorldBuilder
     static List<EntityType<?>> animalsOf(PenKind kind)
     {
         return StreamSupport.stream(BuiltInRegistries.ENTITY_TYPE.spliterator(), false).
-            filter(type -> type.is(kind.pickableTag())).
+            filter(type -> type.builtInRegistryHolder().is(kind.pickableTag())).
             sorted(Comparator.comparing(type -> BuiltInRegistries.ENTITY_TYPE.getKey(type).toString())).
             toList();
     }
