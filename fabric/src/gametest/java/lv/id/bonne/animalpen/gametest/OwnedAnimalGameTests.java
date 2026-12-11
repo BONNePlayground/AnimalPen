@@ -116,7 +116,7 @@ public class OwnedAnimalGameTests
         if (entity instanceof TamableAnimal tamable)
         {
             tamable.setTame(true, false);
-            tamable.setOwnerReference(new EntityReference<>(OWNER));
+            tamable.setOwnerReference(EntityReference.of(OWNER));
         }
         else if (entity instanceof AbstractHorse horse)
         {

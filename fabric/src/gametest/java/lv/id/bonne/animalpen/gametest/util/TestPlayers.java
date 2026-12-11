@@ -21,6 +21,7 @@ import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.level.GameType;
 
 
 /**
@@ -70,6 +71,9 @@ public final class TestPlayers
             player,
             CommonListenerCookie.createInitial(profile, false));
 
+        // From 1.21.9 a new player is not in survival here: items were not used up and tools did not wear. Tests
+        // need survival rules.
+        player.setGameMode(GameType.SURVIVAL);
         player.snapTo(standPos.getX() + 0.5, standPos.getY(), standPos.getZ() + 0.5, 0.0F, 0.0F);
 
         return player;

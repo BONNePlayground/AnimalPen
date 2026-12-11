@@ -25,6 +25,7 @@ import lv.id.bonne.animalpen.util.AnimalPenVariantHelper;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -468,7 +469,7 @@ public class FeatureGameTests
 
         assertTrue(state.hasAnalogOutputSignal(), "Pen gives no comparator signal");
         assertTrue(pen.getRedStoneSignal() > 0, "Pen with cows has no redstone signal");
-        assertEquals(pen.getRedStoneSignal(), state.getAnalogOutputSignal(helper.getLevel(), pos),
+        assertEquals(pen.getRedStoneSignal(), state.getAnalogOutputSignal(helper.getLevel(), pos, Direction.NORTH),
             "comparator signal of a pen with cows");
 
         helper.succeed();

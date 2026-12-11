@@ -788,7 +788,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
     private static BlockPos buildPen(MinecraftServer server)
     {
         ServerLevel level = server.overworld();
-        BlockPos penPos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, level.getSharedSpawnPos().east(2));
+        BlockPos penPos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, level.getRespawnData().pos().east(2));
 
         level.setBlock(penPos, PenKind.PEN.block().defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(emptyPenPos(penPos), PenKind.PEN.block().defaultBlockState(), Block.UPDATE_ALL);
