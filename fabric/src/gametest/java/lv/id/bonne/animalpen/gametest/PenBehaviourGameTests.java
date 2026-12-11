@@ -13,6 +13,7 @@ import lv.id.bonne.animalpen.config.Configuration;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.gametest.util.TestPlayers;
+import lv.id.bonne.animalpen.registries.AnimalPenDataComponentRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -27,6 +28,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertEquals;
+import static lv.id.bonne.animalpen.gametest.util.Checks.assertFalse;
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertTrue;
 
 
@@ -101,6 +103,13 @@ public class PenBehaviourGameTests
         assertEquals(1, PenFixture.countDropped(helper, AnimalPensItemRegistry.ANIMAL_CAGE.get()),
             "dropped empty cages");
 
+        ItemStack cage = PenFixture.droppedStacks(helper, AnimalPensItemRegistry.ANIMAL_CAGE.get()).get(0);
+        assertTrue(PenFixture.storedEntityId(cage).isEmpty(), "Dropped cage still stores an animal");
+        assertEquals(0, PenFixture.storedAmount(cage), "animals in dropped cage");
+        assertFalse(cage.has(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get()),
+            "Dropped cage still points to variant storage");
+
+        PenFixture.clearDroppedItems(helper);
         helper.succeed();
     }
 
