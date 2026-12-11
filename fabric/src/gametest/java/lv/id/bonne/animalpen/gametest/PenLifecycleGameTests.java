@@ -29,6 +29,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.pig.Pig;
@@ -63,7 +64,7 @@ public class PenLifecycleGameTests
 
         for (int caught = 1; caught <= 2; caught++)
         {
-            Cow cow = helper.spawn(EntityType.COW, CATCH_POS);
+            Cow cow = helper.spawn(EntityTypes.COW, CATCH_POS);
             InteractionResult result = player.interactOn(cow, InteractionHand.MAIN_HAND, Vec3.ZERO);
 
             assertTrue(result.consumesAction(), "Cage did not catch cow #" + caught + ": " + result);
@@ -110,13 +111,13 @@ public class PenLifecycleGameTests
     public void storageRefusesWrongAnimals(GameTestHelper helper)
     {
         ServerPlayer player = TestPlayers.create(helper, "PenCatcher");
-        Pig pig = helper.spawn(EntityType.PIG, CATCH_POS);
-        Cow cow = helper.spawn(EntityType.COW, CATCH_POS.east());
+        Pig pig = helper.spawn(EntityTypes.PIG, CATCH_POS);
+        Cow cow = helper.spawn(EntityTypes.COW, CATCH_POS.east());
 
         try
         {
             player.setItemInHand(InteractionHand.MAIN_HAND,
-                PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.COW, 1));
+                PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityTypes.COW, 1));
             player.interactOn(pig, InteractionHand.MAIN_HAND, Vec3.ZERO);
 
             assertFalse(pig.isRemoved(), "Cage with a cow caught a pig");
@@ -156,7 +157,7 @@ public class PenLifecycleGameTests
         assertEquals(5, pen.getAnimalCount(), "cows in pen after merge");
         assertEquals(0, PenFixture.storedAmount(hand(player)), "cows left in merged cage");
 
-        ItemStack pigCage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.PIG, 1);
+        ItemStack pigCage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityTypes.PIG, 1);
         assertFalse(PenFixture.useOnPen(helper, player, pigCage), "Cage of pigs merged into pen of cows");
         assertEquals(5, pen.getAnimalCount(), "cows in pen after trying to merge pigs");
         assertEquals(1, PenFixture.storedAmount(hand(player)), "pigs in refused cage");
@@ -182,7 +183,7 @@ public class PenLifecycleGameTests
     @GameTest(maxTicks = 100)
     public void saveAndLoadKeepsPenState(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 6);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 6);
         UUID owner = UUID.randomUUID();
 
         pen.setOwner(owner);
@@ -211,7 +212,7 @@ public class PenLifecycleGameTests
         assertEquals(2, loaded.getProtectedAmount(), "loaded protected amount");
         assertEquals(3, loaded.getAnimalDisplaySize(), "loaded display size");
         assertEquals(500, PenFixture.cooldowns(loaded).getLongOr("feeding", 0L), "loaded feeding cooldown");
-        assertTrue(loaded.getStoredAnimal().map(Mob::getType).filter(EntityType.COW::equals).isPresent(),
+        assertTrue(loaded.getStoredAnimal().map(Mob::getType).filter(EntityTypes.COW::equals).isPresent(),
             "Loaded pen does not hold a cow");
 
         helper.succeed();
@@ -224,7 +225,7 @@ public class PenLifecycleGameTests
     @GameTest(maxTicks = 100)
     public void breakingPenDropsFilledCage(GameTestHelper helper)
     {
-        PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 5);
+        PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 5);
         helper.setBlock(PenFixture.PEN_POS, Blocks.AIR);
 
         List<ItemStack> cages = PenFixture.droppedStacks(helper, AnimalPensItemRegistry.ANIMAL_CAGE.get());
@@ -252,13 +253,13 @@ public class PenLifecycleGameTests
 
         try
         {
-            AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, MAXIMUM - 1);
+            AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, MAXIMUM - 1);
             ServerPlayer player = TestPlayers.create(helper, "PenTester");
 
             PenFixture.useOnPen(helper, player, new ItemStack(Items.WHEAT, 16));
             assertEquals(MAXIMUM, pen.getAnimalCount(), "cows after feeding one below maximum");
 
-            PenFixture.fill(pen, PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.COW, MAXIMUM));
+            PenFixture.fill(pen, PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityTypes.COW, MAXIMUM));
             PenFixture.useOnPen(helper, player, new ItemStack(Items.WHEAT, 16));
 
             assertEquals(MAXIMUM, pen.getAnimalCount(), "cows after feeding a full pen");
@@ -280,7 +281,7 @@ public class PenLifecycleGameTests
     @GameTest(maxTicks = 100)
     public void feedingCooldownEndsAndRedstoneFollows(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 4);
         ServerPlayer player = TestPlayers.create(helper, "PenTester");
 
         assertTrue((pen.getRedStoneSignal() & ANIMAL_BIT) != 0, "Pen with animals has no animal redstone bit");
@@ -318,7 +319,7 @@ public class PenLifecycleGameTests
 
     private static ItemStack cowCage(GameTestHelper helper, long amount)
     {
-        return PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.COW, amount);
+        return PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityTypes.COW, amount);
     }
 
 

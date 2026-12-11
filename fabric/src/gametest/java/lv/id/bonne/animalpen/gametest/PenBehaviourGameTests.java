@@ -21,6 +21,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -41,7 +42,7 @@ public class PenBehaviourGameTests
     @GameTest(maxTicks = 100)
     public void ownerProtectionBlocksOthers(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 4);
         ServerPlayer owner = TestPlayers.create(helper, "PenOwner");
         ServerPlayer stranger = TestPlayers.create(helper, "PenStranger");
         pen.setOwner(owner.getUUID());
@@ -69,7 +70,7 @@ public class PenBehaviourGameTests
     @GameTest(maxTicks = 100)
     public void attackRespectsProtectedAmount(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 3);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 3);
         ServerPlayer player = TestPlayers.create(helper, "PenTester");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
 
@@ -91,7 +92,7 @@ public class PenBehaviourGameTests
     @GameTest(maxTicks = 100)
     public void attackOnLastAnimalDropsEmptyCage(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 1);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 1);
         ServerPlayer player = TestPlayers.create(helper, "PenTester");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
 
@@ -112,7 +113,7 @@ public class PenBehaviourGameTests
     @GameTest(maxTicks = 100)
     public void attackNeedsToolAndWaitsForCooldown(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 8);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 8);
         ServerPlayer player = TestPlayers.create(helper, "PenTester");
         Configuration config = AnimalPen.config();
         int previousCooldown = config.getAttackCooldown();
@@ -153,7 +154,7 @@ public class PenBehaviourGameTests
     @GameTest(maxTicks = 100)
     public void fireAspectDropsCookedFood(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 8);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 8);
         ServerPlayer player = TestPlayers.create(helper, "PenTester");
         PenFixture.clearDroppedItems(helper);
 
@@ -191,7 +192,7 @@ public class PenBehaviourGameTests
     @GameTest(maxTicks = 100)
     public void shearingCooldownRegrowsWool(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.SHEEP, 2);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.SHEEP, 2);
         ServerPlayer player = TestPlayers.create(helper, "PenTester");
 
         assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.SHEARS)), "Sheep could not be sheared");
@@ -220,7 +221,7 @@ public class PenBehaviourGameTests
     @GameTest(maxTicks = 100)
     public void honeyHarvestUsesPollen(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.AVIARY, EntityType.BEE, 3);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.AVIARY, EntityTypes.BEE, 3);
         ServerPlayer player = TestPlayers.create(helper, "BeeKeeper");
 
         PenFixture.editStorage(PenFixture.storage(pen), tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA).

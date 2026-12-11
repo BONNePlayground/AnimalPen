@@ -40,6 +40,7 @@ import net.minecraft.stats.Stat;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -80,7 +81,7 @@ public class FeatureGameTests
     @GameTest(maxTicks = 100)
     public void shearingLootRollsPerSheep(GameTestHelper helper)
     {
-        ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, 8);
+        ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityTypes.SHEEP, 8);
         PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).
             putByte("Color", (byte) DyeColor.WHITE.getId()));
         penWithStorage(helper, PenKind.PEN, storage);
@@ -90,8 +91,8 @@ public class FeatureGameTests
 
         assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.SHEARS)), "8 sheep could not be sheared");
 
-        int wool = PenFixture.countDropped(helper, Items.WHITE_WOOL) +
-            player.getInventory().countItem(Items.WHITE_WOOL);
+        int wool = PenFixture.countDropped(helper, Items.WOOL.white()) +
+            player.getInventory().countItem(Items.WOOL.white());
         assertTrue(wool >= 8, "8 sheep gave only " + wool + " wool: loot is not rolled per sheep");
 
         PenFixture.clearDroppedItems(helper);
@@ -124,14 +125,14 @@ public class FeatureGameTests
     @GameTest(maxTicks = 100)
     public void feedingCountsEvenAnimals(GameTestHelper helper)
     {
-        AnimalInteraction feeding = interaction(EntityType.COW, "feeding");
+        AnimalInteraction feeding = interaction(EntityTypes.COW, "feeding");
 
         assertTrue(feeding.even(), "Cow feeding does not use even_entity_count any more, pick another interaction");
         assertTrue(feeding.cooldown() != null &&
                 feeding.cooldown().calculateCooldown(4) != feeding.cooldown().calculateCooldown(5),
             "Cow feeding cooldown does not depend on the count, so 4 and 5 cows cannot be told apart");
 
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 5);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 5);
         ServerPlayer player = TestPlayers.create(helper, "EvenFeeder");
 
         assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.WHEAT, 16)), "5 cows could not be fed");
@@ -231,17 +232,17 @@ public class FeatureGameTests
     @GameTest(maxTicks = 100)
     public void dyeChangesSheepColour(GameTestHelper helper)
     {
-        ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, 4);
+        ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityTypes.SHEEP, 4);
         PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).
             putByte("Color", (byte) DyeColor.WHITE.getId()));
         AbstractAnimalPenBlockEntity pen = penWithStorage(helper, PenKind.PEN, storage);
         ServerPlayer player = TestPlayers.create(helper, "Dyer");
 
-        assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.RED_DYE)), "Sheep could not be dyed red");
+        assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.DYE.red())), "Sheep could not be dyed red");
         assertEquals(DyeColor.RED.getId(), PenFixture.animalTag(pen).getByteOr("Color", (byte) 0), "sheep colour after red dye");
 
         DispenserBlockEntity dispenser = PenFixture.placeDispenser(helper);
-        dispenser.setItem(0, new ItemStack(Items.BLUE_DYE));
+        dispenser.setItem(0, new ItemStack(Items.DYE.blue()));
 
         assertTrue(pen.interactWithPen(helper.getLevel(), dispenser, 0, dispenser.getItem(0)).success(),
             "Dispenser could not dye sheep blue");
@@ -260,7 +261,7 @@ public class FeatureGameTests
     public void fishBucketKeepsVariant(GameTestHelper helper)
     {
         int variant = TropicalFish.COMMON_VARIANTS.get(5).getPackedId();
-        ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.AQUARIUM, EntityType.TROPICAL_FISH, 4);
+        ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.AQUARIUM, EntityTypes.TROPICAL_FISH, 4);
         PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).putInt("Variant", variant));
         AbstractAnimalPenBlockEntity aquarium = penWithStorage(helper, PenKind.AQUARIUM, storage);
         ServerPlayer player = TestPlayers.create(helper, "Fisher");
@@ -287,7 +288,7 @@ public class FeatureGameTests
     public void babyAnimalsAreRefused(GameTestHelper helper)
     {
         ServerPlayer player = TestPlayers.create(helper, "BabyCatcher");
-        Cow calf = helper.spawn(EntityType.COW, CATCH_POS);
+        Cow calf = helper.spawn(EntityTypes.COW, CATCH_POS);
 
         try
         {
@@ -315,7 +316,7 @@ public class FeatureGameTests
         Configuration config = AnimalPen.config();
         long previousMaximum = config.getMaximalAnimalCount();
         ServerPlayer player = TestPlayers.create(helper, "FullCatcher");
-        Cow cow = helper.spawn(EntityType.COW, CATCH_POS);
+        Cow cow = helper.spawn(EntityTypes.COW, CATCH_POS);
 
         // Config is global, but test methods run one at a time on the server thread, so this stays local.
         config.setMaximalAnimalCount(2);
@@ -323,7 +324,7 @@ public class FeatureGameTests
         try
         {
             PenFixture.clickEntity(player, cow,
-                PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.COW, 2));
+                PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityTypes.COW, 2));
 
             assertFalse(cow.isRemoved(), "Full cage caught another cow");
             assertEquals(2, PenFixture.storedAmount(player.getItemInHand(InteractionHand.MAIN_HAND)),
@@ -345,7 +346,7 @@ public class FeatureGameTests
     @GameTest(maxTicks = 100)
     public void releasedAnimalHasNoEquipment(GameTestHelper helper)
     {
-        ItemStack cage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.COW, 1);
+        ItemStack cage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityTypes.COW, 1);
         ListTag handItems = new ListTag();
         handItems.add(ItemStack.CODEC.encodeStart(helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE),
             new ItemStack(Items.DIAMOND_SWORD)).getOrThrow());
@@ -387,7 +388,7 @@ public class FeatureGameTests
     @GameTest(maxTicks = 100)
     public void poweredDispenserFeedsPen(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 4);
         DispenserBlockEntity dispenser = PenFixture.placeDispenser(helper);
         dispenser.setItem(0, new ItemStack(Items.WHEAT, 16));
 
@@ -408,7 +409,7 @@ public class FeatureGameTests
     @GameTest(maxTicks = 100)
     public void strangerCannotAttackOwnedPen(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 4);
         ServerPlayer owner = TestPlayers.create(helper, "PenOwner");
         ServerPlayer stranger = TestPlayers.create(helper, "PenStranger");
         pen.setOwner(owner.getUUID());
@@ -429,13 +430,13 @@ public class FeatureGameTests
     @GameTest(maxTicks = 100)
     public void strangerCannotUseCagesOnOwnedPen(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 4);
         ServerPlayer owner = TestPlayers.create(helper, "PenOwner");
         ServerPlayer stranger = TestPlayers.create(helper, "PenStranger");
         pen.setOwner(owner.getUUID());
 
         PenFixture.useOnPen(helper, stranger,
-            PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.COW, 3));
+            PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityTypes.COW, 3));
         assertEquals(4, pen.getAnimalCount(), "cows after a stranger merged a cage into the owned pen");
 
         PenFixture.setCrouching(stranger, true);
@@ -463,7 +464,7 @@ public class FeatureGameTests
     @GameTest(maxTicks = 100)
     public void comparatorReadsPenSignal(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 4);
         BlockPos pos = helper.absolutePos(PenFixture.PEN_POS);
         BlockState state = helper.getLevel().getBlockState(pos);
 
@@ -488,7 +489,7 @@ public class FeatureGameTests
 
         try
         {
-            AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+            AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 4);
             ServerPlayer player = TestPlayers.create(helper, "Killer");
             AABB area = new AABB(helper.absolutePos(PenFixture.PEN_POS)).inflate(3);
             helper.getLevel().getEntitiesOfClass(ExperienceOrb.class, area).forEach(ExperienceOrb::discard);
@@ -522,10 +523,10 @@ public class FeatureGameTests
 
         try
         {
-            AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+            AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 4);
             ServerPlayer player = TestPlayers.create(helper, "StatKiller");
             Stat<?> mobKills = Stats.CUSTOM.get(Stats.MOB_KILLS);
-            Stat<?> cowKills = Stats.ENTITY_KILLED.get(EntityType.COW);
+            Stat<?> cowKills = Stats.ENTITY_KILLED.get(EntityTypes.COW);
             int mobKillsBefore = player.getStats().getValue(mobKills);
             int cowKillsBefore = player.getStats().getValue(cowKills);
 
@@ -551,7 +552,7 @@ public class FeatureGameTests
     @GameTest(maxTicks = 100)
     public void killDamagesWeapon(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 4);
         ServerPlayer player = TestPlayers.create(helper, "WeaponTester");
 
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
@@ -571,7 +572,7 @@ public class FeatureGameTests
     @GameTest(maxTicks = 100)
     public void attackToolsDoNotBreakPen(GameTestHelper helper)
     {
-        PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+        PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 4);
         ServerPlayer player = TestPlayers.create(helper, "Breaker");
         BlockPos pos = helper.absolutePos(PenFixture.PEN_POS);
         BlockState state = helper.getLevel().getBlockState(pos);
@@ -626,7 +627,7 @@ public class FeatureGameTests
 
         try
         {
-            ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, 3);
+            ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityTypes.SHEEP, 3);
 
             assertTrue(storeSheepVariant(helper, storage, DyeColor.WHITE), "First variant was not stored");
             assertTrue(storeSheepVariant(helper, storage, DyeColor.RED), "Second variant was not stored");
@@ -655,7 +656,7 @@ public class FeatureGameTests
 
         try
         {
-            PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+            PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 4);
             ServerPlayer player = TestPlayers.create(helper, "StatFeeder");
             Stat<?> wheatUsed = Stats.ITEM_USED.get(Items.WHEAT);
             int before = player.getStats().getValue(wheatUsed);
@@ -685,7 +686,7 @@ public class FeatureGameTests
 
         try
         {
-            AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+            AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 4);
             DispenserBlockEntity dispenser = PenFixture.placeDispenser(helper);
             dispenser.setItem(0, new ItemStack(Items.WHEAT, 16));
 
@@ -720,7 +721,7 @@ public class FeatureGameTests
     @GameTest(maxTicks = 100)
     public void lootingIncreasesKillDrops(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 101);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 101);
         ServerPlayer player = TestPlayers.create(helper, "Looter");
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
         PenFixture.enchant(helper.getLevel(), sword, Enchantments.LOOTING, 3);
@@ -754,7 +755,7 @@ public class FeatureGameTests
 
         try
         {
-            PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+            PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 4);
             ServerPlayer player = TestPlayers.create(helper, "BredStatFeeder");
             Stat<?> bred = Stats.CUSTOM.get(Stats.ANIMALS_BRED);
             int before = player.getStats().getValue(bred);
@@ -783,7 +784,7 @@ public class FeatureGameTests
 
         try
         {
-            PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+            PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 4);
             ServerPlayer player = TestPlayers.create(helper, "BreedAdvancer");
             AdvancementHolder advancement = advancement(helper, Identifier.withDefaultNamespace("husbandry/breed_an_animal"));
             revokeAll(player, advancement);
@@ -812,7 +813,7 @@ public class FeatureGameTests
             advancement(helper, AnimalPen.resourceOf("animal_pen/animal_cage/entity.minecraft.cow_catch"));
         revokeAll(player, advancement);
 
-        Cow cow = helper.spawn(EntityType.COW, CATCH_POS);
+        Cow cow = helper.spawn(EntityTypes.COW, CATCH_POS);
 
         try
         {
@@ -836,7 +837,7 @@ public class FeatureGameTests
     @GameTest(maxTicks = 100)
     public void breakingAviaryDropsFilledCatcher(GameTestHelper helper)
     {
-        PenFixture.penWith(helper, PenKind.AVIARY, EntityType.PARROT, 3);
+        PenFixture.penWith(helper, PenKind.AVIARY, EntityTypes.PARROT, 3);
         PenFixture.clearDroppedItems(helper);
         helper.setBlock(PenFixture.PEN_POS, Blocks.AIR);
 
@@ -855,7 +856,7 @@ public class FeatureGameTests
     @GameTest(maxTicks = 100)
     public void splitRespectsProtectedAmount(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 6);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 6);
         pen.setProtectedAmount(5);
         ServerPlayer player = TestPlayers.create(helper, "Splitter");
         PenFixture.setCrouching(player, true);
@@ -882,7 +883,7 @@ public class FeatureGameTests
     @GameTest(maxTicks = 100)
     public void bucketRespectsProtectedAmount(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity aquarium = PenFixture.penWith(helper, PenKind.AQUARIUM, EntityType.TROPICAL_FISH, 3);
+        AbstractAnimalPenBlockEntity aquarium = PenFixture.penWith(helper, PenKind.AQUARIUM, EntityTypes.TROPICAL_FISH, 3);
         aquarium.setProtectedAmount(3);
         ServerPlayer player = TestPlayers.create(helper, "ProtectedFisher");
 
@@ -904,7 +905,7 @@ public class FeatureGameTests
     public void catchingLeashedAnimalDropsLead(GameTestHelper helper)
     {
         ServerPlayer player = TestPlayers.create(helper, "LeashCatcher");
-        Cow cow = helper.spawn(EntityType.COW, CATCH_POS);
+        Cow cow = helper.spawn(EntityTypes.COW, CATCH_POS);
         AABB area = new AABB(helper.absolutePos(CATCH_POS)).inflate(3);
         BlockPos fence = CATCH_POS.east();
 
@@ -943,7 +944,7 @@ public class FeatureGameTests
     public void catchingWolfDropsBodyArmor(GameTestHelper helper)
     {
         ServerPlayer player = TestPlayers.create(helper, "WolfCatcher");
-        Wolf wolf = helper.spawn(EntityType.WOLF, CATCH_POS);
+        Wolf wolf = helper.spawn(EntityTypes.WOLF, CATCH_POS);
         AABB area = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(12);
         helper.setBlock(RELEASE_FLOOR, Blocks.STONE);
 
@@ -951,7 +952,7 @@ public class FeatureGameTests
 
         try
         {
-            wolf.setBodyArmorItem(new ItemStack(Items.WOLF_ARMOR));
+            wolf.setItemSlot(EquipmentSlot.BODY, new ItemStack(Items.WOLF_ARMOR));
             wolf.setGuaranteedDrop(EquipmentSlot.BODY);
             assertTrue(!wolf.isTame() && wolf.isWearingBodyArmor(), "Wolf is tamed or wears no armor");
 
@@ -997,7 +998,7 @@ public class FeatureGameTests
     @GameTest(maxTicks = 100)
     public void usedEnchantedRenamedShearsShearSheep(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.SHEEP, 2);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.SHEEP, 2);
         ServerPlayer player = TestPlayers.create(helper, "Shearer");
 
         ItemStack shears = new ItemStack(Items.SHEARS);
@@ -1026,7 +1027,7 @@ public class FeatureGameTests
     @GameTest(maxTicks = 100)
     public void renamedFoodFeedsAnimals(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 4);
         ServerPlayer player = TestPlayers.create(helper, "Feeder");
 
         ItemStack wheat = new ItemStack(Items.WHEAT, 4);
@@ -1046,7 +1047,7 @@ public class FeatureGameTests
     @GameTest(maxTicks = 100)
     public void usedBrushBrushesArmadillo(GameTestHelper helper)
     {
-        PenFixture.penWith(helper, PenKind.PEN, EntityType.ARMADILLO, 2);
+        PenFixture.penWith(helper, PenKind.PEN, EntityTypes.ARMADILLO, 2);
         ServerPlayer player = TestPlayers.create(helper, "Brusher");
         PenFixture.clearDroppedItems(helper);
 
@@ -1088,7 +1089,7 @@ public class FeatureGameTests
     public void sheepShowOneAttackLine(GameTestHelper helper)
     {
         AbstractAnimalPenBlockEntity pen = PenFixture.placePen(helper, PenKind.PEN);
-        Sheep sheep = EntityType.SHEEP.create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
+        Sheep sheep = EntityTypes.SHEEP.create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
         assertTrue(sheep != null, "Could not create a sheep");
         List<String> wrong = new ArrayList<>();
 
@@ -1096,7 +1097,7 @@ public class FeatureGameTests
         {
             for (DyeColor color : DyeColor.values())
             {
-                ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, 2);
+                ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityTypes.SHEEP, 2);
                 PenFixture.editStorage(storage,
                     tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId()));
 
@@ -1126,7 +1127,7 @@ public class FeatureGameTests
      */
     private static ItemStack sheepCage(GameTestHelper helper, DyeColor color)
     {
-        ItemStack cage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, 2);
+        ItemStack cage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityTypes.SHEEP, 2);
         PenFixture.editStorage(cage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId()));
         assertTrue(storeSheepVariant(helper, cage, color), "Could not store a " + color.getName() + " sheep variant");
         return cage;
@@ -1135,7 +1136,7 @@ public class FeatureGameTests
 
     private static boolean storeSheepVariant(GameTestHelper helper, ItemStack storage, DyeColor color)
     {
-        Sheep sheep = EntityType.SHEEP.create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
+        Sheep sheep = EntityTypes.SHEEP.create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
         assertTrue(sheep != null, "Could not create a sheep");
 
         try
@@ -1177,7 +1178,7 @@ public class FeatureGameTests
      */
     private static ItemStack mooshroomStorage(GameTestHelper helper, String type)
     {
-        ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.MOOSHROOM, 4);
+        ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityTypes.MOOSHROOM, 4);
         PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).putString("Type", type));
         return storage;
     }

@@ -38,6 +38,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.cow.Cow;
@@ -134,7 +135,7 @@ public class DebugScenarios
 
         plan.check(ANIMAL_STEP_DELAY, "change the sheep pen's displayed variant (as the variant screen does)", () ->
         {
-            int index = DebugWorldBuilder.animalsOf(PenKind.PEN).indexOf(EntityType.SHEEP);
+            int index = DebugWorldBuilder.animalsOf(PenKind.PEN).indexOf(EntityTypes.SHEEP);
 
             if (index < 0)
             {
@@ -325,7 +326,7 @@ public class DebugScenarios
         plan.step(10, "both lamps lit before feeding", () ->
         {
             signal[0] = this.pen(pos).getRedStoneSignal();
-            signal[1] = signal[0] & ~DebugWorldBuilder.feedingBit(EntityType.COW);
+            signal[1] = signal[0] & ~DebugWorldBuilder.feedingBit(EntityTypes.COW);
 
             assertTrue(signal[0] != signal[1], "Cow feeding has no redstone bit, signal " + signal[0]);
             assertTrue(this.lampLit(pos, signal[0]), "Lamp at signal " + signal[0] + " is not lit");
@@ -471,7 +472,7 @@ public class DebugScenarios
 
         plan.step(20, "cage of pigs refused", () ->
         {
-            ItemStack pigs = PenFixture.createStorage(this.level, PenKind.PEN, EntityType.PIG, 1);
+            ItemStack pigs = PenFixture.createStorage(this.level, PenKind.PEN, EntityTypes.PIG, 1);
             assertFalse(this.use(plan.player, pos, pigs), "Pigs merged into cows");
             assertEquals(5, this.pen(pos).getAnimalCount(), "cows");
         });
@@ -505,7 +506,7 @@ public class DebugScenarios
         plan.step(0, "reset: spawn a cow", () ->
         {
             this.cowsAround(cowPos).forEach(Entity::discard);
-            cow[0] = EntityType.COW.create(this.level, EntitySpawnReason.TRIGGERED);
+            cow[0] = EntityTypes.COW.create(this.level, EntitySpawnReason.TRIGGERED);
             assertTrue(cow[0] != null, "Could not create a cow");
             cow[0].snapTo(cowPos.getX() + 0.5, cowPos.getY(), cowPos.getZ() + 0.5, 0, 0);
             this.level.addFreshEntity(cow[0]);
@@ -718,7 +719,7 @@ public class DebugScenarios
      */
     private List<ItemStack> mooshroomFlowers()
     {
-        List<AnimalInteraction> interactions = PenFixture.interactions(EntityType.MOOSHROOM);
+        List<AnimalInteraction> interactions = PenFixture.interactions(EntityTypes.MOOSHROOM);
         List<ItemStack> flowers = new ArrayList<>();
 
         if (interactions != null)
@@ -1200,13 +1201,13 @@ public class DebugScenarios
 
     private ItemStack cows(long amount)
     {
-        return PenFixture.createStorage(this.level, PenKind.PEN, EntityType.COW, amount);
+        return PenFixture.createStorage(this.level, PenKind.PEN, EntityTypes.COW, amount);
     }
 
 
     private ItemStack sheep(DyeColor color)
     {
-        ItemStack storage = PenFixture.createStorage(this.level, PenKind.PEN, EntityType.SHEEP, 4);
+        ItemStack storage = PenFixture.createStorage(this.level, PenKind.PEN, EntityTypes.SHEEP, 4);
         PenFixture.editStorage(storage,
             tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId()));
         return storage;

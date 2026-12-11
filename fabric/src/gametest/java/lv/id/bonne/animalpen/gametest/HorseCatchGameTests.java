@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.equine.AbstractChestedHorse;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
@@ -44,7 +45,7 @@ public class HorseCatchGameTests
     @GameTest(maxTicks = 100)
     public void untamedDonkeyIsCaught(GameTestHelper helper)
     {
-        catchHorse(helper, EntityType.DONKEY, donkey -> {});
+        catchHorse(helper, EntityTypes.DONKEY, donkey -> {});
         helper.succeed();
     }
 
@@ -55,7 +56,7 @@ public class HorseCatchGameTests
     @GameTest(maxTicks = 100)
     public void tamedDonkeyWithoutOwnerIsCaught(GameTestHelper helper)
     {
-        catchHorse(helper, EntityType.DONKEY, donkey -> donkey.setTamed(true));
+        catchHorse(helper, EntityTypes.DONKEY, donkey -> donkey.setTamed(true));
         helper.succeed();
     }
 
@@ -63,7 +64,7 @@ public class HorseCatchGameTests
     @GameTest(maxTicks = 100)
     public void ownedDonkeyIsRefused(GameTestHelper helper)
     {
-        refuseHorse(helper, EntityType.DONKEY, donkey ->
+        refuseHorse(helper, EntityTypes.DONKEY, donkey ->
         {
             donkey.setTamed(true);
             PenFixture.setHorseOwner(donkey, SOMEONE_ELSE);
@@ -75,7 +76,7 @@ public class HorseCatchGameTests
     @GameTest(maxTicks = 100)
     public void donkeyWithChestIsRefused(GameTestHelper helper)
     {
-        refuseHorse(helper, EntityType.DONKEY, HorseCatchGameTests::tamedWithChest);
+        refuseHorse(helper, EntityTypes.DONKEY, HorseCatchGameTests::tamedWithChest);
         helper.succeed();
     }
 
@@ -83,7 +84,7 @@ public class HorseCatchGameTests
     @GameTest(maxTicks = 100)
     public void muleWithChestIsRefused(GameTestHelper helper)
     {
-        refuseHorse(helper, EntityType.MULE, HorseCatchGameTests::tamedWithChest);
+        refuseHorse(helper, EntityTypes.MULE, HorseCatchGameTests::tamedWithChest);
         helper.succeed();
     }
 
@@ -91,7 +92,7 @@ public class HorseCatchGameTests
     @GameTest(maxTicks = 100)
     public void llamaWithChestIsRefused(GameTestHelper helper)
     {
-        refuseHorse(helper, EntityType.LLAMA, HorseCatchGameTests::tamedWithChest);
+        refuseHorse(helper, EntityTypes.LLAMA, HorseCatchGameTests::tamedWithChest);
         helper.succeed();
     }
 
@@ -99,7 +100,7 @@ public class HorseCatchGameTests
     @GameTest(maxTicks = 100)
     public void tamedSaddledHorseWithoutOwnerIsCaught(GameTestHelper helper)
     {
-        CompoundTag animal = catchHorse(helper, EntityType.HORSE, horse ->
+        CompoundTag animal = catchHorse(helper, EntityTypes.HORSE, horse ->
         {
             horse.setTamed(true);
             horse.setItemSlot(EquipmentSlot.SADDLE, new ItemStack(Items.SADDLE));

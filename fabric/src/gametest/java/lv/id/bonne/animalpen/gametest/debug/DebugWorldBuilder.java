@@ -41,6 +41,7 @@ import net.minecraft.world.Clearable;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.animal.fox.Fox;
@@ -361,7 +362,7 @@ public class DebugWorldBuilder
             Block.UPDATE_ALL);
 
         AbstractAnimalPenBlockEntity pen = this.placeContainer(pos.above(), PenKind.PEN.block().defaultBlockState());
-        this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityType.COW, 16));
+        this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityTypes.COW, 16));
 
         this.chestWith(pos.east(), List.of(new ItemStack(Items.IRON_SWORD), new ItemStack(Items.BUCKET, 16)));
         this.sign(pos.east().south(), Component.literal("Kill cows:"), Component.literal("loot into chest"));
@@ -374,7 +375,7 @@ public class DebugWorldBuilder
     private void dispenserStation(BlockPos pos)
     {
         AbstractAnimalPenBlockEntity pen = this.placeContainer(pos, PenKind.PEN.block().defaultBlockState());
-        this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityType.COW, 4));
+        this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityTypes.COW, 4));
 
         BlockPos dispenserPos = pos.east();
         this.level.setBlock(dispenserPos,
@@ -401,7 +402,7 @@ public class DebugWorldBuilder
     private void comparatorStation(BlockPos pos)
     {
         AbstractAnimalPenBlockEntity pen = this.placeContainer(pos, PenKind.PEN.block().defaultBlockState());
-        this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityType.COW, 4));
+        this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityTypes.COW, 4));
 
         // Comparator input is the block it faces, so facing west reads the pen and outputs east.
         this.level.setBlock(pos.east(),
@@ -410,7 +411,7 @@ public class DebugWorldBuilder
 
         // Expected comparator output: now, and after feeding clears the feeding bit while it is on cooldown.
         int before = pen.getRedStoneSignal();
-        int after = before & ~feedingBit(EntityType.COW);
+        int after = before & ~feedingBit(EntityTypes.COW);
 
         // Dust power drops by 1 per block, so the dust at index (signal - 1) is the last one powered. Dust powers
         // the block below it, so a lamp there marks where the signal must end.
@@ -475,7 +476,7 @@ public class DebugWorldBuilder
     private void lockedStation(BlockPos pos)
     {
         AbstractAnimalPenBlockEntity pen = this.placeContainer(pos, PenKind.PEN.block().defaultBlockState());
-        this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityType.COW, 4));
+        this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityTypes.COW, 4));
         pen.setOwner(UUID.nameUUIDFromBytes("animal_pen_debug:stranger".getBytes()));
 
         this.sign(pos.south(), Component.literal("Locked to"), Component.literal("someone else"));
@@ -488,7 +489,7 @@ public class DebugWorldBuilder
     private void protectedStation(BlockPos pos)
     {
         AbstractAnimalPenBlockEntity pen = this.placeContainer(pos, PenKind.PEN.block().defaultBlockState());
-        this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityType.COW, 4));
+        this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityTypes.COW, 4));
         pen.setProtectedAmount(3);
 
         this.sign(pos.south(), Component.literal("Protected:"), Component.literal("3 of 4"));
@@ -504,7 +505,7 @@ public class DebugWorldBuilder
         long amount = maximum > 0 ? maximum - 1 : BIG_PEN;
 
         AbstractAnimalPenBlockEntity pen = this.placeContainer(pos, PenKind.PEN.block().defaultBlockState());
-        this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityType.COW, amount));
+        this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityTypes.COW, amount));
 
         this.sign(pos.south(),
             Component.literal(maximum > 0 ? "Max - 1: feed" : "No maximum"),
@@ -521,7 +522,7 @@ public class DebugWorldBuilder
         for (int i = 0; i < 2; i++)
         {
             DyeColor color = i == 0 ? DyeColor.WHITE : DyeColor.BLACK;
-            ItemStack storage = PenFixture.createStorage(this.level, PenKind.PEN, EntityType.SHEEP, 4);
+            ItemStack storage = PenFixture.createStorage(this.level, PenKind.PEN, EntityTypes.SHEEP, 4);
             PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).
                 putByte("Color", (byte) color.getId()));
 
@@ -542,9 +543,9 @@ public class DebugWorldBuilder
         this.placeContainer(pos, PenKind.PEN.block().defaultBlockState());
 
         this.chestWith(pos.east(), List.of(
-            PenFixture.createStorage(this.level, PenKind.PEN, EntityType.COW, 2),
-            PenFixture.createStorage(this.level, PenKind.PEN, EntityType.COW, 3),
-            PenFixture.createStorage(this.level, PenKind.PEN, EntityType.PIG, 1),
+            PenFixture.createStorage(this.level, PenKind.PEN, EntityTypes.COW, 2),
+            PenFixture.createStorage(this.level, PenKind.PEN, EntityTypes.COW, 3),
+            PenFixture.createStorage(this.level, PenKind.PEN, EntityTypes.PIG, 1),
             new ItemStack(AnimalPensItemRegistry.ANIMAL_CAGE.get())));
 
         this.sign(pos.east().south(), Component.literal("Deposit, merge,"), Component.literal("split, take out"));
@@ -578,7 +579,7 @@ public class DebugWorldBuilder
     private void fireAspectStation(BlockPos pos)
     {
         AbstractAnimalPenBlockEntity pen = this.placeContainer(pos, PenKind.PEN.block().defaultBlockState());
-        this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityType.COW, 16));
+        this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityTypes.COW, 16));
 
         this.chestWith(pos.east(), List.of(fireAspectSword(this.level), new ItemStack(Items.IRON_SWORD)));
         this.sign(pos.east().south(), Component.literal("Fire aspect:"), Component.literal("cooked beef"));
@@ -628,7 +629,7 @@ public class DebugWorldBuilder
             this.level.setBlock(aviaryPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 
             AbstractAnimalPenBlockEntity aviary = this.placeContainer(aviaryPos, oxidized.defaultBlockState(), facing);
-            this.fill(aviary, PenFixture.createStorage(this.level, PenKind.AVIARY, EntityType.PARROT, 3));
+            this.fill(aviary, PenFixture.createStorage(this.level, PenKind.AVIARY, EntityTypes.PARROT, 3));
             aviary.setAndUpdateBlockState(1);
         });
     }
@@ -650,7 +651,7 @@ public class DebugWorldBuilder
      */
     static ItemStack mooshroomStorage(ServerLevel level, String mooshroomType, long amount)
     {
-        ItemStack storage = PenFixture.createStorage(level, PenKind.PEN, EntityType.MOOSHROOM, amount);
+        ItemStack storage = PenFixture.createStorage(level, PenKind.PEN, EntityTypes.MOOSHROOM, amount);
         PenFixture.editStorage(storage,
             tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).putString("Type", mooshroomType));
         return storage;
@@ -930,9 +931,9 @@ public class DebugWorldBuilder
     {
         EntityType<?> preferred = switch (kind)
         {
-            case PEN -> EntityType.COW;
-            case AQUARIUM -> EntityType.TROPICAL_FISH;
-            case AVIARY -> EntityType.PARROT;
+            case PEN -> EntityTypes.COW;
+            case AQUARIUM -> EntityTypes.TROPICAL_FISH;
+            case AVIARY -> EntityTypes.PARROT;
         };
 
         List<EntityType<?>> animals = animalsOf(kind);
@@ -954,21 +955,21 @@ public class DebugWorldBuilder
     {
         List<CompoundTag> variants = new ArrayList<>();
 
-        if (type == EntityType.MOOSHROOM)
+        if (type == EntityTypes.MOOSHROOM)
         {
             for (MushroomCow.Variant mushroomType : MushroomCow.Variant.values())
             {
                 variants.add(stringTag("Type", mushroomType.getSerializedName()));
             }
         }
-        else if (type == EntityType.FOX)
+        else if (type == EntityTypes.FOX)
         {
             for (Fox.Variant foxType : Fox.Variant.values())
             {
                 variants.add(stringTag("Type", foxType.getSerializedName()));
             }
         }
-        else if (type == EntityType.SHEEP)
+        else if (type == EntityTypes.SHEEP)
         {
             for (DyeColor color : DyeColor.values())
             {
@@ -977,7 +978,7 @@ public class DebugWorldBuilder
                 variants.add(tag);
             }
         }
-        else if (type == EntityType.RABBIT)
+        else if (type == EntityTypes.RABBIT)
         {
             // Includes the killer bunny (99).
             for (Rabbit.Variant rabbitType : Rabbit.Variant.values())
@@ -985,7 +986,7 @@ public class DebugWorldBuilder
                 variants.add(intTag("RabbitType", rabbitType.id()));
             }
         }
-        else if (type == EntityType.PANDA)
+        else if (type == EntityTypes.PANDA)
         {
             for (Panda.Gene gene : Panda.Gene.values())
             {
@@ -995,28 +996,28 @@ public class DebugWorldBuilder
                 variants.add(tag);
             }
         }
-        else if (type == EntityType.AXOLOTL)
+        else if (type == EntityTypes.AXOLOTL)
         {
             for (Axolotl.Variant variant : Axolotl.Variant.values())
             {
                 variants.add(intTag("Variant", variant.getId()));
             }
         }
-        else if (type == EntityType.PARROT)
+        else if (type == EntityTypes.PARROT)
         {
             for (Parrot.Variant variant : Parrot.Variant.values())
             {
                 variants.add(intTag("Variant", variant.getId()));
             }
         }
-        else if (type == EntityType.LLAMA || type == EntityType.TRADER_LLAMA)
+        else if (type == EntityTypes.LLAMA || type == EntityTypes.TRADER_LLAMA)
         {
             for (Llama.Variant variant : Llama.Variant.values())
             {
                 variants.add(intTag("Variant", variant.getId()));
             }
         }
-        else if (type == EntityType.HORSE)
+        else if (type == EntityTypes.HORSE)
         {
             // Colours without markings; markings stay random from spawning.
             for (Variant variant : Variant.values())
@@ -1024,18 +1025,18 @@ public class DebugWorldBuilder
                 variants.add(intTag("Variant", variant.getId()));
             }
         }
-        else if (type == EntityType.CAT)
+        else if (type == EntityTypes.CAT)
         {
             // Cats save their variant as a registry key (since 1.19), not the old CatType number. A datapack registry
             // since 1.21.5, like frog variants.
             registryKeys(variants, level.registryAccess().lookupOrThrow(Registries.CAT_VARIANT));
         }
-        else if (type == EntityType.FROG)
+        else if (type == EntityTypes.FROG)
         {
             // Spawned frogs take their variant from the biome, so the flat debug world gives only one.
             registryKeys(variants, level.registryAccess().lookupOrThrow(Registries.FROG_VARIANT));
         }
-        else if (type == EntityType.WOLF)
+        else if (type == EntityTypes.WOLF)
         {
             // Since 1.20.5 wolves take their variant from the biome too. Wolf variants are a datapack registry, so
             // this also lists variants added by datapacks.

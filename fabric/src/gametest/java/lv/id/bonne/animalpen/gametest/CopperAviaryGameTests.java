@@ -30,6 +30,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.animal.parrot.Parrot;
 import net.minecraft.world.item.ItemStack;
@@ -244,7 +245,7 @@ public class CopperAviaryGameTests
      */
     private static void strike(GameTestHelper helper, BlockPos pos)
     {
-        LightningBolt bolt = helper.spawn(EntityType.LIGHTNING_BOLT, pos.above());
+        LightningBolt bolt = helper.spawn(EntityTypes.LIGHTNING_BOLT, pos.above());
         bolt.setVisualOnly(false);
     }
 
@@ -298,7 +299,7 @@ public class CopperAviaryGameTests
         }
 
         PenFixture.fill(aviary,
-            PenFixture.createStorage(helper.getLevel(), PenKind.AVIARY, EntityType.PARROT, BIRDS));
+            PenFixture.createStorage(helper.getLevel(), PenKind.AVIARY, EntityTypes.PARROT, BIRDS));
 
         // Decoration index 1, so a reset to the default decoration is noticed.
         aviary.setAndUpdateBlockState(1);

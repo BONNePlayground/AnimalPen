@@ -59,6 +59,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -167,7 +168,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
 
         for (DyeColor color : List.of(DyeColor.WHITE, DyeColor.BLACK))
         {
-            Sheep sheep = EntityType.SHEEP.create(level, EntitySpawnReason.TRIGGERED);
+            Sheep sheep = EntityTypes.SHEEP.create(level, EntitySpawnReason.TRIGGERED);
             sheep.setColor(color);
             AnimalPenVariantHelper.storeAnimalVariant(variantCage, sheep, null, error -> {});
             sheep.discard();
@@ -216,7 +217,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
             StoredMob storedMob = cage.get(AnimalPenDataComponentRegistry.MOB_COMPONENT.get());
             StoredMobData storedData = cage.get(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get());
 
-            assertTrue(storedMob != null && storedMob.entityType() == EntityType.SHEEP,
+            assertTrue(storedMob != null && storedMob.entityType() == EntityTypes.SHEEP,
                 "Cage in the client inventory has no sheep: " + cage);
             assertEquals((int) DyeColor.RED.getId(), (int) storedMob.tag().getByteOr("Color", (byte) 0),
                 "sheep colour in the cage on the client (mob tag sent over the network)");
@@ -237,11 +238,11 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
         openVariantScreen(context, penPos);
 
         waitForClient(context,
-            client -> entityButtons(client.screen).size() == VARIANTS.size(),
+            client -> entityButtons(client.gui.screen()).size() == VARIANTS.size(),
             "Variant screen does not show " + VARIANTS.size() + " variants");
 
-        click(context, client -> entityButtons(client.screen).get(1), "second variant");
-        click(context, client -> screenField(client.screen, "applyButton"), "apply button");
+        click(context, client -> entityButtons(client.gui.screen()).get(1), "second variant");
+        click(context, client -> screenField(client.gui.screen(), "applyButton"), "apply button");
 
         waitForServer(context, server,
             server1 -> serverPen(server1, penPos).getStoredAnimal().orElse(null) instanceof Sheep sheep &&
@@ -263,23 +264,23 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
         TestDedicatedServerContext server,
         BlockPos penPos)
     {
-        click(context, client -> screenField(client.screen, "decorationButton"), "decoration panel button");
+        click(context, client -> screenField(client.gui.screen(), "decorationButton"), "decoration panel button");
 
         waitForClient(context,
-            client -> decorationButtons(client.screen).size() >= 2,
+            client -> decorationButtons(client.gui.screen()).size() >= 2,
             "Decoration panel shows less than 2 decorations");
 
         Decoration current = server.computeOnServer(server1 -> decoration(server1.overworld().getBlockState(penPos)));
 
         // A decoration the pen does not have yet, as listed on the panel.
-        Decoration chosen = context.computeOnClient(client -> decorationButtons(client.screen).stream().
+        Decoration chosen = context.computeOnClient(client -> decorationButtons(client.gui.screen()).stream().
             map(button -> decoration(buttonState(button))).
             filter(value -> value != current).
             findFirst().
             orElseThrow(() -> new AssertionError("Decoration panel shows only the current decoration " + current)));
 
         click(context,
-            client -> decorationButtons(client.screen).stream().
+            client -> decorationButtons(client.gui.screen()).stream().
                 filter(button -> decoration(buttonState(button)) == chosen).
                 findFirst().
                 orElse(null),
@@ -293,12 +294,12 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
             client -> "Pen on the client shows decoration " + decoration(client.level.getBlockState(penPos)) +
                 ", not the clicked " + chosen);
 
-        click(context, client -> screenField(client.screen, "cooldownButton"), "cooldown panel button");
+        click(context, client -> screenField(client.gui.screen(), "cooldownButton"), "cooldown panel button");
         context.waitTicks(5);
-        click(context, client -> screenField(client.screen, "cooldownButton"), "cooldown panel button");
+        click(context, client -> screenField(client.gui.screen(), "cooldownButton"), "cooldown panel button");
         context.waitTicks(5);
 
-        assertTrue(context.computeOnClient(client -> client.screen instanceof VariantScreenSelection),
+        assertTrue(context.computeOnClient(client -> client.gui.screen() instanceof VariantScreenSelection),
             "Variant screen closed while using the panels");
     }
 
@@ -313,10 +314,10 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
     {
         for (int round = 0; round < 2; round++)
         {
-            clickIfPresent(context, client -> entityButtons(client.screen).isEmpty() ? null :
-                entityButtons(client.screen).getLast());
-            clickIfPresent(context, client -> screenField(client.screen, "deleteButton"));
-            clickIfPresent(context, client -> screenField(client.screen, "applyButton"));
+            clickIfPresent(context, client -> entityButtons(client.gui.screen()).isEmpty() ? null :
+                entityButtons(client.gui.screen()).getLast());
+            clickIfPresent(context, client -> screenField(client.gui.screen(), "deleteButton"));
+            clickIfPresent(context, client -> screenField(client.gui.screen(), "applyButton"));
         }
 
         context.waitTicks(20);
@@ -325,8 +326,8 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
         assertTrue(serverVariants < VARIANTS.size(), "Fast clicks did not delete any variant on the server");
 
         waitForClient(context,
-            client -> client.screen instanceof VariantScreenSelection &&
-                entityButtons(client.screen).size() == serverVariants,
+            client -> client.gui.screen() instanceof VariantScreenSelection &&
+                entityButtons(client.gui.screen()).size() == serverVariants,
             "Variant screen does not show the " + serverVariants + " variants left on the server");
     }
 
@@ -343,18 +344,18 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
         // The slider is only enabled when pen animals grow with their count (canGrowEntity).
         server.runOnServer(server1 -> AnimalPen.config().setGrowAnimalPenMob(true));
 
-        click(context, client -> screenField(client.screen, "configureButton"), "configure button");
+        click(context, client -> screenField(client.gui.screen(), "configureButton"), "configure button");
         context.waitForScreen(VariantsConfigScreen.class);
 
         // Left end of the slider: display size 1.
         clickPoint(context, client ->
         {
-            AbstractSliderButton slider = child(client.screen, AbstractSliderButton.class);
+            AbstractSliderButton slider = child(client.gui.screen(), AbstractSliderButton.class);
             assertTrue(slider != null && slider.active, "Display size slider is missing or disabled with growth on");
             return new double[] {slider.getX() + 1, slider.getY() + slider.getHeight() / 2.0};
         });
 
-        click(context, client -> child(client.screen, EditBox.class), "minimal animal count field");
+        click(context, client -> child(client.gui.screen(), EditBox.class), "minimal animal count field");
 
         for (int i = 0; i < 3; i++)
         {
@@ -364,10 +365,10 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
         context.getInput().typeChars("2");
 
         click(context,
-            client -> widgetWithKey(client.screen, "gui.animal_pen.variant_selection_screen.configure.enable_protection"),
+            client -> widgetWithKey(client.gui.screen(), "gui.animal_pen.variant_selection_screen.configure.enable_protection"),
             "protection checkbox");
         click(context,
-            client -> widgetWithKey(client.screen, "gui.animal_pen.variant_selection_screen.configure.save"),
+            client -> widgetWithKey(client.gui.screen(), "gui.animal_pen.variant_selection_screen.configure.save"),
             "save button");
 
         context.waitForScreen(VariantScreenSelection.class);
@@ -387,14 +388,14 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
         // Growth off: the slider cannot be used.
         server.runOnServer(server1 -> AnimalPen.config().setGrowAnimalPenMob(false));
 
-        click(context, client -> screenField(client.screen, "configureButton"), "configure button");
+        click(context, client -> screenField(client.gui.screen(), "configureButton"), "configure button");
         context.waitForScreen(VariantsConfigScreen.class);
 
-        assertFalse(context.computeOnClient(client -> child(client.screen, AbstractSliderButton.class).active),
+        assertFalse(context.computeOnClient(client -> child(client.gui.screen(), AbstractSliderButton.class).active),
             "Display size slider is enabled although growth is off in the config");
 
         click(context,
-            client -> widgetWithKey(client.screen, "gui.animal_pen.variant_selection_screen.configure.cancel"),
+            client -> widgetWithKey(client.gui.screen(), "gui.animal_pen.variant_selection_screen.configure.cancel"),
             "cancel button");
         context.waitForScreen(VariantScreenSelection.class);
     }
@@ -481,35 +482,35 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
         {
             openVariantScreen(context, penPos);
             waitForClient(context,
-                client -> !entityButtons(client.screen).isEmpty(),
+                client -> !entityButtons(client.gui.screen()).isEmpty(),
                 "Variant screen of another player's pen shows no variants");
 
-            assertFalse(context.computeOnClient(client -> screenField(client.screen, "deleteButton").active),
+            assertFalse(context.computeOnClient(client -> screenField(client.gui.screen(), "deleteButton").active),
                 "Delete button is active on another player's pen");
 
-            click(context, client -> entityButtons(client.screen).getFirst(), "first variant");
-            assertFalse(context.computeOnClient(client -> screenField(client.screen, "applyButton").active),
+            click(context, client -> entityButtons(client.gui.screen()).getFirst(), "first variant");
+            assertFalse(context.computeOnClient(client -> screenField(client.gui.screen(), "applyButton").active),
                 "Apply button is active on another player's pen");
 
-            click(context, client -> screenField(client.screen, "configureButton"), "configure button");
+            click(context, client -> screenField(client.gui.screen(), "configureButton"), "configure button");
             context.waitForScreen(VariantsConfigScreen.class);
 
-            assertFalse(context.computeOnClient(client -> child(client.screen, AbstractSliderButton.class).active),
+            assertFalse(context.computeOnClient(client -> child(client.gui.screen(), AbstractSliderButton.class).active),
                 "Display size slider is enabled on another player's pen");
             assertFalse(context.computeOnClient(client ->
-                    widgetWithKey(client.screen, "gui.animal_pen.variant_selection_screen.configure.enable_protection").
+                    widgetWithKey(client.gui.screen(), "gui.animal_pen.variant_selection_screen.configure.enable_protection").
                         active),
                 "Protection checkbox is enabled on another player's pen");
 
-            String before = context.computeOnClient(client -> child(client.screen, EditBox.class).getValue());
-            click(context, client -> child(client.screen, EditBox.class), "minimal animal count field");
+            String before = context.computeOnClient(client -> child(client.gui.screen(), EditBox.class).getValue());
+            click(context, client -> child(client.gui.screen(), EditBox.class), "minimal animal count field");
             context.getInput().typeChars("7");
-            String after = context.computeOnClient(client -> child(client.screen, EditBox.class).getValue());
+            String after = context.computeOnClient(client -> child(client.gui.screen(), EditBox.class).getValue());
             assertTrue(before.equals(after),
                 "Minimal animal count field on another player's pen took input: " + before + " -> " + after);
 
             click(context,
-                client -> widgetWithKey(client.screen, "gui.animal_pen.variant_selection_screen.configure.save"),
+                client -> widgetWithKey(client.gui.screen(), "gui.animal_pen.variant_selection_screen.configure.save"),
                 "save button");
             context.waitForScreen(VariantScreenSelection.class);
             context.waitTicks(10);
@@ -547,7 +548,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
 
         int before = server.computeOnServer(server1 -> serverPen(server1, penPos).getEntityVariants().size());
         waitForClient(context,
-            client -> entityButtons(client.screen).size() == before,
+            client -> entityButtons(client.gui.screen()).size() == before,
             "Variant screen does not show the " + before + " variants of the pen");
 
         server.runOnServer(server1 ->
@@ -559,7 +560,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
 
             // A cage with a green sheep goes into the pen.
             ItemStack cage = sheepStorage(level, DyeColor.GREEN, 1);
-            Sheep green = EntityType.SHEEP.create(level, EntitySpawnReason.TRIGGERED);
+            Sheep green = EntityTypes.SHEEP.create(level, EntitySpawnReason.TRIGGERED);
             green.setColor(DyeColor.GREEN);
             AnimalPenVariantHelper.storeAnimalVariant(cage, green, null, error -> {});
             green.discard();
@@ -573,7 +574,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
         assertEquals((long) before + 1, (long) after, "variants on the server after the deposit");
 
         waitForClient(context,
-            client -> client.screen instanceof VariantScreenSelection && entityButtons(client.screen).size() == after,
+            client -> client.gui.screen() instanceof VariantScreenSelection && entityButtons(client.gui.screen()).size() == after,
             "Open variant screen did not show the new variant (" + after + " on the server)");
 
         context.setScreen(() -> null);
@@ -596,7 +597,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
 
             for (DyeColor color : DyeColor.values())
             {
-                Sheep sheep = EntityType.SHEEP.create(level, EntitySpawnReason.TRIGGERED);
+                Sheep sheep = EntityTypes.SHEEP.create(level, EntitySpawnReason.TRIGGERED);
                 sheep.setColor(color);
                 AnimalPenVariantHelper.storeAnimalVariant(storage, sheep, null, error -> {});
                 sheep.discard();
@@ -611,26 +612,26 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
 
         openVariantScreen(context, penPos);
         waitForClient(context,
-            client -> entityButtons(client.screen).size() == variants,
+            client -> entityButtons(client.gui.screen()).size() == variants,
             "Variant screen does not show all " + variants + " variants");
 
-        assertFalse(context.computeOnClient(client -> lastVariantInView(client.screen)),
+        assertFalse(context.computeOnClient(client -> lastVariantInView(client.gui.screen())),
             "The last of " + variants + " variants is already in view, so the list does not need scrolling");
 
         // Scroll down to the end with the mouse wheel, over the variant list.
-        double[] overList = context.computeOnClient(client -> center(client, entityButtons(client.screen).getFirst()));
+        double[] overList = context.computeOnClient(client -> center(client, entityButtons(client.gui.screen()).getFirst()));
         context.getInput().setCursorPos(overList[0], overList[1]);
         context.getInput().scroll(-20);
         context.waitTicks(2);
 
-        assertTrue(context.computeOnClient(client -> lastVariantInView(client.screen)),
+        assertTrue(context.computeOnClient(client -> lastVariantInView(client.gui.screen())),
             "Scrolling down did not bring the last variant into view");
 
-        click(context, client -> entityButtons(client.screen).getLast(), "last variant after scrolling");
-        assertTrue(context.computeOnClient(client -> screenField(client.screen, "applyButton").active),
+        click(context, client -> entityButtons(client.gui.screen()).getLast(), "last variant after scrolling");
+        assertTrue(context.computeOnClient(client -> screenField(client.gui.screen(), "applyButton").active),
             "Clicking the last variant after scrolling did not select it");
 
-        click(context, client -> screenField(client.screen, "applyButton"), "apply button");
+        click(context, client -> screenField(client.gui.screen(), "applyButton"), "apply button");
 
         waitForServer(context, server,
             server1 -> serverPen(server1, penPos).getStoredAnimal().orElse(null) instanceof Sheep sheep &&
@@ -802,7 +803,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
 
         for (DyeColor color : VARIANTS)
         {
-            Sheep sheep = EntityType.SHEEP.create(level, EntitySpawnReason.TRIGGERED);
+            Sheep sheep = EntityTypes.SHEEP.create(level, EntitySpawnReason.TRIGGERED);
             sheep.setColor(color);
             AnimalPenVariantHelper.storeAnimalVariant(storage, sheep, null, error -> {});
             sheep.discard();
@@ -830,7 +831,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
 
     private static ItemStack sheepStorage(ServerLevel level, DyeColor color, int amount)
     {
-        ItemStack storage = PenFixture.createStorage(level, PenKind.PEN, EntityType.SHEEP, amount);
+        ItemStack storage = PenFixture.createStorage(level, PenKind.PEN, EntityTypes.SHEEP, amount);
         PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).
             putByte("Color", (byte) color.getId()));
         return storage;
@@ -909,7 +910,7 @@ public class AnimalPenClientGameTests implements FabricClientGameTest
         {
             context.waitTick();
 
-            String screen = context.computeOnClient(client -> client.screen == null ? null : client.screen.toString());
+            String screen = context.computeOnClient(client -> client.gui.screen() == null ? null : client.gui.screen().toString());
             assertTrue(screen == null, "A screen opened " + when + ": " + screen);
         }
     }

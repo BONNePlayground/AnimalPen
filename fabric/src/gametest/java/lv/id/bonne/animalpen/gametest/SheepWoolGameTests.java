@@ -24,6 +24,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -60,7 +61,7 @@ public class SheepWoolGameTests
     {
         Item expectedWool = woolOf(color);
 
-        ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, SHEEP);
+        ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityTypes.SHEEP, SHEEP);
         PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId()));
 
         AbstractAnimalPenBlockEntity pen = PenFixture.placePen(helper, PenKind.PEN);

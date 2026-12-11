@@ -25,6 +25,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -49,8 +50,8 @@ public class ReloadGameTests
     {
         MinecraftServer server = helper.getLevel().getServer();
         int amountBefore = AnimalPenInteractionRegistry.getAmount();
-        int cowBefore = size(PenFixture.interactions(EntityType.COW));
-        int beeBefore = size(PenFixture.interactions(EntityType.BEE));
+        int cowBefore = size(PenFixture.interactions(EntityTypes.COW));
+        int beeBefore = size(PenFixture.interactions(EntityTypes.BEE));
 
         assertTrue(cowBefore > 0, "Cows have no interactions before reload");
 
@@ -67,14 +68,14 @@ public class ReloadGameTests
             assertTrue(reload.isDone(), "Reload has not finished yet");
             assertTrue(!reload.isCompletedExceptionally(), "Reload failed");
             assertEquals(amountBefore, AnimalPenInteractionRegistry.getAmount(), "animals with interactions after reload");
-            assertEquals(cowBefore, size(PenFixture.interactions(EntityType.COW)),
+            assertEquals(cowBefore, size(PenFixture.interactions(EntityTypes.COW)),
                 "cow interactions after reload");
-            assertEquals(beeBefore, size(PenFixture.interactions(EntityType.BEE)),
+            assertEquals(beeBefore, size(PenFixture.interactions(EntityTypes.BEE)),
                 "bee interactions after reload");
 
             if (cowsAfterFeeding[0] < 0)
             {
-                AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+                AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 4);
                 ServerPlayer player = TestPlayers.create(helper, "Reloader");
 
                 fed[0] = PenFixture.useOnPen(helper, player, new ItemStack(Items.WHEAT, 16));

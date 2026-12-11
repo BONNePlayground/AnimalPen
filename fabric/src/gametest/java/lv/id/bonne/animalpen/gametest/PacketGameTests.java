@@ -25,6 +25,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.item.DyeColor;
@@ -208,11 +209,11 @@ public class PacketGameTests
             this.pos = helper.absolutePos(PenFixture.PEN_POS);
             this.pen = PenFixture.placePen(helper, PenKind.PEN);
 
-            ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, 4);
+            ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityTypes.SHEEP, 4);
 
             for (DyeColor color : new DyeColor[] {DyeColor.WHITE, DyeColor.RED, DyeColor.BLUE})
             {
-                Sheep sheep = EntityType.SHEEP.create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
+                Sheep sheep = EntityTypes.SHEEP.create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
                 assertTrue(sheep != null, "Could not create a sheep");
                 sheep.setColor(color);
                 AnimalPenVariantHelper.storeAnimalVariant(storage, sheep, null, error -> {});

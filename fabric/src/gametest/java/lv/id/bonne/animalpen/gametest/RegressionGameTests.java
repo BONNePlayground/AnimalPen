@@ -28,6 +28,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.animal.turtle.Turtle;
 import net.minecraft.world.item.ItemStack;
@@ -55,7 +56,7 @@ public class RegressionGameTests
     @GameTest(maxTicks = 100)
     public void emptyStackOverStorageDoesNotThrow(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 2);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 2);
         Container chest = placeChestBelowPen(helper);
 
         assertNoThrow(() -> Services.ITEM_TRANSFER.insertBellowOrDrop(helper.getLevel(),
@@ -83,10 +84,10 @@ public class RegressionGameTests
     @GameTest(maxTicks = 100)
     public void turtleScutesGoIntoStorageBelow(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 2);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 2);
         Container chest = placeChestBelowPen(helper);
         ServerLevel level = helper.getLevel();
-        Turtle turtle = EntityType.TURTLE.create(level, EntitySpawnReason.TRIGGERED);
+        Turtle turtle = EntityTypes.TURTLE.create(level, EntitySpawnReason.TRIGGERED);
 
         if (turtle == null)
         {
@@ -157,7 +158,7 @@ public class RegressionGameTests
     @GameTest(maxTicks = 100)
     public void configurationValuesStayInRange(GameTestHelper helper)
     {
-        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityTypes.COW, 4);
 
         pen.setAnimalDisplaySize(-5);
         assertEquals(4, pen.getAnimalDisplaySize(), "display size after setting -5");
@@ -197,7 +198,7 @@ public class RegressionGameTests
      */
     private static ItemStack feedingStorage(ServerLevel level, int added)
     {
-        ItemStack storage = PenFixture.createStorage(level, PenKind.AQUARIUM, EntityType.TURTLE, added);
+        ItemStack storage = PenFixture.createStorage(level, PenKind.AQUARIUM, EntityTypes.TURTLE, added);
         PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
             putInt(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, added));
         return storage;
