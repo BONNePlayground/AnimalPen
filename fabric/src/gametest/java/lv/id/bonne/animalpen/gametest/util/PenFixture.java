@@ -7,6 +7,7 @@
 package lv.id.bonne.animalpen.gametest.util;
 
 
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,6 +57,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -504,6 +506,18 @@ public final class PenFixture
             filter(entity -> entity.getItem().is(item)).
             mapToInt(entity -> entity.getItem().getCount()).
             sum();
+    }
+
+
+    /**
+     * Returns the file where variant storage with given id is saved.
+     */
+    public static Path variantStorageFile(ServerLevel level, UUID storageId)
+    {
+        // Since 26.1 pen data is server saved data: <world>/data/animal_pen/<pen id>.dat.
+        return level.getServer().getWorldPath(LevelResource.DATA).
+            resolve("animal_pen").
+            resolve(storageId + ".dat");
     }
 
 

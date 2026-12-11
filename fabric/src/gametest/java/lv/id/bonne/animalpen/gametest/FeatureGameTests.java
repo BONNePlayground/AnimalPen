@@ -7,9 +7,12 @@
 package lv.id.bonne.animalpen.gametest;
 
 
+import org.apache.commons.lang3.tuple.Pair;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
@@ -28,6 +31,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -35,7 +39,9 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.stats.Stat;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
@@ -56,8 +62,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.SuspiciousStewEffects;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.FlowerBlock;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -507,6 +516,282 @@ public class FeatureGameTests
         }
 
         PenFixture.clearDroppedItems(helper);
+        helper.succeed();
+    }
+
+
+    /**
+     * With experience disabled, the attack line of an animal without loot is hidden, and killing it drops no
+     * experience. With experience enabled, the line shows the experience bottle. Animals with loot keep their line.
+     */
+    @GameTest(maxTicks = 100)
+    public void attackTextFollowsDropExperience(GameTestHelper helper)
+    {
+        Configuration config = AnimalPen.config();
+        boolean previous = config.isDropExperience();
+
+        try
+        {
+            // Goats have no loot, so their attack line shows experience.
+            AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.GOAT, 4);
+
+            config.setDropExperience(true);
+            assertTrue(FeatureGameTests.showsExperienceBottle(pen),
+                "Attack line of a goat does not show the experience bottle with experience enabled");
+
+            assertTrue(FeatureGameTests.hasLine(pen.getCooldownLines(false), "display.animal_pen.full_attack"),
+                "Goat has no attack line with experience enabled");
+
+            config.setDropExperience(false);
+            assertFalse(FeatureGameTests.showsExperienceBottle(pen),
+                "Attack line of a goat shows the experience bottle with experience disabled");
+            assertFalse(FeatureGameTests.hasLine(pen.getCooldownLines(false), "display.animal_pen.full_attack"),
+                "Goat still has an attack line with experience disabled");
+
+            AbstractAnimalPenBlockEntity cows = FeatureGameTests.secondPenWith(helper, EntityType.COW);
+            assertTrue(FeatureGameTests.hasLine(cows.getCooldownLines(false), "display.animal_pen.full_attack"),
+                "Cow lost its attack line with experience disabled");
+
+            ServerPlayer player = TestPlayers.create(helper, "Killer");
+            AABB area = new AABB(helper.absolutePos(PenFixture.PEN_POS)).inflate(3);
+            helper.getLevel().getEntitiesOfClass(ExperienceOrb.class, area).forEach(ExperienceOrb::discard);
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+            PenFixture.attackPen(player, pen);
+
+            assertEquals(3L, pen.getAnimalCount(), "goats after the attack");
+            assertTrue(helper.getLevel().getEntitiesOfClass(ExperienceOrb.class, area).isEmpty(),
+                "Killing a goat dropped experience with experience disabled");
+        }
+        finally
+        {
+            config.setDropExperience(previous);
+        }
+
+        PenFixture.clearDroppedItems(helper);
+        helper.succeed();
+    }
+
+
+    /**
+     * Places a second pen next to the tested one and fills it with 4 animals.
+     */
+    private static AbstractAnimalPenBlockEntity secondPenWith(GameTestHelper helper, EntityType<?> entityType)
+    {
+        helper.setBlock(PenFixture.SECOND_PEN_POS, PenKind.PEN.block());
+        AbstractAnimalPenBlockEntity pen = (AbstractAnimalPenBlockEntity) helper.getBlockEntity(PenFixture.SECOND_PEN_POS, BlockEntity.class);
+        PenFixture.fill(pen, PenFixture.createStorage(helper.getLevel(), PenKind.PEN, entityType, 4));
+        return pen;
+    }
+
+
+    private static boolean showsExperienceBottle(AbstractAnimalPenBlockEntity pen)
+    {
+        return pen.getCooldownLines(false).stream().
+            anyMatch(line -> line.getLeft()[1].is(Items.EXPERIENCE_BOTTLE));
+    }
+
+
+    /**
+     * Feeding turtles by a player stores how many turtles were added, and when the feeding cooldown ends, one
+     * scute drops for each added turtle.
+     */
+    @GameTest(maxTicks = 100)
+    public void feedingTurtlesDropsScutes(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity aquarium = PenFixture.penWith(helper, PenKind.AQUARIUM, EntityType.TURTLE, 4);
+        ServerPlayer player = TestPlayers.create(helper, "TurtleFeeder");
+        PenFixture.clearDroppedItems(helper);
+
+        assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.SEAGRASS, 16)), "Turtles could not be fed");
+
+        long added = aquarium.getAnimalCount() - 4;
+        long cooldown = PenFixture.cooldowns(aquarium).getLongOr("feeding", 0L);
+
+        assertTrue(added > 0, "Feeding did not add turtles");
+        assertEquals(added, PenFixture.storageTag(aquarium).getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+            getIntOr(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, 0), "stored last feeding amount");
+        assertTrue(cooldown > 0, "Feeding turtles has no cooldown");
+        assertEquals(0, PenFixture.countDropped(helper, Items.TURTLE_SCUTE), "scutes before the cooldown ended");
+
+        for (long tick = 0; tick <= cooldown; tick++)
+        {
+            aquarium.tick();
+        }
+
+        assertFalse(PenFixture.cooldowns(aquarium).contains("feeding"), "Feeding cooldown did not end");
+        assertEquals(added, PenFixture.countDropped(helper, Items.TURTLE_SCUTE), "scutes after the feeding cooldown");
+
+        PenFixture.clearDroppedItems(helper);
+        helper.succeed();
+    }
+
+
+    /**
+     * Each container grows its displayed animal only when its own growth option is on.
+     */
+    @GameTest(maxTicks = 100)
+    public void growthFollowsConfig(GameTestHelper helper)
+    {
+        Configuration config = AnimalPen.config();
+        boolean previousPen = config.isGrowAnimalPenMob();
+        boolean previousAquarium = config.isGrowAquariumMob();
+        boolean previousAviary = config.isGrowAviaryMob();
+
+        try
+        {
+            AbstractAnimalPenBlockEntity pen = PenFixture.placePen(helper, PenKind.PEN);
+            helper.setBlock(PenFixture.SECOND_PEN_POS, PenKind.AQUARIUM.block());
+            AbstractAnimalPenBlockEntity aquarium =
+                (AbstractAnimalPenBlockEntity) helper.getBlockEntity(PenFixture.SECOND_PEN_POS, BlockEntity.class);
+            helper.setBlock(PenFixture.PLAYER_POS, PenKind.AVIARY.block());
+            AbstractAnimalPenBlockEntity aviary =
+                (AbstractAnimalPenBlockEntity) helper.getBlockEntity(PenFixture.PLAYER_POS, BlockEntity.class);
+
+            for (boolean grow : new boolean[] {true, false})
+            {
+                config.setGrowAnimalPenMob(grow);
+                config.setGrowAquariumMob(!grow);
+                config.setGrowAviaryMob(grow);
+
+                assertTrue(pen.canGrowEntity() == grow, "pen growth with growAnimalPenMob " + grow);
+                assertTrue(aquarium.canGrowEntity() == !grow, "aquarium growth with growAquariumMob " + !grow);
+                assertTrue(aviary.canGrowEntity() == grow, "aviary growth with growAviaryMob " + grow);
+            }
+        }
+        finally
+        {
+            config.setGrowAnimalPenMob(previousPen);
+            config.setGrowAquariumMob(previousAquarium);
+            config.setGrowAviaryMob(previousAviary);
+        }
+
+        helper.succeed();
+    }
+
+
+    /**
+     * The short text above the pen shows interactions without a cooldown (attack) only when
+     * showAllInteractions is on. The long text always shows them.
+     */
+    @GameTest(maxTicks = 100)
+    public void showAllInteractionsFollowsConfig(GameTestHelper helper)
+    {
+        Configuration config = AnimalPen.config();
+        boolean previous = config.isShowAllInteractions();
+
+        try
+        {
+            AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
+
+            config.setShowAllInteractions(true);
+            assertTrue(FeatureGameTests.hasLine(pen.getCooldownLines(true), "display.animal_pen.attack"),
+                "Short text has no attack line with showAllInteractions on");
+
+            config.setShowAllInteractions(false);
+            assertFalse(FeatureGameTests.hasLine(pen.getCooldownLines(true), "display.animal_pen.attack"),
+                "Short text has an attack line with showAllInteractions off");
+            assertFalse(pen.getCooldownLines(true).isEmpty(),
+                "Short text has no lines with showAllInteractions off (feeding has a cooldown)");
+            assertTrue(FeatureGameTests.hasLine(pen.getCooldownLines(false), "display.animal_pen.full_attack"),
+                "Long text has no attack line with showAllInteractions off");
+        }
+        finally
+        {
+            config.setShowAllInteractions(previous);
+        }
+
+        helper.succeed();
+    }
+
+
+    private static boolean hasLine(List<Pair<ItemStack[], Component>> lines, String key)
+    {
+        return lines.stream().
+            anyMatch(line -> line.getRight().getContents() instanceof TranslatableContents text && key.equals(text.getKey()));
+    }
+
+
+    /**
+     * A block cannot be placed on top of an aquarium.
+     */
+    @GameTest(maxTicks = 100)
+    public void blockCannotBePlacedOnAquarium(GameTestHelper helper)
+    {
+        PenFixture.placePen(helper, PenKind.AQUARIUM);
+        helper.setBlock(PenFixture.SECOND_PEN_POS, PenKind.PEN.block());
+
+        BlockPos aboveAquarium = helper.absolutePos(PenFixture.PEN_POS.above());
+        BlockPos abovePen = helper.absolutePos(PenFixture.SECOND_PEN_POS.above());
+
+        assertFalse(Blocks.STONE.defaultBlockState().canSurvive(helper.getLevel(), aboveAquarium),
+            "Stone can be placed on top of an aquarium");
+        assertTrue(Blocks.STONE.defaultBlockState().canSurvive(helper.getLevel(), abovePen),
+            "Stone cannot be placed on top of an animal pen");
+
+        helper.succeed();
+    }
+
+
+    /**
+     * Breaking a pen or an aquarium the normal way drops the block itself and its storage item with all animals.
+     */
+    @GameTest(maxTicks = 100)
+    public void breakingContainersDropsBlockAndAnimals(GameTestHelper helper)
+    {
+        record Case(PenKind kind, EntityType<?> entityType) {}
+
+        for (Case testCase : List.of(new Case(PenKind.PEN, EntityType.COW), new Case(PenKind.AQUARIUM, EntityType.COD)))
+        {
+            PenFixture.penWith(helper, testCase.kind(), testCase.entityType(), 3);
+            PenFixture.clearDroppedItems(helper);
+
+            helper.getLevel().destroyBlock(helper.absolutePos(PenFixture.PEN_POS), true);
+
+            String name = testCase.kind().id();
+            List<ItemStack> storages = PenFixture.droppedStacks(helper, testCase.kind().storageItem());
+
+            assertEquals(1, PenFixture.countDropped(helper, testCase.kind().block().asItem()), name + " blocks dropped");
+            assertEquals(1, storages.size(), name + " storage items dropped");
+            assertEquals(3, PenFixture.storedAmount(storages.get(0)), "animals in dropped " + name + " storage item");
+            assertTrue(PenFixture.storedEntityId(storages.get(0)).
+                    equals(BuiltInRegistries.ENTITY_TYPE.getKey(testCase.entityType()).toString()),
+                "Dropped " + name + " storage item lost its animals");
+
+            PenFixture.clearDroppedItems(helper);
+        }
+
+        helper.succeed();
+    }
+
+
+    /**
+     * Every mod item has a crafting recipe, except weathered and waxed copper aviaries, which come from the
+     * copper aviary in the world.
+     */
+    @GameTest(maxTicks = 100)
+    public void everyItemHasRecipe(GameTestHelper helper)
+    {
+        RecipeManager recipes = helper.getLevel().recipeAccess();
+        ContextMap context = SlotDisplayContext.fromLevel(helper.getLevel());
+        Set<Item> craftable = new HashSet<>();
+        recipes.getRecipes().forEach(recipe -> recipe.value().display().forEach(display ->
+            display.result().resolveForStacks(context).forEach(stack -> craftable.add(stack.getItem()))));
+
+        List<String> missing = new ArrayList<>();
+
+        BuiltInRegistries.ITEM.keySet().stream().
+            filter(id -> AnimalPen.MOD_ID.equals(id.getNamespace())).
+            filter(id -> !id.getPath().matches(".*(exposed|weathered|oxidized|waxed).*")).
+            forEach(id ->
+            {
+                if (!craftable.contains(BuiltInRegistries.ITEM.getValue(id)))
+                {
+                    missing.add(id.toString());
+                }
+            });
+
+        assertTrue(missing.isEmpty(), "Items without a recipe: " + missing);
         helper.succeed();
     }
 
