@@ -15,7 +15,6 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
-import lv.id.bonne.animalpen.data.saveddata.IndividualPenStorage;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.items.component.StoredMob;
 import lv.id.bonne.animalpen.items.component.StoredMobData;
@@ -515,9 +514,10 @@ public final class PenFixture
      */
     public static Path variantStorageFile(ServerLevel level, UUID storageId)
     {
-        return level.getServer().getWorldPath(LevelResource.ROOT).
-            resolve("data").
-            resolve(IndividualPenStorage.storageKey(storageId) + ".dat");
+        // Since 26.1 pen data is server saved data: <world>/data/animal_pen/<pen id>.dat.
+        return level.getServer().getWorldPath(LevelResource.DATA).
+            resolve("animal_pen").
+            resolve(storageId + ".dat");
     }
 
 

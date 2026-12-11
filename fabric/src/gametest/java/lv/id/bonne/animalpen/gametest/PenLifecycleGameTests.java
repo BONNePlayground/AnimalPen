@@ -335,7 +335,7 @@ public class PenLifecycleGameTests
             assertTrue(AnimalPenVariantHelper.storeAnimalVariant(cage, cow, null, error -> {}),
                 "Cow variant was not stored in the cage");
             cageStorage = cage.get(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get()).key();
-            level.getServer().overworld().getDataStorage().saveAndJoin();
+            level.getServer().getDataStorage().saveAndJoin();
             Path file = PenFixture.variantStorageFile(level, cageStorage);
             assertTrue(Files.exists(file), "Cage variant storage was not saved to " + file);
 
