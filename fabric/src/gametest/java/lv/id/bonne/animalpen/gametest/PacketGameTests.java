@@ -165,19 +165,19 @@ public class PacketGameTests
 
     private static void sendVariantChange(ServerPlayer sender, BlockPos pos, int index)
     {
-        UpdateDisplayAnimalData.handle(UpdateDisplayAnimalData.encode(pos, index), new ServerPacketContext(sender));
+        UpdateDisplayAnimalData.handle(new UpdateDisplayAnimalData(pos, index), new ServerPacketContext(sender));
     }
 
 
     private static void sendVariantRemoval(ServerPlayer sender, BlockPos pos, int index)
     {
-        RemoveDisplayAnimalData.handle(RemoveDisplayAnimalData.encode(pos, index), new ServerPacketContext(sender));
+        RemoveDisplayAnimalData.handle(new RemoveDisplayAnimalData(pos, index), new ServerPacketContext(sender));
     }
 
 
     private static void sendDecoration(ServerPlayer sender, BlockPos pos, int index)
     {
-        ChangeDecorationData.handle(ChangeDecorationData.encode(pos, index), new ServerPacketContext(sender));
+        ChangeDecorationData.handle(new ChangeDecorationData(pos, index), new ServerPacketContext(sender));
     }
 
 
@@ -187,7 +187,7 @@ public class PacketGameTests
         long protectedAmount,
         boolean protect)
     {
-        UpdateConfigurationData.handle(UpdateConfigurationData.encode(pos, displaySize, protectedAmount, protect),
+        UpdateConfigurationData.handle(new UpdateConfigurationData(pos, displaySize, protectedAmount, protect),
             new ServerPacketContext(sender));
     }
 

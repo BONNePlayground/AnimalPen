@@ -26,6 +26,7 @@ import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -47,6 +48,8 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.SuspiciousStewEffects;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FlowerBlock;
@@ -73,8 +76,8 @@ public class FeatureGameTests
     public void shearingLootRollsPerSheep(GameTestHelper helper)
     {
         ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, 8);
-        storage.getOrCreateTag().getCompound(AnimalPenCompoundTags.TAG_ANIMAL).
-            putByte("Color", (byte) DyeColor.WHITE.getId());
+        PenFixture.editStorage(storage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).
+            putByte("Color", (byte) DyeColor.WHITE.getId()));
         penWithStorage(helper, PenKind.PEN, storage);
         PenFixture.clearDroppedItems(helper);
 
@@ -163,10 +166,10 @@ public class FeatureGameTests
         ItemStack stew = findItem(helper, player, Items.SUSPICIOUS_STEW);
         assertFalse(stew.isEmpty(), "Bowl on a brown mooshroom with an effect gave no suspicious stew");
 
-        ListTag effects = stew.getOrCreateTag().getList(PenFixture.STEW_ITEM_EFFECTS, Tag.TAG_COMPOUND);
-        assertFalse(effects.isEmpty(), "Suspicious stew has no effect");
-        assertTrue(expectedEffects.equals(effects),
-            "effects of the suspicious stew: expected " + expectedEffects + ", found " + effects);
+        SuspiciousStewEffects effects = stew.get(DataComponents.SUSPICIOUS_STEW_EFFECTS);
+        assertTrue(effects != null && !effects.effects().isEmpty(), "Suspicious stew has no effect");
+        assertTrue(flower.getSuspiciousEffects().equals(effects),
+            "effects of the suspicious stew: expected " + flower.getSuspiciousEffects() + ", found " + effects);
         assertFalse(PenFixture.animalTag(pen).contains(PenFixture.MOOSHROOM_STEW_EFFECTS),
             "Brown mooshroom kept its stew effect after giving suspicious stew");
 
@@ -201,8 +204,8 @@ public class FeatureGameTests
     public void dyeChangesSheepColour(GameTestHelper helper)
     {
         ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, 4);
-        storage.getOrCreateTag().getCompound(AnimalPenCompoundTags.TAG_ANIMAL).
-            putByte("Color", (byte) DyeColor.WHITE.getId());
+        PenFixture.editStorage(storage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).
+            putByte("Color", (byte) DyeColor.WHITE.getId()));
         AbstractAnimalPenBlockEntity pen = penWithStorage(helper, PenKind.PEN, storage);
         ServerPlayer player = TestPlayers.create(helper, "Dyer");
 
@@ -230,7 +233,7 @@ public class FeatureGameTests
     {
         int variant = TropicalFish.COMMON_VARIANTS.get(5).getPackedId();
         ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.AQUARIUM, EntityType.TROPICAL_FISH, 4);
-        storage.getOrCreateTag().getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putInt("Variant", variant);
+        PenFixture.editStorage(storage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putInt("Variant", variant));
         AbstractAnimalPenBlockEntity aquarium = penWithStorage(helper, PenKind.AQUARIUM, storage);
         ServerPlayer player = TestPlayers.create(helper, "Fisher");
 
@@ -316,9 +319,10 @@ public class FeatureGameTests
     {
         ItemStack cage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.COW, 1);
         ListTag handItems = new ListTag();
-        handItems.add(new ItemStack(Items.DIAMOND_SWORD).save(new CompoundTag()));
+        handItems.add(new ItemStack(Items.DIAMOND_SWORD).save(helper.getLevel().registryAccess()));
         handItems.add(new CompoundTag());
-        cage.getOrCreateTag().getCompound(AnimalPenCompoundTags.TAG_ANIMAL).put("HandItems", handItems);
+        PenFixture.editStorage(cage,
+            tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).put("HandItems", handItems));
 
         ServerPlayer player = TestPlayers.create(helper, "Releaser");
         player.setItemInHand(InteractionHand.MAIN_HAND, cage);
@@ -690,7 +694,7 @@ public class FeatureGameTests
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 101);
         ServerPlayer player = TestPlayers.create(helper, "Looter");
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
-        sword.enchant(Enchantments.MOB_LOOTING, 3);
+        sword.enchant(Enchantments.LOOTING, 3);
         PenFixture.clearDroppedItems(helper);
 
         for (int kill = 0; kill < 100; kill++)
@@ -934,12 +938,12 @@ public class FeatureGameTests
             for (DyeColor color : DyeColor.values())
             {
                 ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, 2);
-                CompoundTag tag = storage.getOrCreateTag();
-                tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId());
+                PenFixture.editStorage(storage,
+                    tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId()));
 
                 long matching = AnimalPenInteractionRegistry.getInteractions(sheep).stream().
                     filter(interaction -> interaction.id().equals("attack")).
-                    filter(interaction -> interaction.matchRequirements(tag, pen)).
+                    filter(interaction -> interaction.matchRequirements(storage, pen)).
                     count();
 
                 if (matching != 1)
@@ -964,7 +968,7 @@ public class FeatureGameTests
     private static ItemStack sheepCage(GameTestHelper helper, DyeColor color)
     {
         ItemStack cage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, 2);
-        cage.getOrCreateTag().getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId());
+        PenFixture.editStorage(cage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId()));
         assertTrue(storeSheepVariant(helper, cage, color), "Could not store a " + color.getName() + " sheep variant");
         return cage;
     }
@@ -990,9 +994,10 @@ public class FeatureGameTests
     private static void checkFishBucket(ItemStack bucket, int variant, String who)
     {
         assertTrue(bucket.is(Items.TROPICAL_FISH_BUCKET), who + " got " + bucket + " instead of a tropical fish bucket");
-        assertTrue(bucket.hasTag() && bucket.getTag().contains(TropicalFish.BUCKET_VARIANT_TAG),
+        CompoundTag bucketData = bucket.getOrDefault(DataComponents.BUCKET_ENTITY_DATA, CustomData.EMPTY).copyTag();
+        assertTrue(bucketData.contains(TropicalFish.BUCKET_VARIANT_TAG),
             "Tropical fish bucket from " + who + " has no fish variant");
-        assertEquals(variant, bucket.getTag().getInt(TropicalFish.BUCKET_VARIANT_TAG),
+        assertEquals(variant, bucketData.getInt(TropicalFish.BUCKET_VARIANT_TAG),
             "fish variant in the bucket from " + who);
     }
 
@@ -1011,7 +1016,7 @@ public class FeatureGameTests
     private static ItemStack mooshroomStorage(GameTestHelper helper, String type)
     {
         ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.MOOSHROOM, 4);
-        storage.getOrCreateTag().getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putString("Type", type);
+        PenFixture.editStorage(storage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putString("Type", type));
         return storage;
     }
 

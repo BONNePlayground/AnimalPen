@@ -15,7 +15,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
-import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ClientInformation;
@@ -63,15 +62,13 @@ public final class TestPlayers
         GameProfile profile = new GameProfile(uuid, name);
         ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, ClientInformation.createDefault());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        // Like GameTestHelper.makeMockServerPlayerInLevel: the listener needs a channel with its protocols set.
-        EmbeddedChannel channel = new EmbeddedChannel(connection);
-        channel.attr(Connection.ATTRIBUTE_SERVERBOUND_PROTOCOL).set(ConnectionProtocol.PLAY.codec(PacketFlow.SERVERBOUND));
-        channel.attr(Connection.ATTRIBUTE_CLIENTBOUND_PROTOCOL).set(ConnectionProtocol.PLAY.codec(PacketFlow.CLIENTBOUND));
+        // Like GameTestHelper.makeMockServerPlayerInLevel: packets sent to the player need a channel.
+        new EmbeddedChannel(connection);
 
         new ServerGamePacketListenerImpl(level.getServer(),
             connection,
             player,
-            CommonListenerCookie.createInitial(profile));
+            CommonListenerCookie.createInitial(profile, false));
 
         player.moveTo(standPos.getX() + 0.5, standPos.getY(), standPos.getZ() + 0.5, 0.0F, 0.0F);
 

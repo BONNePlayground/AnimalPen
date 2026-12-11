@@ -224,7 +224,8 @@ public class PenBehaviourGameTests
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.AVIARY, EntityType.BEE, 3);
         ServerPlayer player = TestPlayers.create(helper, "BeeKeeper");
 
-        animalData(pen).putInt(AnimalPenCompoundTags.TAG_POLLEN_LEVEL, 12);
+        PenFixture.editStorage(PenFixture.storage(pen), tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+            putInt(AnimalPenCompoundTags.TAG_POLLEN_LEVEL, 12));
 
         assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.GLASS_BOTTLE)),
             "Honey could not be bottled with 12 pollen");
@@ -249,17 +250,10 @@ public class PenBehaviourGameTests
 
 
     /**
-     * Live {@code animal_data} of the animals in the pen.
+     * A copy of the {@code animal_data} of the animals in the pen; change it with {@link PenFixture#editStorage}.
      */
     private static CompoundTag animalData(AbstractAnimalPenBlockEntity pen)
     {
-        CompoundTag storage = PenFixture.storageTag(pen);
-
-        if (!storage.contains(AnimalPenCompoundTags.TAG_ANIMAL_DATA))
-        {
-            storage.put(AnimalPenCompoundTags.TAG_ANIMAL_DATA, new CompoundTag());
-        }
-
-        return storage.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA);
+        return PenFixture.storageTag(pen).getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA);
     }
 }

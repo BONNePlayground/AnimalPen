@@ -16,6 +16,7 @@ import lv.id.bonne.animalpen.config.Configuration;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.gametest.util.TestPlayers;
+import lv.id.bonne.animalpen.registries.AnimalPenDataComponentRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -70,7 +71,7 @@ public class PenLifecycleGameTests
 
         assertTrue(PenFixture.storedEntityId(hand(player)).equals("minecraft:cow"),
             "Cage stores " + PenFixture.storedEntityId(hand(player)) + " instead of minecraft:cow");
-        assertTrue(hand(player).getOrCreateTag().hasUUID(AnimalPenCompoundTags.TAG_STORAGE_ID),
+        assertTrue(hand(player).has(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get()),
             "Cage has no variant storage after catching");
 
         helper.setBlock(RELEASE_FLOOR, Blocks.STONE);
@@ -87,7 +88,7 @@ public class PenLifecycleGameTests
             assertEquals(2, releasedCows(helper).size(), "released cows");
             assertTrue(hand(player).is(AnimalPensItemRegistry.ANIMAL_CAGE.get()), "Cage disappeared after release");
             assertTrue(PenFixture.storedEntityId(hand(player)).isEmpty(), "Empty cage still stores an animal");
-            assertFalse(hand(player).getOrCreateTag().contains(AnimalPenCompoundTags.TAG_STORAGE_ID),
+            assertFalse(hand(player).has(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get()),
                 "Empty cage still points to variant storage");
         }
         finally
@@ -185,13 +186,13 @@ public class PenLifecycleGameTests
         pen.setOwner(owner);
         pen.setProtectedAmount(2);
         pen.setAnimalDisplaySize(3);
-        // Pen has no cooldown tag yet, so create it in the live animal data.
+        // Pen has no cooldowns yet, so add one to the stored animal data.
         CompoundTag cooldowns = new CompoundTag();
         cooldowns.putLong("feeding", 500);
-        PenFixture.storageTag(pen).getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
-            put(AnimalPenCompoundTags.TAG_COOLDOWN, cooldowns);
+        PenFixture.editStorage(PenFixture.storage(pen), tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+            put(AnimalPenCompoundTags.TAG_COOLDOWN, cooldowns));
 
-        CompoundTag saved = pen.saveWithoutMetadata();
+        CompoundTag saved = pen.saveWithoutMetadata(helper.getLevel().registryAccess());
 
         helper.setBlock(PenFixture.SECOND_PEN_POS, PenKind.PEN.block());
         BlockEntity blockEntity = helper.getBlockEntity(PenFixture.SECOND_PEN_POS);
@@ -201,7 +202,7 @@ public class PenLifecycleGameTests
             throw new GameTestAssertException("Second pen has no animal pen block entity");
         }
 
-        loaded.load(saved);
+        loaded.loadWithComponents(saved, helper.getLevel().registryAccess());
 
         assertEquals(6, loaded.getAnimalCount(), "loaded animal count");
         assertTrue(loaded.getOwner().filter(owner::equals).isPresent(), "Loaded pen lost its owner");

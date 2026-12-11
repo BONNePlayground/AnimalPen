@@ -70,7 +70,7 @@ public class SheepWoolGameTests
         Item expectedWool = woolOf(color);
 
         ItemStack storage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.SHEEP, SHEEP);
-        storage.getOrCreateTag().getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId());
+        PenFixture.editStorage(storage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId()));
 
         AbstractAnimalPenBlockEntity pen = PenFixture.placePen(helper, PenKind.PEN);
         PenFixture.fill(pen, storage);

@@ -33,6 +33,7 @@ import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.gametest.framework.GameTest;
@@ -40,7 +41,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.world.level.storage.loot.LootDataType;
 import net.minecraft.world.entity.EntityType;
 
 
@@ -139,7 +139,8 @@ public class DataValidationGameTests
     public void interactionReferencesExist(GameTestHelper helper)
     {
         CaseReport report = new CaseReport("data/interaction_references");
-        Collection<ResourceLocation> lootTables = helper.getLevel().getServer().getLootData().getKeys(LootDataType.TABLE);
+        Collection<ResourceLocation> lootTables =
+            helper.getLevel().getServer().reloadableRegistries().getKeys(Registries.LOOT_TABLE);
 
         AnimalPenInteractionRegistry.getAll().forEach((entityKey, interactions) ->
         {
@@ -154,8 +155,8 @@ public class DataValidationGameTests
                     () -> name + ": ingredient resolves to no items (unknown or empty item tag?)");
 
                 report.check(interaction.lootEntry() == null ||
-                        lootTables.contains(interaction.lootEntry().lootTable()),
-                    () -> name + ": loot table " + interaction.lootEntry().lootTable() + " does not exist");
+                        lootTables.contains(interaction.lootEntry().lootTable().location()),
+                    () -> name + ": loot table " + interaction.lootEntry().lootTable().location() + " does not exist");
 
                 report.check(interaction.sound() == null || BuiltInRegistries.SOUND_EVENT.containsKey(interaction.sound()),
                     () -> name + ": sound " + interaction.sound() + " does not exist");

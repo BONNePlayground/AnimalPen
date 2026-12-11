@@ -22,15 +22,14 @@ import lv.id.bonne.animalpen.gametest.util.TestPlayers;
 import lv.id.bonne.animalpen.interaction.ingredient.ConsumerEntry;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.registries.AnimalPenBlockRegistry;
-import lv.id.bonne.animalpen.registries.AnimalPenCriteriaTriggersRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,6 +48,7 @@ import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.SuspiciousStewEffects;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
@@ -145,9 +145,8 @@ public class DebugScenarios
                 throw new ScenarioRunner.Skip("sheep pen has no variants to change to, rebuild the debug world");
             }
 
-            // Same as the server side of the UpdateDisplayAnimalData packet.
-            AnimalPenCriteriaTriggersRegistry.ANIMAL_VARIANT_CHANGE_TRIGGER.trigger(plan.player);
-            pen.updateAnimalVariant(1);
+            // Same as the server side of the UpdateDisplayAnimalData packet; it also triggers the advancement.
+            pen.updateAnimalVariant(plan.player, 1);
         });
 
         plan.cleanup(ANIMAL_STEP_DELAY, "remove the copper aviary", () ->
@@ -697,8 +696,9 @@ public class DebugScenarios
             }
         }
 
-        ListTag effects = stew.getOrCreateTag().getList(PenFixture.STEW_ITEM_EFFECTS, Tag.TAG_COMPOUND);
-        assertTrue(expected.equals(effects), "suspicious stew effects: expected " + expected + ", found " + effects);
+        SuspiciousStewEffects effects = stew.get(DataComponents.SUSPICIOUS_STEW_EFFECTS);
+        assertTrue(flowerBlock.getSuspiciousEffects().equals(effects),
+            "suspicious stew effects: expected " + flowerBlock.getSuspiciousEffects() + ", found " + effects);
     }
 
 
@@ -895,7 +895,7 @@ public class DebugScenarios
 
         for (ItemStack candidate : interaction.ingredient().getItems())
         {
-            if (items.stream().noneMatch(item -> ItemStack.isSameItemSameTags(item, candidate)))
+            if (items.stream().noneMatch(item -> ItemStack.isSameItemSameComponents(item, candidate)))
             {
                 items.add(candidate.copy());
             }
@@ -988,18 +988,20 @@ public class DebugScenarios
             long count = ANIMAL_COUNTS[index++];
 
             ItemStack storage = original.copy();
-            CompoundTag animalData = storage.getOrCreateTag().getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA);
-            animalData.putLong(AnimalPenCompoundTags.TAG_AMOUNT, count);
-            animalData.remove(AnimalPenCompoundTags.TAG_COOLDOWN);
-            storage.getOrCreateTag().put(AnimalPenCompoundTags.TAG_ANIMAL_DATA, animalData);
+            PenFixture.editStorage(storage, tag ->
+            {
+                CompoundTag animalData = tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA);
+                animalData.putLong(AnimalPenCompoundTags.TAG_AMOUNT, count);
+                animalData.remove(AnimalPenCompoundTags.TAG_COOLDOWN);
+            });
             // Tag conditions, such as bee pollen for honey or sheep colour for shearing, are met by preparing tags.
-            InteractionSetup.applyConditions(storage.getOrCreateTag(), interaction);
+            PenFixture.editStorage(storage, tag -> InteractionSetup.applyConditions(tag, interaction));
 
             this.restore(pos, storage);
             AbstractAnimalPenBlockEntity pen = this.pen(pos);
 
             Optional<AnimalInteraction> matched = pen.getStoredAnimal().flatMap(animal ->
-                AnimalPenInteractionRegistry.matchInteraction(animal, PenFixture.storageTag(pen), item, pen));
+                AnimalPenInteractionRegistry.matchInteraction(animal, PenFixture.storage(pen), item, pen));
 
             if (matched.isPresent() && matched.get() == interaction)
             {
@@ -1192,7 +1194,8 @@ public class DebugScenarios
     private ItemStack sheep(DyeColor color)
     {
         ItemStack storage = PenFixture.createStorage(this.level, PenKind.PEN, EntityType.SHEEP, 4);
-        storage.getOrCreateTag().getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId());
+        PenFixture.editStorage(storage,
+            tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) color.getId()));
         return storage;
     }
 

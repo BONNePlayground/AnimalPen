@@ -21,7 +21,9 @@ import lv.id.bonne.animalpen.data.saveddata.IndividualPenStorage;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
+import lv.id.bonne.animalpen.items.component.StoredMobVariantKey;
 import lv.id.bonne.animalpen.registries.AnimalPenBlockRegistry;
+import lv.id.bonne.animalpen.registries.AnimalPenDataComponentRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
@@ -508,8 +510,8 @@ public class DebugWorldBuilder
         {
             DyeColor color = i == 0 ? DyeColor.WHITE : DyeColor.BLACK;
             ItemStack storage = PenFixture.createStorage(this.level, PenKind.PEN, EntityType.SHEEP, 4);
-            storage.getOrCreateTag().getCompound(AnimalPenCompoundTags.TAG_ANIMAL).
-                putByte("Color", (byte) color.getId());
+            PenFixture.editStorage(storage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).
+                putByte("Color", (byte) color.getId()));
 
             AbstractAnimalPenBlockEntity pen =
                 this.placeContainer(pos.east(i), PenKind.PEN.block().defaultBlockState());
@@ -637,7 +639,8 @@ public class DebugWorldBuilder
     static ItemStack mooshroomStorage(ServerLevel level, String mooshroomType, long amount)
     {
         ItemStack storage = PenFixture.createStorage(level, PenKind.PEN, EntityType.MOOSHROOM, amount);
-        storage.getOrCreateTag().getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putString("Type", mooshroomType);
+        PenFixture.editStorage(storage,
+            tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).putString("Type", mooshroomType));
         return storage;
     }
 
@@ -743,7 +746,6 @@ public class DebugWorldBuilder
                     mob.finalizeSpawn(this.level,
                         this.level.getCurrentDifficultyAt(pen.getBlockPos()),
                         MobSpawnType.SPAWN_EGG,
-                        null,
                         null);
                     mob.ejectPassengers();
                     AnimalPenVariantHelper.storeAnimalVariant(storage, mob, null, error -> {});
@@ -776,7 +778,7 @@ public class DebugWorldBuilder
             {
                 for (ItemStack candidate : interaction.ingredient().getItems())
                 {
-                    if (items.stream().noneMatch(stack -> ItemStack.isSameItemSameTags(stack, candidate)))
+                    if (items.stream().noneMatch(stack -> ItemStack.isSameItemSameComponents(stack, candidate)))
                     {
                         ItemStack stack = candidate.copy();
                         stack.setCount(stack.getMaxStackSize());
@@ -836,11 +838,12 @@ public class DebugWorldBuilder
 
         if (blockEntity instanceof AbstractAnimalPenBlockEntity pen)
         {
-            CompoundTag tag = pen.getInventory().getItem(0).getTag();
+            StoredMobVariantKey variantKey =
+                pen.getInventory().getItem(0).get(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get());
 
-            if (tag != null && tag.hasUUID(AnimalPenCompoundTags.TAG_STORAGE_ID))
+            if (variantKey != null)
             {
-                IndividualPenStorage.delete(this.level, tag.getUUID(AnimalPenCompoundTags.TAG_STORAGE_ID));
+                IndividualPenStorage.delete(this.level, variantKey.key());
             }
 
             pen.getInventory().clearContent();

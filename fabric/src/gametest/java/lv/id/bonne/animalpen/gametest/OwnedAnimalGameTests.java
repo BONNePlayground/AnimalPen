@@ -114,7 +114,7 @@ public class OwnedAnimalGameTests
     {
         if (entity instanceof TamableAnimal tamable)
         {
-            tamable.setTame(true);
+            tamable.setTame(true, false);
             tamable.setOwnerUUID(OWNER);
         }
         else if (entity instanceof AbstractHorse horse)

@@ -114,13 +114,13 @@ public final class InteractionScenario
     private void testPassiveInteractions(AbstractAnimalPenBlockEntity pen, List<AnimalInteraction> interactions)
     {
         PenFixture.fill(pen, PenFixture.createStorage(this.level, this.kind, this.entityType, 4));
-        CompoundTag tag = PenFixture.storageTag(pen);
+        ItemStack storage = PenFixture.storage(pen);
 
         List<AnimalInteraction> expectingCooldown = interactions.stream().
             filter(interaction -> interaction.ingredient().isEmpty()).
             filter(interaction -> interaction.cooldown() != null).
-            filter(interaction -> interaction.matchRequirements(tag, pen)).
-            filter(interaction -> interaction.matchAllConditions(tag, pen)).
+            filter(interaction -> interaction.matchRequirements(storage, pen)).
+            filter(interaction -> interaction.matchAllConditions(storage, pen)).
             toList();
 
         pen.tick();
@@ -238,7 +238,7 @@ public final class InteractionScenario
             // Tag conditions, such as bee pollen for honey or sheep colour for shearing, are met by preparing tags.
             if (!storage.isEmpty())
             {
-                InteractionSetup.applyConditions(storage.getOrCreateTag(), interaction);
+                PenFixture.editStorage(storage, tag -> InteractionSetup.applyConditions(tag, interaction));
             }
 
             PenFixture.fill(pen, storage);
@@ -247,7 +247,7 @@ public final class InteractionScenario
             if (animal != null)
             {
                 Optional<AnimalInteraction> matched = AnimalPenInteractionRegistry.matchInteraction(animal,
-                    PenFixture.storageTag(pen),
+                    PenFixture.storage(pen),
                     item,
                     pen);
 
@@ -373,7 +373,7 @@ public final class InteractionScenario
         pen.getStoredAnimal().ifPresent(animal ->
         {
             Optional<AnimalInteraction> repeated = AnimalPenInteractionRegistry.matchInteraction(animal,
-                PenFixture.storageTag(pen),
+                PenFixture.storage(pen),
                 item.copy(),
                 pen);
 

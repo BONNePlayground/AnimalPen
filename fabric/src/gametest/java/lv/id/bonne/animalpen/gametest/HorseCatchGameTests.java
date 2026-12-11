@@ -182,7 +182,7 @@ public class HorseCatchGameTests
             assertTrue(horse.isRemoved(), "Caught " + name + " is still in the world");
             assertEquals(1, PenFixture.storedAmount(cage), name + "s in cage");
 
-            CompoundTag animal = cage.getOrCreateTag().getCompound(AnimalPenCompoundTags.TAG_ANIMAL);
+            CompoundTag animal = PenFixture.readStorage(cage).getCompound(AnimalPenCompoundTags.TAG_ANIMAL);
             return animal;
         }
         finally

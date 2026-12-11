@@ -7,10 +7,16 @@
 package lv.id.bonne.animalpen.gametest.util;
 
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
+import lv.id.bonne.animalpen.items.component.StoredMob;
+import lv.id.bonne.animalpen.items.component.StoredMobData;
+import lv.id.bonne.animalpen.registries.AnimalPenDataComponentRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.minecraft.core.BlockPos;
@@ -34,10 +40,10 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.SuspiciousStewEffects;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.FlowerBlock;
-import net.minecraft.world.level.block.SuspiciousEffectHolder;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.phys.AABB;
@@ -104,21 +110,94 @@ public final class PenFixture
             return ItemStack.EMPTY;
         }
 
+        // Same as catching an animal (AbstractAnimalStorageItem).
         CompoundTag animalTag = new CompoundTag();
-        mob.save(animalTag);
+        mob.saveWithoutId(animalTag);
         animalTag.remove("UUID");
         animalTag.remove("Pos");
         mob.discard();
 
-        CompoundTag animalData = new CompoundTag();
-        animalData.putLong(AnimalPenCompoundTags.TAG_AMOUNT, amount);
-
         ItemStack storage = new ItemStack(kind.storageItem());
-        CompoundTag tag = storage.getOrCreateTag();
-        tag.put(AnimalPenCompoundTags.TAG_ANIMAL, animalTag);
-        tag.put(AnimalPenCompoundTags.TAG_ANIMAL_DATA, animalData);
+        storage.set(AnimalPenDataComponentRegistry.MOB_COMPONENT.get(), StoredMob.of(entityType, animalTag));
+        storage.set(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get(),
+            StoredMobData.of(amount, new HashMap<>(), new HashMap<>()));
 
         return storage;
+    }
+
+
+    /**
+     * Returns the stored animal data of storage item as one tag, in the layout tests use:
+     * {@code {animal: <mob tag>, animal_data: {animal_count, cooldown: {<id>: <tick>}, <property>: <value>}}}.
+     * The storage item keeps them in its MOB_COMPONENT and MOB_DATA_COMPONENT, so this is a copy: change the item
+     * with {@link #editStorage}. Both compounds are always present, so {@code getCompound} returns the one in the
+     * tag.
+     */
+    public static CompoundTag readStorage(ItemStack storage)
+    {
+        CompoundTag tag = new CompoundTag();
+        StoredMob storedMob = storage.get(AnimalPenDataComponentRegistry.MOB_COMPONENT.get());
+        StoredMobData storedData = storage.get(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get());
+
+        tag.put(AnimalPenCompoundTags.TAG_ANIMAL, storedMob == null ? new CompoundTag() : storedMob.tag().copy());
+
+        CompoundTag animalData = new CompoundTag();
+
+        if (storedData != null)
+        {
+            animalData.putLong(AnimalPenCompoundTags.TAG_AMOUNT, storedData.animalCount());
+            storedData.properties().forEach(animalData::putInt);
+
+            CompoundTag cooldowns = new CompoundTag();
+            storedData.cooldowns().forEach(cooldowns::putLong);
+            animalData.put(AnimalPenCompoundTags.TAG_COOLDOWN, cooldowns);
+        }
+
+        tag.put(AnimalPenCompoundTags.TAG_ANIMAL_DATA, animalData);
+
+        return tag;
+    }
+
+
+    /**
+     * Changes stored animal data of storage item through the tag layout of {@link #readStorage}, and writes it back
+     * into the item's components. The entity type does not change.
+     */
+    public static void editStorage(ItemStack storage, Consumer<CompoundTag> editor)
+    {
+        CompoundTag tag = readStorage(storage);
+        editor.accept(tag);
+
+        StoredMob storedMob = storage.get(AnimalPenDataComponentRegistry.MOB_COMPONENT.get());
+
+        if (storedMob != null)
+        {
+            storage.set(AnimalPenDataComponentRegistry.MOB_COMPONENT.get(),
+                StoredMob.of(storedMob.entityType(), tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL)));
+        }
+
+        CompoundTag animalData = tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA);
+        Map<String, Integer> properties = new HashMap<>();
+        Map<String, Long> cooldowns = new HashMap<>();
+
+        for (String key : animalData.getAllKeys())
+        {
+            if (key.equals(AnimalPenCompoundTags.TAG_COOLDOWN))
+            {
+                CompoundTag cooldownTag = animalData.getCompound(key);
+                cooldownTag.getAllKeys().forEach(id -> cooldowns.put(id, cooldownTag.getLong(id)));
+            }
+            else if (!key.equals(AnimalPenCompoundTags.TAG_AMOUNT))
+            {
+                properties.put(key, animalData.getInt(key));
+            }
+        }
+
+        if (storedMob != null || storage.has(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get()))
+        {
+            storage.set(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get(),
+                StoredMobData.of(animalData.getLong(AnimalPenCompoundTags.TAG_AMOUNT), properties, cooldowns));
+        }
     }
 
 
@@ -141,10 +220,9 @@ public final class PenFixture
      */
     public static long storedAmount(ItemStack storage)
     {
-        CompoundTag tag = storage.getTag();
+        StoredMobData storedData = storage.get(AnimalPenDataComponentRegistry.MOB_DATA_COMPONENT.get());
 
-        return tag == null ? 0 :
-            tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).getLong(AnimalPenCompoundTags.TAG_AMOUNT);
+        return storedData == null ? 0 : storedData.animalCount();
     }
 
 
@@ -153,10 +231,9 @@ public final class PenFixture
      */
     public static String storedEntityId(ItemStack storage)
     {
-        CompoundTag tag = storage.getTag();
+        StoredMob storedMob = storage.get(AnimalPenDataComponentRegistry.MOB_COMPONENT.get());
 
-        return tag == null ? "" :
-            tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL).getString(AnimalPenCompoundTags.TAG_ENTITY_ID);
+        return storedMob == null ? "" : BuiltInRegistries.ENTITY_TYPE.getKey(storedMob.entityType()).toString();
     }
 
 
@@ -275,19 +352,25 @@ public final class PenFixture
 
 
     /**
-     * Returns the live tag of storage item in pen, or new tag if pen is empty.
+     * Returns the storage item in pen; empty stack if pen is empty. Interactions match their conditions on it.
      */
-    public static CompoundTag storageTag(AbstractAnimalPenBlockEntity pen)
+    public static ItemStack storage(AbstractAnimalPenBlockEntity pen)
     {
-        ItemStack storage = pen.getInventory().getItem(0);
-        CompoundTag tag = storage.isEmpty() ? null : storage.getTag();
-
-        return tag == null ? new CompoundTag() : tag;
+        return pen.getInventory().getItem(0);
     }
 
 
     /**
-     * Returns the live cooldown tag of animals in pen.
+     * Returns a copy of stored animal data in pen, in the layout of {@link #readStorage}.
+     */
+    public static CompoundTag storageTag(AbstractAnimalPenBlockEntity pen)
+    {
+        return readStorage(storage(pen));
+    }
+
+
+    /**
+     * Returns a copy of the cooldowns of animals in pen.
      */
     public static CompoundTag cooldowns(AbstractAnimalPenBlockEntity pen)
     {
@@ -307,12 +390,11 @@ public final class PenFixture
 
 
     /**
-     * The flower's suspicious stew effects, saved as a mooshroom ({@link #MOOSHROOM_STEW_EFFECTS}) and suspicious stew
-     * ({@link #STEW_ITEM_EFFECTS}) save them.
+     * The flower's suspicious stew effects, as a mooshroom saves them under {@link #MOOSHROOM_STEW_EFFECTS}.
      */
     public static Tag stewEffects(FlowerBlock flower)
     {
-        return SuspiciousEffectHolder.EffectEntry.LIST_CODEC.
+        return SuspiciousStewEffects.CODEC.
             encodeStart(NbtOps.INSTANCE, flower.getSuspiciousEffects()).
             result().
             orElseThrow();
@@ -324,14 +406,9 @@ public final class PenFixture
      */
     public static final String MOOSHROOM_STEW_EFFECTS = "stew_effects";
 
-    /**
-     * Suspicious stew item NBT key of its effects.
-     */
-    public static final String STEW_ITEM_EFFECTS = "effects";
-
 
     /**
-     * Returns the live NBT of animal stored in pen.
+     * Returns a copy of the NBT of animal stored in pen.
      */
     public static CompoundTag animalTag(AbstractAnimalPenBlockEntity pen)
     {

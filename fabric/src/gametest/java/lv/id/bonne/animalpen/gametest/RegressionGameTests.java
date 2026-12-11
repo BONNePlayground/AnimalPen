@@ -9,6 +9,8 @@ package lv.id.bonne.animalpen.gametest;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
@@ -24,7 +26,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntityType;
@@ -93,10 +94,10 @@ public class RegressionGameTests
 
         try
         {
-            new TurtleScuteDrop().processFunction(level, turtle, feedingTag(3), pen.getBlockPos(), null, null);
+            new TurtleScuteDrop().processFunction(level, turtle, feedingStorage(level, 3), pen.getBlockPos(), null, null);
 
-            assertEquals(3, chest.countItem(Items.SCUTE), "scutes put into chest after feeding 3 turtles");
-            assertEquals(0, PenFixture.countDropped(helper, Items.SCUTE), "scutes dropped next to the pen");
+            assertEquals(3, chest.countItem(Items.TURTLE_SCUTE), "scutes put into chest after feeding 3 turtles");
+            assertEquals(0, PenFixture.countDropped(helper, Items.TURTLE_SCUTE), "scutes dropped next to the pen");
         }
         finally
         {
@@ -122,7 +123,7 @@ public class RegressionGameTests
 
         try
         {
-            ListTag variants = new ListTag();
+            List<CompoundTag> variants = new ArrayList<>();
             variants.add(new CompoundTag());
             IndividualPenStorage.getOrCreate(level, penId).setVariants(variants);
             dataStorage.save();
@@ -190,15 +191,13 @@ public class RegressionGameTests
 
 
     /**
-     * Creates storage tag with given last feeding increment, as Feeding function stores it.
+     * Creates turtle storage item with given last feeding increment in its properties, as Feeding function stores it.
      */
-    private static CompoundTag feedingTag(int added)
+    private static ItemStack feedingStorage(ServerLevel level, int added)
     {
-        CompoundTag animalData = new CompoundTag();
-        animalData.putInt(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, added);
-
-        CompoundTag tag = new CompoundTag();
-        tag.put(AnimalPenCompoundTags.TAG_ANIMAL_DATA, animalData);
-        return tag;
+        ItemStack storage = PenFixture.createStorage(level, PenKind.AQUARIUM, EntityType.TURTLE, added);
+        PenFixture.editStorage(storage, tag -> tag.getCompound(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+            putInt(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, added));
+        return storage;
     }
 }

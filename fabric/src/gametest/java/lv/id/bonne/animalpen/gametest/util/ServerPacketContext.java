@@ -9,6 +9,7 @@ package lv.id.bonne.animalpen.gametest.util;
 
 import dev.architectury.networking.NetworkManager;
 import dev.architectury.utils.Env;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.entity.player.Player;
 
 
@@ -36,5 +37,12 @@ public record ServerPacketContext(Player player) implements NetworkManager.Packe
     public Env getEnvironment()
     {
         return Env.SERVER;
+    }
+
+
+    @Override
+    public RegistryAccess registryAccess()
+    {
+        return this.player.level().registryAccess();
     }
 }
