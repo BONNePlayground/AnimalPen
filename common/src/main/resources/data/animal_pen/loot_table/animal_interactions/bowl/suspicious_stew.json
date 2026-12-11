@@ -69,7 +69,7 @@
                   }
                 }
               ],
-              "effects": [{ "type": "minecraft:fire_resistance", "duration": 4 }]
+              "effects": [{ "type": "minecraft:fire_resistance", "duration": 3 }]
             },
             {
               "function": "minecraft:set_stew_effect",
@@ -90,7 +90,7 @@
                   }
                 }
               ],
-              "effects": [{ "type": "minecraft:blindness", "duration": 8 }]
+              "effects": [{ "type": "minecraft:blindness", "duration": 11 }]
             },
             {
               "function": "minecraft:set_stew_effect",
@@ -111,7 +111,7 @@
                   }
                 }
               ],
-              "effects": [{ "type": "minecraft:weakness", "duration": 9 }]
+              "effects": [{ "type": "minecraft:weakness", "duration": 7 }]
             },
             {
               "function": "minecraft:set_stew_effect",
@@ -132,7 +132,7 @@
                   }
                 }
               ],
-              "effects": [{ "type": "minecraft:regeneration", "duration": 8 }]
+              "effects": [{ "type": "minecraft:regeneration", "duration": 7 }]
             },
             {
               "function": "minecraft:set_stew_effect",
@@ -153,7 +153,7 @@
                   }
                 }
               ],
-              "effects": [{ "type": "minecraft:jump_boost", "duration": 6 }]
+              "effects": [{ "type": "minecraft:jump_boost", "duration": 5 }]
             },
             {
               "function": "minecraft:set_stew_effect",
@@ -174,7 +174,7 @@
                   }
                 }
               ],
-              "effects": [{ "type": "minecraft:poison", "duration": 12 }]
+              "effects": [{ "type": "minecraft:poison", "duration": 11 }]
             },
             {
               "function": "minecraft:set_stew_effect",
@@ -195,7 +195,28 @@
                   }
                 }
               ],
-              "effects": [{ "type": "minecraft:wither", "duration": 8 }]
+              "effects": [{ "type": "minecraft:wither", "duration": 7 }]
+            },
+            {
+              "function": "minecraft:set_stew_effect",
+              "conditions": [
+                {
+                  "condition": "minecraft:entity_properties",
+                  "entity": "this",
+                  "predicate": {
+                    "type": "minecraft:mooshroom",
+                    "nbt": {
+                      "Type": "brown",
+                      "stew_effects": [
+                        {
+                          "id": "minecraft:nausea"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "effects": [{ "type": "minecraft:nausea", "duration": 7 }]
             }
           ]
         }

@@ -332,22 +332,12 @@ public class AnimalInteractionProvider implements DataProvider
                 CustomIngredient.EMPTY,
                 TextEntryVisibility.NOT_MATCH));
 
-        if (drops.isEmpty())
-        {
-            attack.textLines(new TextEntry("display.animal_pen.attack",
-                "display.animal_pen.full_attack_empty",
-                attackTools,
-                drops,
-                TextEntryVisibility.READY));
-        }
-        else
-        {
-            attack.textLines(new TextEntry("display.animal_pen.attack",
-                "display.animal_pen.full_attack",
-                attackTools,
-                drops,
-                TextEntryVisibility.READY));
-        }
+        // Animals without loot drop only experience: show an experience bottle as their result.
+        attack.textLines(new TextEntry("display.animal_pen.attack",
+            "display.animal_pen.full_attack",
+            attackTools,
+            drops.isEmpty() ? CustomIngredient.of(Items.EXPERIENCE_BOTTLE) : drops,
+            TextEntryVisibility.READY));
 
         return attack.build();
     }
@@ -743,9 +733,7 @@ public class AnimalInteractionProvider implements DataProvider
 
         // Shearing and attack drops depends on wool color.
         List<AnimalInteraction> shearing = new ArrayList<>(16);
-        List<AnimalInteraction> attack = new ArrayList<>(17);
-
-        attack.add(this.generateAttackTextDisplays(PEN_ATTACK_TOOLS, CustomIngredient.EMPTY));
+        List<AnimalInteraction> attack = new ArrayList<>(16);
 
         for (DyeColor value : DyeColor.values())
         {
@@ -948,17 +936,7 @@ public class AnimalInteractionProvider implements DataProvider
                 redstoneBit(1).
                 ordering(ORDER_FEEDING).
                 build(),
-                AnimalInteractionBuilder.create("feeding_need_2").
-                    ingredient(food).
-                    conditions(new ConditionEntry.AmountCondition(Operator.LT, 2)).
-                    textLines(new TextEntry("",
-                        "display.animal_pen.requires_food",
-                        CustomIngredient.EMPTY,
-                        food,
-                        TextEntryVisibility.ON_MATCH,
-                        "2")).
-                    ordering(ORDER_FEEDING).
-                    build(),
+                // No "need 2" entry: like in vanilla, one allay is enough to duplicate.
                 AnimalInteractionBuilder.create("feeding_max_reached").
                     ingredient(food).
                     conditions(new ConditionEntry.AmountCondition(Operator.GTE, -1)).
