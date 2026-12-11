@@ -7,6 +7,8 @@
 package lv.id.bonne.animalpen.gametest;
 
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 
@@ -14,24 +16,31 @@ import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
 import lv.id.bonne.animalpen.config.Configuration;
 import lv.id.bonne.animalpen.gametest.util.Checks;
+import lv.id.bonne.animalpen.data.saveddata.IndividualPenStorage;
 import lv.id.bonne.animalpen.gametest.util.PenFixture;
 import lv.id.bonne.animalpen.gametest.util.PenKind;
 import lv.id.bonne.animalpen.gametest.util.TestPlayers;
+import lv.id.bonne.animalpen.items.component.StoredMobVariantKey;
 import lv.id.bonne.animalpen.registries.AnimalPenDataComponentRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPensItemRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
+import lv.id.bonne.animalpen.util.AnimalPenVariantHelper;
 import net.minecraft.core.BlockPos;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -155,6 +164,7 @@ public class PenLifecycleGameTests
         assertTrue(PenFixture.useOnPen(helper, player, cowCage(helper, 3)), "Cage of cows did not merge into pen");
         assertEquals(5, pen.getAnimalCount(), "cows in pen after merge");
         assertEquals(0, PenFixture.storedAmount(hand(player)), "cows left in merged cage");
+        assertTrue(PenFixture.storedEntityId(hand(player)).isEmpty(), "Merged cage still stores an animal");
 
         ItemStack pigCage = PenFixture.createStorage(helper.getLevel(), PenKind.PEN, EntityType.PIG, 1);
         assertFalse(PenFixture.useOnPen(helper, player, pigCage), "Cage of pigs merged into pen of cows");
@@ -167,6 +177,8 @@ public class PenLifecycleGameTests
             "Crouching with empty cage did not split the pen");
         assertEquals(3, pen.getAnimalCount(), "cows in pen after split");
         assertEquals(2, PenFixture.storedAmount(hand(player)), "cows in cage after split");
+        assertTrue(PenFixture.storedEntityId(hand(player)).equals("minecraft:cow"),
+            "Split cage stores " + PenFixture.storedEntityId(hand(player)) + " instead of minecraft:cow");
 
         PenFixture.useOnPen(helper, player, ItemStack.EMPTY);
         assertTrue(pen.getInventory().isEmpty(), "Crouching with empty hand did not take the cage out");
@@ -213,6 +225,145 @@ public class PenLifecycleGameTests
         assertEquals(500, PenFixture.cooldowns(loaded).getLongOr("feeding", 0L), "loaded feeding cooldown");
         assertTrue(loaded.getStoredAnimal().map(Mob::getType).filter(EntityType.COW::equals).isPresent(),
             "Loaded pen does not hold a cow");
+
+        helper.succeed();
+    }
+
+
+    /**
+     * The stored animal's own data (sheep colour) and the pen's animal data survive saving and loading.
+     */
+    @GameTest(maxTicks = 100)
+    public void saveAndLoadKeepsAnimalProperties(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.SHEEP, 3);
+
+        PenFixture.editStorage(PenFixture.storage(pen), tag ->
+        {
+            tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL).putByte("Color", (byte) DyeColor.BLACK.getId());
+            tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+                putInt(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, 2);
+        });
+
+        CompoundTag saved = pen.saveWithoutMetadata(helper.getLevel().registryAccess());
+        AbstractAnimalPenBlockEntity loaded = secondPen(helper);
+        loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
+
+        assertEquals(3, loaded.getAnimalCount(), "loaded sheep count");
+        assertEquals(DyeColor.BLACK.getId(), PenFixture.animalTag(loaded).getByteOr("Color", (byte) 0), "loaded sheep colour");
+        assertTrue(loaded.getStoredAnimal().
+                filter(animal -> animal instanceof Sheep sheep && sheep.getColor() == DyeColor.BLACK).isPresent(),
+            "Loaded pen does not hold a black sheep");
+        assertEquals(2, PenFixture.storageTag(loaded).getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+            getIntOr(AnimalPenCompoundTags.TAG_LAST_FEEDING_AMOUNT, 0), "loaded last feeding amount");
+
+        helper.succeed();
+    }
+
+
+    /**
+     * Splitting a pen copies its cooldowns into the new cage, so the cage cannot be fed again in another pen
+     * before the cooldown ends.
+     */
+    @GameTest(maxTicks = 100)
+    public void splitCopiesCooldowns(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 6);
+        ServerPlayer player = TestPlayers.create(helper, "PenTester");
+        setCooldowns(PenFixture.storage(pen), cooldownTag("feeding", 500));
+
+        PenFixture.setCrouching(player, true);
+        assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(AnimalPensItemRegistry.ANIMAL_CAGE.get())),
+            "Crouching with empty cage did not split the pen");
+
+        assertEquals(3, PenFixture.storedAmount(hand(player)), "cows in cage after split");
+        assertEquals(500, cageCooldowns(hand(player)).getLongOr("feeding", 0L), "feeding cooldown in split cage");
+        assertEquals(500, PenFixture.cooldowns(pen).getLongOr("feeding", 0L), "feeding cooldown left in pen");
+
+        helper.succeed();
+    }
+
+
+    /**
+     * Depositing a cage keeps the longer cooldown of the pen and the cage for each interaction, so depositing
+     * cannot skip a cooldown.
+     */
+    @GameTest(maxTicks = 100)
+    public void mergeKeepsLongerCooldown(GameTestHelper helper)
+    {
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 2);
+        ServerPlayer player = TestPlayers.create(helper, "PenTester");
+        CompoundTag penCooldowns = cooldownTag("feeding", 100);
+        penCooldowns.putLong("milk", 800);
+        setCooldowns(PenFixture.storage(pen), penCooldowns);
+
+        ItemStack cage = cowCage(helper, 3);
+        CompoundTag cageCooldowns = cooldownTag("feeding", 900);
+        cageCooldowns.putLong("milk", 50);
+        setCooldowns(cage, cageCooldowns);
+
+        assertTrue(PenFixture.useOnPen(helper, player, cage), "Cage of cows did not merge into pen");
+        assertEquals(5, pen.getAnimalCount(), "cows in pen after merge");
+        assertEquals(900, PenFixture.cooldowns(pen).getLongOr("feeding", 0L), "feeding cooldown after merge");
+        assertEquals(800, PenFixture.cooldowns(pen).getLongOr("milk", 0L), "milk cooldown after merge");
+
+        helper.succeed();
+    }
+
+
+    /**
+     * Depositing a whole cage moves its variants into the pen and deletes the cage's own variant storage.
+     */
+    @GameTest(maxTicks = 100)
+    public void mergeDeletesCageVariantStorage(GameTestHelper helper)
+    {
+        ServerLevel level = helper.getLevel();
+        AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 2);
+        ServerPlayer player = TestPlayers.create(helper, "PenTester");
+        ItemStack cage = cowCage(helper, 2);
+        Cow cow = EntityType.COW.create(level, EntitySpawnReason.TRIGGERED);
+
+        if (cow == null)
+        {
+            throw Checks.failure("Could not create a cow");
+        }
+
+        UUID cageStorage = null;
+
+        try
+        {
+            assertTrue(AnimalPenVariantHelper.storeAnimalVariant(cage, cow, null, error -> {}),
+                "Cow variant was not stored in the cage");
+            cageStorage = cage.get(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get()).key();
+            level.getServer().overworld().getDataStorage().saveAndJoin();
+            Path file = PenFixture.variantStorageFile(level, cageStorage);
+            assertTrue(Files.exists(file), "Cage variant storage was not saved to " + file);
+
+            assertTrue(PenFixture.useOnPen(helper, player, cage), "Cage of cows did not merge into pen");
+
+            assertFalse(Files.exists(file), "Merged cage variant storage file was not deleted");
+            assertFalse(hand(player).has(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get()),
+                "Merged cage still points to variant storage");
+            assertEquals(1, AnimalPenVariantHelper.getAnimalVariants(pen.getInventory().getItem(0), level).
+                map(storage -> storage.getVariants().size()).orElse(0), "variants in pen after merge");
+        }
+        finally
+        {
+            cow.discard();
+
+            if (cageStorage != null)
+            {
+                IndividualPenStorage.delete(level, cageStorage);
+            }
+
+            StoredMobVariantKey penVariants =
+                PenFixture.storage(pen).get(AnimalPenDataComponentRegistry.MOB_VARIANT_KEY.get());
+
+            if (penVariants != null)
+            {
+                IndividualPenStorage.delete(level, penVariants.key());
+            }
+        }
 
         helper.succeed();
     }
@@ -313,6 +464,49 @@ public class PenLifecycleGameTests
     private static ItemStack hand(ServerPlayer player)
     {
         return player.getItemInHand(InteractionHand.MAIN_HAND);
+    }
+
+
+    /**
+     * Places an empty pen at the second pen position and returns its block entity.
+     */
+    private static AbstractAnimalPenBlockEntity secondPen(GameTestHelper helper)
+    {
+        helper.setBlock(PenFixture.SECOND_PEN_POS, PenKind.PEN.block());
+        BlockEntity blockEntity = helper.getBlockEntity(PenFixture.SECOND_PEN_POS, BlockEntity.class);
+
+        if (!(blockEntity instanceof AbstractAnimalPenBlockEntity pen))
+        {
+            throw Checks.failure("Second pen has no animal pen block entity");
+        }
+
+        return pen;
+    }
+
+
+    private static CompoundTag cooldownTag(String key, long ticks)
+    {
+        CompoundTag cooldowns = new CompoundTag();
+        cooldowns.putLong(key, ticks);
+        return cooldowns;
+    }
+
+
+    /**
+     * Replaces the cooldowns of the animals in the storage item.
+     */
+    private static void setCooldowns(ItemStack storage, CompoundTag cooldowns)
+    {
+        PenFixture.editStorage(storage, tag -> tag.getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+            put(AnimalPenCompoundTags.TAG_COOLDOWN, cooldowns));
+    }
+
+
+    private static CompoundTag cageCooldowns(ItemStack cage)
+    {
+        return PenFixture.readStorage(cage).
+            getCompoundOrEmpty(AnimalPenCompoundTags.TAG_ANIMAL_DATA).
+            getCompoundOrEmpty(AnimalPenCompoundTags.TAG_COOLDOWN);
     }
 
 
