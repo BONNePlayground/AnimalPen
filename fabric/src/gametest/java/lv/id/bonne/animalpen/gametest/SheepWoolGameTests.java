@@ -104,7 +104,7 @@ public class SheepWoolGameTests
      */
     private static Item woolOf(DyeColor color)
     {
-        ResourceLocation id = new ResourceLocation(color.getName() + "_wool");
+        ResourceLocation id = ResourceLocation.withDefaultNamespace(color.getName() + "_wool");
 
         if (!BuiltInRegistries.ITEM.containsKey(id))
         {

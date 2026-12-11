@@ -167,9 +167,9 @@ public final class AdvancementTracker
     }
 
 
-    static final ResourceLocation WAX_ON = new ResourceLocation("husbandry/wax_on");
+    static final ResourceLocation WAX_ON = ResourceLocation.withDefaultNamespace("husbandry/wax_on");
 
-    static final ResourceLocation WAX_OFF = new ResourceLocation("husbandry/wax_off");
+    static final ResourceLocation WAX_OFF = ResourceLocation.withDefaultNamespace("husbandry/wax_off");
 
     private static ServerPlayer tester;
 }

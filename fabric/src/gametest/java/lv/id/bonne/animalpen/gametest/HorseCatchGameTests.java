@@ -27,6 +27,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertEquals;
 import static lv.id.bonne.animalpen.gametest.util.Checks.assertTrue;
@@ -101,7 +102,7 @@ public class HorseCatchGameTests
         CompoundTag animal = catchHorse(helper, EntityType.HORSE, horse ->
         {
             horse.setTamed(true);
-            horse.equipSaddle(null);
+            horse.equipSaddle(new ItemStack(Items.SADDLE), null);
         });
 
         assertTrue(animal.contains("SaddleItem"), "Stored horse lost its saddle");

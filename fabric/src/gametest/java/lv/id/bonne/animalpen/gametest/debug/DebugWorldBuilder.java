@@ -56,6 +56,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
@@ -577,7 +578,7 @@ public class DebugWorldBuilder
         AbstractAnimalPenBlockEntity pen = this.placeContainer(pos, PenKind.PEN.block().defaultBlockState());
         this.fill(pen, PenFixture.createStorage(this.level, PenKind.PEN, EntityType.COW, 16));
 
-        this.chestWith(pos.east(), List.of(fireAspectSword(), new ItemStack(Items.IRON_SWORD)));
+        this.chestWith(pos.east(), List.of(fireAspectSword(this.level), new ItemStack(Items.IRON_SWORD)));
         this.sign(pos.east().south(), Component.literal("Fire aspect:"), Component.literal("cooked beef"));
     }
 
@@ -634,10 +635,10 @@ public class DebugWorldBuilder
     /**
      * Iron sword with Fire Aspect II.
      */
-    static ItemStack fireAspectSword()
+    static ItemStack fireAspectSword(Level level)
     {
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
-        sword.enchant(Enchantments.FIRE_ASPECT, 2);
+        PenFixture.enchant(level, sword, Enchantments.FIRE_ASPECT, 2);
         return sword;
     }
 

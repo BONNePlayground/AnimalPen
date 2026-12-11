@@ -159,7 +159,7 @@ public class PenBehaviourGameTests
         PenFixture.clearDroppedItems(helper);
 
         ItemStack fireSword = new ItemStack(Items.IRON_SWORD);
-        fireSword.enchant(Enchantments.FIRE_ASPECT, 2);
+        PenFixture.enchant(helper.getLevel(), fireSword, Enchantments.FIRE_ASPECT, 2);
 
         for (int i = 0; i < 3; i++)
         {

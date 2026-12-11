@@ -736,7 +736,7 @@ public class DebugScenarios
         for (int i = 1; i <= FIRE_ASPECT_KILLS; i++)
         {
             plan.step(10, "kill cow " + i + " with Fire Aspect",
-                () -> this.attackWith(plan.player, pos, DebugWorldBuilder.fireAspectSword()));
+                () -> this.attackWith(plan.player, pos, DebugWorldBuilder.fireAspectSword(this.level)));
         }
 
         plan.step(10, "only cooked beef dropped", () ->
@@ -1117,7 +1117,7 @@ public class DebugScenarios
             throw new IllegalStateException("No button at " + pos.toShortString());
         }
 
-        button.press(state, this.level, pos);
+        button.press(state, this.level, pos, null);
     }
 
 

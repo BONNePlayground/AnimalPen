@@ -721,7 +721,7 @@ public class FeatureGameTests
         AbstractAnimalPenBlockEntity pen = PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 101);
         ServerPlayer player = TestPlayers.create(helper, "Looter");
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
-        sword.enchant(Enchantments.LOOTING, 3);
+        PenFixture.enchant(helper.getLevel(), sword, Enchantments.LOOTING, 3);
         PenFixture.clearDroppedItems(helper);
 
         for (int kill = 0; kill < 100; kill++)
@@ -783,7 +783,7 @@ public class FeatureGameTests
         {
             PenFixture.penWith(helper, PenKind.PEN, EntityType.COW, 4);
             ServerPlayer player = TestPlayers.create(helper, "BreedAdvancer");
-            AdvancementHolder advancement = advancement(helper, new ResourceLocation("husbandry/breed_an_animal"));
+            AdvancementHolder advancement = advancement(helper, ResourceLocation.withDefaultNamespace("husbandry/breed_an_animal"));
             revokeAll(player, advancement);
 
             assertTrue(PenFixture.useOnPen(helper, player, new ItemStack(Items.WHEAT, 16)), "4 cows could not be fed");
@@ -1000,7 +1000,7 @@ public class FeatureGameTests
 
         ItemStack shears = new ItemStack(Items.SHEARS);
         shears.setDamageValue(100);
-        shears.enchant(Enchantments.UNBREAKING, 1);
+        PenFixture.enchant(helper.getLevel(), shears, Enchantments.UNBREAKING, 1);
         shears.set(DataComponents.CUSTOM_NAME, Component.literal("Old Shears"));
 
         PenFixture.useOnPen(helper, player, shears);

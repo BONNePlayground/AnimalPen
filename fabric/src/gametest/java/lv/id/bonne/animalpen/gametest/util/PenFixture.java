@@ -21,6 +21,10 @@ import lv.id.bonne.animalpen.registries.AnimalPenInteractionRegistry;
 import lv.id.bonne.animalpen.util.AnimalPenCompoundTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.level.Level;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -483,6 +487,16 @@ public final class PenFixture
      * Relative position of a second pen, used when a test needs two pens.
      */
     public static final BlockPos SECOND_PEN_POS = PEN_POS.west(2);
+
+    /**
+     * Enchants the stack. Since 1.21 enchantments are a datapack registry, so the key is looked up in the level.
+     */
+    public static ItemStack enchant(Level level, ItemStack stack, ResourceKey<Enchantment> enchantment, int enchantLevel)
+    {
+        stack.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(enchantment), enchantLevel);
+        return stack;
+    }
+
 
     /**
      * How far from pen dropped items are searched. Small enough to stay inside one test structure.
