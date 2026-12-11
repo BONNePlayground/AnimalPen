@@ -1425,6 +1425,7 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
         }
 
         boolean showAllTextLines = AnimalPen.config().isShowAllInteractions() || !shortText;
+        boolean dropExperience = AnimalPen.config().isDropExperience();
 
         this.getStoredAnimal().ifPresent(animal ->
             AnimalPenInteractionRegistry.getInteractions(animal).stream().
@@ -1448,7 +1449,8 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
                                 case ON_MATCH -> matchConditions;
                             };
 
-                            if (shouldExecute)
+                            // Experience is shown as an experience bottle. Hide the line when experience is disabled.
+                            if (shouldExecute && (dropExperience || !line.isExperienceResult()))
                             {
                                 long reminingTime = cooldowns.getOrDefault(animalInteraction.id(), 0L);
 
