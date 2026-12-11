@@ -28,7 +28,25 @@ fabricApi {
     }
 }
 
+// Game tests live in their own source set. Only `main` is packed into remapJar, so nothing from
+// `src/gametest` is ever published. Run them with `gradlew :fabric:runGametest`.
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+}
+
 loom {
+    mods {
+        animal_pen {
+            sourceSet sourceSets.main
+        }
+        animal_pen_gametest {
+            sourceSet sourceSets.gametest
+        }
+    }
+
     runs {
         client {
             client()
@@ -45,6 +63,47 @@ loom {
         server {
             server()
             runDir("run/server/$minecraft_version")
+        }
+
+        // Headless server that runs every registered game test and exits with non-zero code on failure.
+        gametest {
+            server()
+            source sourceSets.gametest
+            vmArg "-Dfabric-api.gametest"
+            vmArg "-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.get().asFile}/gametest/junit.xml"
+            runDir "build/gametest"
+        }
+
+        // Game client that runs the client game tests (`fabric-client-gametest` entrypoints): it starts its own
+        // dedicated server, joins it and uses the screens with simulated input, then exits with non-zero code on
+        // failure. Opens a game window. Run with `gradlew :fabric:runClientGametest`.
+        clientGametest {
+            client()
+            name "Client Game Test"
+            source sourceSets.gametest
+            vmArg "-Dfabric.client.gametest"
+            runDir "run/clientgametest/$minecraft_version"
+        }
+
+        // Dedicated server with the gametest source set (`/animalpen_debug`), in its own folder with a flat world
+        // on port 25570 (see server.properties written below), so it does not touch the normal server.
+        debugServer {
+            server()
+            name "Debug Server"
+            source sourceSets.gametest
+            // First player to join gets the debug world built and every scenario run. Other values: animals, build
+            // or a station id.
+            vmArg "-Danimalpen.debug.autorun=all"
+            runDir("run/debug-server/$minecraft_version")
+        }
+
+        // Client that connects to the debug server as soon as it has loaded.
+        joinDebugServer {
+            client()
+            source sourceSets.gametest
+            name "Join Debug Server"
+            programArgs("--username=Dev", "--server", "localhost", "--port", "25570")
+            runDir("run/client1")
         }
     }
 }
@@ -93,7 +152,6 @@ dependencies {
     shadowBundle project(path: ':common', configuration: 'transformProductionFabric')
 
     modRuntimeOnly "net.fabricmc:fabric-language-kotlin:1.13.12+kotlin.2.4.0"
-//    modRuntimeOnly "curse.maven:observable-509575:${rootProject.observable_version}"
 }
 
 processResources {
@@ -158,4 +216,25 @@ tasks.register('curseforge', TaskPublishCurseForge) {
     // Optional dependencies
     mainFile.addOptional("patchouli-fabric")
     mainFile.addOptional("cloth-config")
+}
+
+
+// Settings for the debug server, written once when missing. Done while Gradle configures the project (also on IDE
+// sync), as IDE run configurations start the game directly without running Gradle tasks. Flat world, so the
+// debug world builder has even ground; offline mode, so dev clients can join.
+def debugServerProperties = file("run/debug-server/$minecraft_version/server.properties")
+
+if (!debugServerProperties.exists())
+{
+    debugServerProperties.parentFile.mkdirs()
+    debugServerProperties.text = """\
+level-name=debug_world
+level-type=flat
+generate-structures=false
+spawn-monsters=false
+online-mode=false
+server-port=25570
+spawn-protection=0
+motd=Animal Pen debug server
+"""
 }
