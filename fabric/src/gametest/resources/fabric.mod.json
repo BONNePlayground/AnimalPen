@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "animal_pen_gametest",
+  "version": "1.0.0",
+  "name": "Animal Pen Game Tests",
+  "description": "Automated in-game tests for Animal Pen. Development only, never published.",
+  "license": "GPL-3.0",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "lv.id.bonne.animalpen.gametest.debug.DebugWorldCommand"
+    ],
+    "fabric-gametest": [
+      "lv.id.bonne.animalpen.gametest.InteractionGameTests",
+      "lv.id.bonne.animalpen.gametest.DataValidationGameTests",
+      "lv.id.bonne.animalpen.gametest.PenBehaviourGameTests",
+      "lv.id.bonne.animalpen.gametest.PenLifecycleGameTests",
+      "lv.id.bonne.animalpen.gametest.RegressionGameTests",
+      "lv.id.bonne.animalpen.gametest.SheepWoolGameTests",
+      "lv.id.bonne.animalpen.gametest.CopperAviaryGameTests",
+      "lv.id.bonne.animalpen.gametest.HorseCatchGameTests",
+      "lv.id.bonne.animalpen.gametest.PacketGameTests",
+      "lv.id.bonne.animalpen.gametest.ReloadGameTests",
+      "lv.id.bonne.animalpen.gametest.OwnedAnimalGameTests",
+      "lv.id.bonne.animalpen.gametest.FeatureGameTests"
+    ],
+    "fabric-client-gametest": [
+      "lv.id.bonne.animalpen.gametest.client.AnimalPenClientGameTests"
+    ]
+  },
+  "depends": {
+    "animal_pen": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}
