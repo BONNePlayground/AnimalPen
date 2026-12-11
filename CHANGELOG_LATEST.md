@@ -1,21 +1,30 @@
 # Animal Pens 2.6.0
 
 #### Changes:
-- Remove stored animal variant data when last animal is killed in pen. (backported from newer version)
-- Fixes error report about incorrectly applied cooldown.
-- Animal variant storage is centralized inside the overworld data folder.
-- Adds Protection Condition that properly handles protected amount for animal pens.
-- Adds information about "attacking" and "scutes" in the GUI.
-- Separates interactions per interaction type.
-- Adds config option for giving experience for killing animal.
+- Adds a config option to disable experience drops when animals in pens are killed.
+- Adds attack and scute information to the GUI. Animals without loot show experience as the attack result.
+- Adds pages for decorations and splits long cooldown lines in the GUI.
+- Animal variant storage is now kept in the overworld data folder.
+- Pens are rendered only when needed, which improves performance.
 
 #### Bug Fixes:
-- Fixes a potential packet exploit that could trigger world updates outside of player range.
-- Fixes a potential packet exploit that allowed changing pen protection to an arbitrary UUID.
-- Interaction data is synced with clients after datapack reload.
-- Fixes a potential issue with parsing incomplete mob NBT data.
-- Fixes reported interaction result for interactions without a cooldown.
-- Fixes dispenser interaction with a single bucket/bowl.
+- Fixes two packet exploits: loading areas outside the player's range and changing pen protection to any player.
+- Fixes interaction data not being synced with clients after a datapack reload.
+- Fixes local players not seeing interactions after logging in.
 - Fixes bucketable interactions bypassing the protected animal amount.
-- Fixes duplicated animal variants when merging two containers.
-- Fixes turtle scute drop amount when the pen reaches the maximal animal amount.
+- Fixes turtle scute drops.
+- Fixes duplicated and leftover animal variant data after merging cages or killing the last animal.
+- Fixes the dying animal not looking like the killed one.
+- Fixes the wrong animal being shown after pressing the apply button.
+- Fixes a possible error when a loot table drops an empty stack into a container below the pen.
+- Fixes dispenser interactions with a single bucket or bowl.
+- Other small fixes.
+
+#### API Changes:
+- Interactions are split into one file per interaction type.
+- Adds a `requirements` section to interactions. Unlike `conditions`, an interaction whose requirements are not met
+  is skipped completely and shows no text.
+- Adds an `ordering` field to interactions.
+- Adds a `protection` condition that respects the pen's protected amount.
+- Item tags in interaction ingredients are now respected.
+- Removes the deprecated `EntityFunction` API.
