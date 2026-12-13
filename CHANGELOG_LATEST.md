@@ -18,6 +18,7 @@
 - Fixes the wrong animal being shown after pressing the apply button.
 - Fixes a possible error when a loot table drops an empty stack into a container below the pen.
 - Fixes dispenser interactions with a single bucket or bowl.
+- Fixes aquarium water and decorations missing or cut off with Sodium.
 - Other small fixes.
 
 #### API Changes:

@@ -141,15 +141,14 @@ public class FabricModModelProvider extends FabricModelProvider
         {
             VariantProperties.Rotation rotation = rotationTranslate(direction);
 
-            multipart.with(
-                Condition.condition().
-                    term(AquariumBlock.FACING, direction),
-                Variant.variant().
-                    with(VariantProperties.MODEL, baseModel).
-                    with(VariantProperties.Y_ROT, rotation)
-            );
+            // Order matters. Renderers without per-quad translucency sorting (Sodium 0.5) draw
+            // quads of the same facing in emit order, and every quad in the translucent layer
+            // writes depth, even fully transparent pixels. The models are built so that only
+            // opaque pixels have geometry and water only has its far (inward-facing) walls;
+            // this order keeps the remaining overlaps back-to-front:
+            // water walls -> decorations -> glass frame.
 
-            // Water
+            // Water walls
             multipart.with(
                 Condition.condition().
                     term(AquariumBlock.FACING, direction).
@@ -178,6 +177,15 @@ public class FabricModModelProvider extends FabricModelProvider
                 Variant.variant().
                     with(VariantProperties.MODEL, coralModel).
                     with(VariantProperties.Y_ROT, rotationTranslate(direction)));
+
+            // Glass frame
+            multipart.with(
+                Condition.condition().
+                    term(AquariumBlock.FACING, direction),
+                Variant.variant().
+                    with(VariantProperties.MODEL, baseModel).
+                    with(VariantProperties.Y_ROT, rotation)
+            );
         });
 
         generator.blockStateOutput.accept(multipart);
