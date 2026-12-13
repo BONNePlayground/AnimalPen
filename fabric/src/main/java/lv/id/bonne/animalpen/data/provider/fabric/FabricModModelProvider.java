@@ -22,7 +22,6 @@ import net.minecraft.data.models.model.ModelTemplate;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.WeatheringCopper;
-import net.minecraft.world.level.block.state.properties.WoodType;
 
 
 public class FabricModModelProvider extends FabricModelProvider
@@ -131,6 +130,7 @@ public class FabricModModelProvider extends FabricModelProvider
         ResourceLocation baseModel = AnimalPen.resourceOf( "block/aquarium/base");
 
         ResourceLocation waterModel = AnimalPen.resourceOf( "block/aquarium/decoration/water");
+        ResourceLocation waterFloorModel = AnimalPen.resourceOf( "block/aquarium/decoration/water_floor");
         ResourceLocation caveModel = AnimalPen.resourceOf( "block/aquarium/decoration/cave");
         ResourceLocation shipwreckModel = AnimalPen.resourceOf( "block/aquarium/decoration/shipwreck");
         ResourceLocation coralModel = AnimalPen.resourceOf(  "block/aquarium/decoration/coral");
@@ -141,15 +141,7 @@ public class FabricModModelProvider extends FabricModelProvider
         {
             VariantProperties.Rotation rotation = rotationTranslate(direction);
 
-            multipart.with(
-                Condition.condition().
-                    term(AquariumBlock.FACING, direction),
-                Variant.variant().
-                    with(VariantProperties.MODEL, baseModel).
-                    with(VariantProperties.Y_ROT, rotation)
-            );
-
-            // Water
+            // Water walls
             multipart.with(
                 Condition.condition().
                     term(AquariumBlock.FACING, direction).
@@ -178,6 +170,25 @@ public class FabricModModelProvider extends FabricModelProvider
                 Variant.variant().
                     with(VariantProperties.MODEL, coralModel).
                     with(VariantProperties.Y_ROT, rotationTranslate(direction)));
+
+            // Glass frame
+            multipart.with(
+                Condition.condition().
+                    term(AquariumBlock.FACING, direction),
+                Variant.variant().
+                    with(VariantProperties.MODEL, baseModel).
+                    with(VariantProperties.Y_ROT, rotation)
+            );
+
+            // Water floor
+            multipart.with(
+                Condition.condition().
+                    term(AquariumBlock.FACING, direction).
+                    term(AquariumBlock.FILLED, true),
+                Variant.variant().
+                    with(VariantProperties.MODEL, waterFloorModel).
+                    with(VariantProperties.Y_ROT, rotation)
+            );
         });
 
         generator.blockStateOutput.accept(multipart);
