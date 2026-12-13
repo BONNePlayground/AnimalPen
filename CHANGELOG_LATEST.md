@@ -25,6 +25,7 @@
 - Fixes redstone not being updated after a pen is removed.
 - Fixes the egg shown for warm and cold chickens.
 - Fixes suspicious stew durations from brown mooshrooms.
+- Fixes aquarium water and decorations missing or cut off with Sodium.
 - Other small fixes.
 
 #### API Changes:
