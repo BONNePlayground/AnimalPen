@@ -128,6 +128,7 @@ public class FabricModModelProvider extends FabricModelProvider
         Identifier baseModel = AnimalPen.resourceOf( "block/aquarium/base");
 
         Identifier waterModel = AnimalPen.resourceOf( "block/aquarium/decoration/water");
+        Identifier waterFloorModel = AnimalPen.resourceOf( "block/aquarium/decoration/water_floor");
         Identifier caveModel = AnimalPen.resourceOf( "block/aquarium/decoration/cave");
         Identifier shipwreckModel = AnimalPen.resourceOf( "block/aquarium/decoration/shipwreck");
         Identifier coralModel = AnimalPen.resourceOf(  "block/aquarium/decoration/coral");
@@ -138,15 +139,7 @@ public class FabricModModelProvider extends FabricModelProvider
         {
             VariantMutator rotation = rotationTranslate(direction);
 
-
-            // Base model
-            multipart.with(
-                BlockModelGenerators.condition().
-                    term(AquariumBlock.FACING, direction),
-                BlockModelGenerators.plainVariant(baseModel).with(rotation)
-            );
-
-            // Water
+            // Water walls
             multipart.with(
                 BlockModelGenerators.condition().
                     term(AquariumBlock.FACING, direction).
@@ -170,6 +163,21 @@ public class FabricModModelProvider extends FabricModelProvider
                     term(AquariumBlock.FACING, direction).
                     term(AquariumBlock.DECORATION, AquariumBlock.Decoration.CORAL),
                 BlockModelGenerators.plainVariant(coralModel).with(rotation));
+
+            // Glass frame
+            multipart.with(
+                BlockModelGenerators.condition().
+                    term(AquariumBlock.FACING, direction),
+                BlockModelGenerators.plainVariant(baseModel).with(rotation)
+            );
+
+            // Water floor
+            multipart.with(
+                BlockModelGenerators.condition().
+                    term(AquariumBlock.FACING, direction).
+                    term(AquariumBlock.FILLED, true),
+                BlockModelGenerators.plainVariant(waterFloorModel).with(rotation)
+            );
         });
 
         generator.blockStateOutput.accept(multipart);

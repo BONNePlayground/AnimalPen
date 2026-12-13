@@ -29,6 +29,7 @@
 - Fixes the pen GUI sometimes opening twice.
 - Fixes the variant amount not updating correctly.
 - Fixes fake player detection on NeoForge.
+- Fixes aquarium water and decorations missing or cut off with Sodium.
 - Other small fixes.
 
 #### API Changes:
