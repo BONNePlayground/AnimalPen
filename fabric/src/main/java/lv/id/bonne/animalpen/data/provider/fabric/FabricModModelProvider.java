@@ -22,7 +22,6 @@ import net.minecraft.data.models.model.ModelTemplate;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.WeatheringCopper;
-import net.minecraft.world.level.block.state.properties.WoodType;
 
 
 public class FabricModModelProvider extends FabricModelProvider
@@ -131,6 +130,7 @@ public class FabricModModelProvider extends FabricModelProvider
         ResourceLocation baseModel = AnimalPen.resourceOf( "block/aquarium/base");
 
         ResourceLocation waterModel = AnimalPen.resourceOf( "block/aquarium/decoration/water");
+        ResourceLocation waterFloorModel = AnimalPen.resourceOf( "block/aquarium/decoration/water_floor");
         ResourceLocation caveModel = AnimalPen.resourceOf( "block/aquarium/decoration/cave");
         ResourceLocation shipwreckModel = AnimalPen.resourceOf( "block/aquarium/decoration/shipwreck");
         ResourceLocation coralModel = AnimalPen.resourceOf(  "block/aquarium/decoration/coral");
@@ -140,13 +140,6 @@ public class FabricModModelProvider extends FabricModelProvider
         Direction.Plane.HORIZONTAL.forEach(direction ->
         {
             VariantProperties.Rotation rotation = rotationTranslate(direction);
-
-            // Order matters. Renderers without per-quad translucency sorting (Sodium 0.5) draw
-            // quads of the same facing in emit order, and every quad in the translucent layer
-            // writes depth, even fully transparent pixels. The models are built so that only
-            // opaque pixels have geometry and water only has its far (inward-facing) walls;
-            // this order keeps the remaining overlaps back-to-front:
-            // water walls -> decorations -> glass frame.
 
             // Water walls
             multipart.with(
@@ -184,6 +177,16 @@ public class FabricModModelProvider extends FabricModelProvider
                     term(AquariumBlock.FACING, direction),
                 Variant.variant().
                     with(VariantProperties.MODEL, baseModel).
+                    with(VariantProperties.Y_ROT, rotation)
+            );
+
+            // Water floor
+            multipart.with(
+                Condition.condition().
+                    term(AquariumBlock.FACING, direction).
+                    term(AquariumBlock.FILLED, true),
+                Variant.variant().
+                    with(VariantProperties.MODEL, waterFloorModel).
                     with(VariantProperties.Y_ROT, rotation)
             );
         });
