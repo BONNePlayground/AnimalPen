@@ -9,15 +9,37 @@
   },
   "elements": [
     {
-      "from": [1, 4, 1],
+      "from": [15, 4, 1],
       "to": [15, 20, 15],
-      "rotation": {"angle": 0, "axis": "y", "origin": [1, 4, 1]},
       "faces": {
-        "north": {"uv": [1, 7, 15, 15], "texture": "#water", "tintindex": 0},
-        "east": {"uv": [1, 7, 15, 15], "texture": "#water", "tintindex": 0},
-        "south": {"uv": [1, 7, 15, 15], "texture": "#water", "tintindex": 0},
-        "west": {"uv": [1, 7, 15, 15], "texture": "#water", "tintindex": 0},
-        "up": {"uv": [1, 1, 15, 15], "texture": "#water", "tintindex": 0},
+        "west": {"uv": [1, 7, 15, 15], "texture": "#water", "tintindex": 0}
+      }
+    },
+    {
+      "from": [1, 4, 1],
+      "to": [1, 20, 15],
+      "faces": {
+        "east": {"uv": [1, 7, 15, 15], "texture": "#water", "tintindex": 0}
+      }
+    },
+    {
+      "from": [1, 4, 15],
+      "to": [15, 20, 15],
+      "faces": {
+        "north": {"uv": [1, 7, 15, 15], "texture": "#water", "tintindex": 0}
+      }
+    },
+    {
+      "from": [1, 4, 1],
+      "to": [15, 20, 1],
+      "faces": {
+        "south": {"uv": [1, 7, 15, 15], "texture": "#water", "tintindex": 0}
+      }
+    },
+    {
+      "from": [1, 20, 1],
+      "to": [15, 20, 15],
+      "faces": {
         "down": {"uv": [1, 1, 15, 15], "texture": "#water", "tintindex": 0}
       }
     }
