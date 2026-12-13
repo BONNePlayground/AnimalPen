@@ -1,0 +1,19 @@
+{
+  "format_version": "1.18.2",
+  "credit": "Made by BONNe1704",
+  "render_type": "minecraft:translucent",
+  "texture_size": [32, 32],
+  "textures": {
+    "water": "animal_pen:block/decoration/water_still",
+    "particle": "minecraft:block/water_still"
+  },
+  "elements": [
+    {
+      "from": [1, 4.05, 1],
+      "to": [15, 4.05, 15],
+      "faces": {
+        "up": {"uv": [1, 1, 15, 15], "texture": "#water", "tintindex": 0}
+      }
+    }
+  ]
+}
