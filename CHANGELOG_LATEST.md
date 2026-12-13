@@ -31,6 +31,7 @@
 - Fixes the variant amount not updating correctly.
 - Fixes fake player detection on NeoForge.
 - Fixes copper aviaries not changing between oxidation stages.
+- Fixes aquarium water and decorations missing or cut off with Sodium.
 - Other small fixes.
 
 #### API Changes:
