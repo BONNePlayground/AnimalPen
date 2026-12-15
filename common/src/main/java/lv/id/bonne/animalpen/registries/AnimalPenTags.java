@@ -29,7 +29,14 @@ public class AnimalPenTags
      */
     public static final TagKey<Item> ANIMAL_PEN_ITEMS = TagKey.create(Registries.ITEM,
         AnimalPen.resourceOf( "animal_pens"));
-/**
+
+    /**
+     * Tags for aquarium blocks.
+     */
+    public static final TagKey<Block> AQUARIUM_BLOCKS = TagKey.create(Registries.BLOCK,
+        AnimalPen.resourceOf("aquariums"));
+
+    /**
      * Tags for aviaries blocks.
      */
     public static final TagKey<Block> AVIARIES_BLOCKS = TagKey.create(Registries.BLOCK,
