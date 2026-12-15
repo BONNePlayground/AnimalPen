@@ -360,7 +360,7 @@ public class AnimalPenBlockRegistry
         registerPen(WoodType.MANGROVE, Material.WOOD, MaterialColor.COLOR_RED, SoundType.WOOD);
 
         // Register blocks from addons.
-        for (PlatformHelper.Addon addon : PlatformHelper.getAddons())
+        for (PlatformHelper.Addon addon : AnimalPen.getAddons())
         {
             addon.addon().register(new AddonRegistrar(addon.modId()));
         }
