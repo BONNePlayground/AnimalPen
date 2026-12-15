@@ -9,8 +9,10 @@ package lv.id.bonne.animalpen.registries;
 
 import org.jetbrains.annotations.NotNull;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import lv.id.bonne.animalpen.AnimalPen;
@@ -45,19 +47,32 @@ public class AnimalPenBlockRegistry
 
     private static <T extends Block> Supplier<T> registerBlock(String name, Supplier<T> block)
     {
-        Supplier<T> toReturn = Services.REGISTRY.registerBlock(AnimalPen.resourceOf(name), block);
-        registerBlockItem(AnimalPen.resourceOf(name), toReturn);
+        return AnimalPenBlockRegistry.registerBlock(AnimalPen.resourceOf(name), block);
+    }
+
+
+    /**
+     * Registers block and its item with given id. Addon blocks use the addon namespace.
+     *
+     * @param id Id of the block and item.
+     * @param block Block supplier.
+     * @return Registered block.
+     */
+    private static <T extends Block> Supplier<T> registerBlock(Identifier id, Supplier<T> block)
+    {
+        Supplier<T> toReturn = Services.REGISTRY.registerBlock(id, block);
+        AnimalPenBlockRegistry.registerBlockItem(id, toReturn);
+        BLOCK_IDS.add(id);
         return toReturn;
     }
 
 
-    private static <T extends Block> Supplier<Item> registerBlockItem(Identifier name, Supplier<T> block)
+    private static <T extends Block> Supplier<Item> registerBlockItem(Identifier id, Supplier<T> block)
     {
-        return Services.REGISTRY.registerItem(name, () ->
+        return Services.REGISTRY.registerItem(id, () ->
             new BlockItem(block.get(),
                 new Item.Properties().
-                    setId(ResourceKey.create(Registries.ITEM,
-                        name))));
+                    setId(ResourceKey.create(Registries.ITEM, id))));
     }
 
 
@@ -70,8 +85,9 @@ public class AnimalPenBlockRegistry
         MapColor mapColor,
         FeatureFlag... flags)
     {
-        AnimalPenBlockRegistry.registerPen(woodType.name().toLowerCase(), woodType, () ->
-            BlockBehaviour.Properties.of().
+        AnimalPenBlockRegistry.registerPen(AnimalPen.resourceOf("animal_pen_" + woodType.name().toLowerCase()),
+            woodType,
+            () -> BlockBehaviour.Properties.of().
                 mapColor(mapColor).
                 strength(1.0f).
                 sound(woodType.blockSoundSet()).
@@ -130,77 +146,61 @@ public class AnimalPenBlockRegistry
 
 
     /**
-     * This method registers animal pen block with given name.
+     * This method registers animal pen block with given id.
      *
-     * @param woodName Block name part after `animal_pen_`.
+     * @param id Id of the block.
      * @param woodType that is registered.
      * @param properties Supplier of the block properties.
      */
-    private static void registerPen(String woodName,
+    private static void registerPen(Identifier id,
         WoodType woodType,
         Supplier<BlockBehaviour.Properties> properties)
     {
-        String blockName = "animal_pen_" + woodName;
-
         // Register the block
-        Supplier<Block> block = AnimalPenBlockRegistry.registerBlock(
-            blockName,
-            () -> new AnimalPenBlock(properties.get().setId(AnimalPenBlockRegistry.blockKey(blockName))));
+        Supplier<Block> block = AnimalPenBlockRegistry.registerBlock(id,
+            () -> new AnimalPenBlock(properties.get().setId(ResourceKey.create(Registries.BLOCK, id))));
 
         ANIMAL_PENS.put(woodType, block);
     }
 
 
     /**
-     * This method registers aquarium block with given name.
+     * This method registers aquarium block with given id.
      *
-     * @param blockName Name of the block.
+     * @param id Id of the block.
      * @param properties Supplier of the block properties.
      * @return Registered aquarium block.
      */
-    private static Supplier<Block> registerAquarium(String blockName,
+    private static Supplier<Block> registerAquarium(Identifier id,
         Supplier<BlockBehaviour.Properties> properties)
     {
-        Supplier<Block> block = AnimalPenBlockRegistry.registerBlock(
-            blockName,
-            () -> new AquariumBlock(properties.get().setId(AnimalPenBlockRegistry.blockKey(blockName))));
-        AQUARIUMS.put(blockName, block);
+        Supplier<Block> block = AnimalPenBlockRegistry.registerBlock(id,
+            () -> new AquariumBlock(properties.get().setId(ResourceKey.create(Registries.BLOCK, id))));
+        AQUARIUMS.put(id, block);
 
         return block;
     }
 
 
     /**
-     * This method registers aviary block with given name.
+     * This method registers aviary block with given id.
      *
-     * @param blockName Name of the block.
+     * @param id Id of the block.
      * @param properties Supplier of the block properties.
      * @return Registered aviary block.
      */
-    private static Supplier<Block> registerAviary(String blockName,
+    private static Supplier<Block> registerAviary(Identifier id,
         Supplier<BlockBehaviour.Properties> properties)
     {
-        Supplier<Block> block = AnimalPenBlockRegistry.registerBlock(blockName,
-            () -> new AviaryBlock(properties.get().setId(AnimalPenBlockRegistry.blockKey(blockName))));
-        AVIARIES.put(blockName, block);
+        Supplier<Block> block = AnimalPenBlockRegistry.registerBlock(id,
+            () -> new AviaryBlock(properties.get().setId(ResourceKey.create(Registries.BLOCK, id))));
+        AVIARIES.put(id, block);
         return block;
     }
 
 
     /**
-     * Returns registry key for an Animal Pen block.
-     *
-     * @param blockName Name of the block.
-     * @return Block registry key.
-     */
-    private static ResourceKey<Block> blockKey(String blockName)
-    {
-        return ResourceKey.create(Registries.BLOCK, AnimalPen.resourceOf(blockName));
-    }
-
-
-    /**
-     * Registers blocks from an addon. All block names get the addon mod id, see {@link #addonName}.
+     * Registers blocks from an addon. All blocks are registered in the addon mod namespace, see {@link #addonId}.
      *
      * @param modId Id of the mod that owns the addon.
      */
@@ -209,17 +209,23 @@ public class AnimalPenBlockRegistry
         @Override
         public void registerPen(WoodType woodType, Supplier<BlockBehaviour.Properties> properties)
         {
+            Identifier id = this.addonId("animal_pen_", woodType.name());
+
             if (ANIMAL_PENS.containsKey(woodType))
             {
                 AnimalPen.LOGGER.warn("Mod {} tried to register an animal pen for wood type {} that already has one.",
                     this.modId,
                     woodType.name());
             }
+            else if (BLOCK_IDS.contains(id))
+            {
+                AnimalPen.LOGGER.warn("Mod {} tried to register animal pen {} that already exists.",
+                    this.modId,
+                    id);
+            }
             else
             {
-                AnimalPenBlockRegistry.registerPen(this.addonName(woodType.name()),
-                    woodType,
-                    properties);
+                AnimalPenBlockRegistry.registerPen(id, woodType, properties);
             }
         }
 
@@ -227,17 +233,17 @@ public class AnimalPenBlockRegistry
         @Override
         public void registerAquarium(String name, Supplier<BlockBehaviour.Properties> properties)
         {
-            String blockName = "aquarium_" + this.addonName(name);
+            Identifier id = this.addonId("aquarium_", name);
 
-            if (AQUARIUMS.containsKey(blockName))
+            if (BLOCK_IDS.contains(id))
             {
                 AnimalPen.LOGGER.warn("Mod {} tried to register aquarium {} that already exists.",
                     this.modId,
-                    blockName);
+                    id);
             }
             else
             {
-                AnimalPenBlockRegistry.registerAquarium(blockName, properties);
+                AnimalPenBlockRegistry.registerAquarium(id, properties);
             }
         }
 
@@ -245,41 +251,36 @@ public class AnimalPenBlockRegistry
         @Override
         public void registerAviary(String name, Supplier<BlockBehaviour.Properties> properties)
         {
-            String blockName = "aviary_" + this.addonName(name);
+            Identifier id = this.addonId("aviary_", name);
 
-            if (AVIARIES.containsKey(blockName))
+            if (BLOCK_IDS.contains(id))
             {
                 AnimalPen.LOGGER.warn("Mod {} tried to register aviary {} that already exists.",
                     this.modId,
-                    blockName);
+                    id);
             }
             else
             {
-                AnimalPenBlockRegistry.registerAviary(blockName, properties);
+                AnimalPenBlockRegistry.registerAviary(id, properties);
             }
         }
 
 
         /**
-         * Returns block name part for an addon block: `<modid>_<name>`, or `<namespace>_<name>` if the name already
-         * has a namespace.
+         * Returns block id for an addon block: `<modid>:<prefix><name>`. A namespace in the name is dropped,
+         * so `othermod:redwood` gives `<modid>:<prefix>redwood`.
          *
+         * @param prefix Block type prefix.
          * @param name Name given by the addon.
-         * @return Block name part.
+         * @return Block id.
          */
         @NotNull
-        private String addonName(@NotNull String name)
+        private Identifier addonId(String prefix, @NotNull String name)
         {
             String lowerName = name.toLowerCase();
+            String path = lowerName.substring(lowerName.indexOf(':') + 1);
 
-            if (lowerName.contains(":"))
-            {
-                return lowerName.replaceAll(":", "_");
-            }
-            else
-            {
-                return this.modId + "_" + lowerName;
-            }
+            return Identifier.fromNamespaceAndPath(this.modId, prefix + path);
         }
     }
 
@@ -287,6 +288,11 @@ public class AnimalPenBlockRegistry
 // ---------------------------------------------------------------------
 // Section: Variables
 // ---------------------------------------------------------------------
+
+    /**
+     * Ids of all blocks registered by Animal Pen, including addon blocks.
+     */
+    private static final Set<Identifier> BLOCK_IDS = new HashSet<>();
 
     /**
      * The map that links wood type to all animal pens.
@@ -306,14 +312,14 @@ public class AnimalPenBlockRegistry
         new EnumMap<>(WeatheringCopper.WeatherState.class);
 
     /**
-     * The map that links block name to all aquariums.
+     * The map that links block id to all aquariums.
      */
-    public static final Map<String, Supplier<Block>> AQUARIUMS = new LinkedHashMap<>();
+    public static final Map<Identifier, Supplier<Block>> AQUARIUMS = new LinkedHashMap<>();
 
     /**
-     * The map that links block name to all aviaries, except copper aviaries.
+     * The map that links block id to all aviaries, except copper aviaries.
      */
-    public static final Map<String, Supplier<Block>> AVIARIES = new LinkedHashMap<>();
+    public static final Map<Identifier, Supplier<Block>> AVIARIES = new LinkedHashMap<>();
 
 
 // ---------------------------------------------------------------------
@@ -322,7 +328,7 @@ public class AnimalPenBlockRegistry
 
 
     public static final Supplier<Block> AQUARIUM = AnimalPenBlockRegistry.registerAquarium(
-        "aquarium_block",
+        AnimalPen.resourceOf("aquarium_block"),
         () -> BlockBehaviour.Properties.ofFullCopy(Blocks.LOOM).
             strength(1.0f).
             sound(BlockSoundSets.GLASS).
@@ -330,7 +336,7 @@ public class AnimalPenBlockRegistry
     );
 
     public static final Supplier<Block> AVIARY = AnimalPenBlockRegistry.registerAviary(
-        "aviary",
+        AnimalPen.resourceOf("aviary"),
         () -> BlockBehaviour.Properties.ofFullCopy(Blocks.LOOM).
             strength(1.0f).
             sound(BlockSoundSets.METAL).
@@ -339,7 +345,7 @@ public class AnimalPenBlockRegistry
 
 
     public static final Supplier<Block> GOLD_AVIARY = AnimalPenBlockRegistry.registerAviary(
-        "gold_aviary",
+        AnimalPen.resourceOf("gold_aviary"),
         () -> BlockBehaviour.Properties.ofFullCopy(Blocks.LOOM).
             strength(1.0f).
             sound(BlockSoundSets.METAL).

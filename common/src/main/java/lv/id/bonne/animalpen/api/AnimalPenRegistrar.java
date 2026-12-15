@@ -14,15 +14,14 @@ import net.minecraft.world.level.block.state.properties.WoodType;
 
 
 /**
- * Registers animal pens, aquariums and aviaries from other mods. All blocks are registered in the
- * {@code animal_pen} namespace:
+ * Registers animal pens, aquariums and aviaries from other mods. All blocks are registered in the namespace of
+ * the mod that owns the addon:
  * <ul>
- *     <li>{@code animal_pen:animal_pen_<modid>_<wood>}</li>
- *     <li>{@code animal_pen:aquarium_<modid>_<name>}</li>
- *     <li>{@code animal_pen:aviary_<modid>_<name>}</li>
+ *     <li>{@code <modid>:animal_pen_<wood>}</li>
+ *     <li>{@code <modid>:aquarium_<name>}</li>
+ *     <li>{@code <modid>:aviary_<name>}</li>
  * </ul>
- * {@code <modid>} is the id of the mod that owns the addon. A name that already contains a namespace
- * ({@code <namespace>:<name>}) uses it instead of the mod id, e.g. {@code animal_pen_<namespace>_<name>}.
+ * A namespace in the name is dropped: wood type {@code othermod:redwood} gives {@code <modid>:animal_pen_redwood}.
  * A block whose id is already taken is skipped.
  * <p>
  * The properties supplier must return a new {@link BlockBehaviour.Properties} instance on every call, and the
