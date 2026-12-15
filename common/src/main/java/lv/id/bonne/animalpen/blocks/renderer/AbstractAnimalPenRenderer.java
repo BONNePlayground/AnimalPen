@@ -99,6 +99,7 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
         this.configureAnimalPose(animal, blockEntity);
 
         renderState.displayEntity = this.entityRenderer.extractEntity(animal, partialTick);
+        renderState.mobVerticalOffset = this.getMobVerticalOffset(animal);
         renderState.displayEntity.lightCoords = renderState.lightCoords;
 
         if (blockEntity.getDeathTicker().isEmpty())
@@ -252,7 +253,9 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
         CameraRenderState cameraRenderState)
     {
         poseStack.pushPose();
-        poseStack.translate(0, this.getAnimalVerticalOffset(), 0);
+
+        // Get vertical offset and animal size from subclass
+        poseStack.translate(0, this.getAnimalVerticalOffset() + renderState.mobVerticalOffset, 0);
 
         float animalSize = this.getAnimalSize();
 
@@ -564,6 +567,12 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
      * The offset of animal in the renderer.
      */
     protected abstract float getAnimalVerticalOffset();
+
+
+    /**
+     * The vertical display offset registered for the given mob type, in blocks.
+     */
+    protected abstract float getMobVerticalOffset(Mob animal);
 
 
     protected abstract float getAnimalSize();
