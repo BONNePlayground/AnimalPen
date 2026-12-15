@@ -63,5 +63,5 @@ tasks.register("generateDatapack", Zip) {
 }
 
 tasks.named("generateDatapack") {
-    dependsOn(":neoforge:runData")
+    dependsOn(":fabric:runDatagen")
 }
