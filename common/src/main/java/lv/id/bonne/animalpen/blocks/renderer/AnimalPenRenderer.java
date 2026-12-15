@@ -7,6 +7,7 @@
 package lv.id.bonne.animalpen.blocks.renderer;
 
 
+import org.jetbrains.annotations.NotNull;
 import java.util.Optional;
 
 import lv.id.bonne.animalpen.AnimalPen;
@@ -80,5 +81,12 @@ public class AnimalPenRenderer extends AbstractAnimalPenRenderer<AnimalPenTileEn
 
         Optional.ofNullable(AnimalPenMobAnimationsRegistry.ANIMAL_PEN_ANIMATIONS.get(animal.getType())).
             ifPresent(animator -> animator.animate(animal));
+    }
+
+
+    @Override
+    protected float getMobVerticalOffset(@NotNull Mob animal)
+    {
+        return AnimalPenMobAnimationsRegistry.ANIMAL_PEN_OFFSETS.getOrDefault(animal.getType(), 0.0f);
     }
 }

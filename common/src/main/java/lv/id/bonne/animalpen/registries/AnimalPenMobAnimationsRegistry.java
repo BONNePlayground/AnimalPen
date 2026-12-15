@@ -9,8 +9,12 @@ package lv.id.bonne.animalpen.registries;
 
 import java.util.HashMap;
 import java.util.Map;
+import org.jetbrains.annotations.Nullable;
 
-import lv.id.bonne.animalpen.blocks.renderer.MobDisplayAnimator;
+import lv.id.bonne.animalpen.AnimalPen;
+import lv.id.bonne.animalpen.api.AnimalPenClientRegistrar;
+import lv.id.bonne.animalpen.api.MobDisplayAnimator;
+import lv.id.bonne.animalpen.platform.services.IPlatformHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -114,6 +118,63 @@ public class AnimalPenMobAnimationsRegistry
                 bat.flyAnimationState.startIfStopped(bat.tickCount);
             }
         });
+
+        // Register animations from addons.
+        for (IPlatformHelper.Addon addon : AnimalPen.getAddons())
+        {
+            addon.addon().registerClient(new AnimalPenClientRegistrar()
+            {
+                @Override
+                public void registerPenAnimation(EntityType<?> entityType,
+                    @Nullable MobDisplayAnimator animator,
+                    float offset)
+                {
+                    register(ANIMAL_PEN_ANIMATIONS, ANIMAL_PEN_OFFSETS, entityType, animator, offset);
+                }
+
+
+                @Override
+                public void registerAquariumAnimation(EntityType<?> entityType,
+                    @Nullable MobDisplayAnimator animator,
+                    float offset)
+                {
+                    register(AQUARIUM_ANIMATIONS, AQUARIUM_OFFSETS, entityType, animator, offset);
+                }
+
+
+                @Override
+                public void registerAviaryAnimation(EntityType<?> entityType,
+                    @Nullable MobDisplayAnimator animator,
+                    float offset)
+                {
+                    register(AVIARY_ANIMATIONS, AVIARY_OFFSETS, entityType, animator, offset);
+                }
+            });
+        }
+    }
+
+
+    /**
+     * Stores animation and offset for an entity type. A {@code null} animator keeps the current animation.
+     *
+     * @param animations Animation map of the container.
+     * @param offsets Offset map of the container.
+     * @param entityType Entity type that is animated.
+     * @param animator Animation, or {@code null}.
+     * @param offset Vertical offset of the mob in blocks.
+     */
+    private static void register(Map<EntityType<?>, MobDisplayAnimator> animations,
+        Map<EntityType<?>, Float> offsets,
+        EntityType<?> entityType,
+        @Nullable MobDisplayAnimator animator,
+        float offset)
+    {
+        if (animator != null)
+        {
+            animations.put(entityType, animator);
+        }
+
+        offsets.put(entityType, offset);
     }
 
 
@@ -131,4 +192,19 @@ public class AnimalPenMobAnimationsRegistry
      * The mob animations for Aviary
      */
     public static final Map<EntityType<?>, MobDisplayAnimator> AVIARY_ANIMATIONS = new HashMap<>();
+
+    /**
+     * The mob vertical display offsets for Animal Pens
+     */
+    public static final Map<EntityType<?>, Float> ANIMAL_PEN_OFFSETS = new HashMap<>();
+
+    /**
+     * The mob vertical display offsets for Aquariums
+     */
+    public static final Map<EntityType<?>, Float> AQUARIUM_OFFSETS = new HashMap<>();
+
+    /**
+     * The mob vertical display offsets for Aviary
+     */
+    public static final Map<EntityType<?>, Float> AVIARY_OFFSETS = new HashMap<>();
 }
