@@ -4,6 +4,8 @@ package lv.id.bonne.animalpen.platform.fabric;
 import java.util.List;
 import java.util.function.Supplier;
 
+import lv.id.bonne.animalpen.AnimalPen;
+import lv.id.bonne.animalpen.api.AnimalPenAddon;
 import lv.id.bonne.animalpen.platform.services.IPlatformHelper;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.entity.FakePlayer;
@@ -60,5 +62,18 @@ public class PlatformHelperImpl implements IPlatformHelper
     public boolean isFake(Player player)
     {
         return player instanceof FakePlayer;
+    }
+
+
+    @Override
+    public List<Addon> getAddons()
+    {
+        return FabricLoader.getInstance().
+            getEntrypointContainers(AnimalPen.MOD_ID, AnimalPenAddon.class).
+            stream().
+            map(container -> new Addon(
+                container.getProvider().getMetadata().getId(),
+                container.getEntrypoint())).
+            toList();
     }
 }

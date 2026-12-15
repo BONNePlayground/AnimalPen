@@ -41,7 +41,10 @@ public class AnimalPenTileEntityRegistry
         Services.REGISTRY.registerBlockEntityType(AnimalPen.resourceOf("aquarium_tile_entity"), () ->
             Services.PLATFORM.createBlockEntity(
                 AquariumTileEntity::new,
-                AnimalPenBlockRegistry.AQUARIUM.get()
+                AnimalPenBlockRegistry.AQUARIUMS.values()
+                    .stream()
+                    .map(Supplier::get)
+                    .toArray(Block[]::new)
             )
         );
 
@@ -54,10 +57,7 @@ public class AnimalPenTileEntityRegistry
                         AnimalPenBlockRegistry.COPPER_AVIARIES.values().stream().map(Supplier::get),
                         AnimalPenBlockRegistry.WAXED_COPPER_AVIARIES.values().stream().map(Supplier::get)
                     ),
-                    Stream.of(
-                        AnimalPenBlockRegistry.AVIARY.get(),
-                        AnimalPenBlockRegistry.GOLD_AVIARY.get()
-                    )
+                    AnimalPenBlockRegistry.AVIARIES.values().stream().map(Supplier::get)
                 ).toArray(Block[]::new)
             )
         );
