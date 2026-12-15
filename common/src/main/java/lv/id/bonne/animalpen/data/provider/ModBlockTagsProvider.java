@@ -31,6 +31,9 @@ public interface ModBlockTagsProvider
                 toArray(Block[]::new)
         );
 
+        this.modTag(AnimalPenTags.AQUARIUM_BLOCKS).
+            add(AnimalPenBlockRegistry.AQUARIUM.get());
+
         this.modTag(AnimalPenTags.AVIARIES_BLOCKS).
             add(AnimalPenBlockRegistry.COPPER_AVIARIES.values().
                 stream().
