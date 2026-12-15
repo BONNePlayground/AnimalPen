@@ -43,3 +43,4 @@
 - Removes the deprecated `EntityFunction` API.
 - Adds an addon API (`AnimalPenAddon`) that lets other mods add their own animal pens, aquariums and aviaries without mixins.
 - Adds an `animal_pen:aquariums` block tag.
+- Adds client mob animation and display offset hooks for addons. `MobDisplayAnimator` moved to the `api` package.
