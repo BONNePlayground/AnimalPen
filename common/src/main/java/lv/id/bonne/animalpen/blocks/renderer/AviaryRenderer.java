@@ -7,6 +7,7 @@
 package lv.id.bonne.animalpen.blocks.renderer;
 
 
+import org.jetbrains.annotations.NotNull;
 import java.util.Optional;
 
 import lv.id.bonne.animalpen.AnimalPen;
@@ -77,5 +78,12 @@ public class AviaryRenderer extends AbstractAnimalPenRenderer<AviaryTileEntity>
 
         Optional.ofNullable(AnimalPenMobAnimationsRegistry.AVIARY_ANIMATIONS.get(animal.getType())).
             ifPresent(animator -> animator.animate(animal));
+    }
+
+
+    @Override
+    protected float getMobVerticalOffset(@NotNull Mob animal)
+    {
+        return AnimalPenMobAnimationsRegistry.AVIARY_OFFSETS.getOrDefault(animal.getType(), 0.0f);
     }
 }
