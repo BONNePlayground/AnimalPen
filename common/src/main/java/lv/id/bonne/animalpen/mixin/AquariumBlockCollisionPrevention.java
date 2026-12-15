@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import lv.id.bonne.animalpen.registries.AnimalPenBlockRegistry;
+import lv.id.bonne.animalpen.registries.AnimalPenTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -34,7 +34,7 @@ public abstract class AquariumBlockCollisionPrevention
         BlockPos belowPos = pos.below();
         BlockState belowState = world.getBlockState(belowPos);
 
-        if (belowState.is(AnimalPenBlockRegistry.AQUARIUM.get()))
+        if (belowState.is(AnimalPenTags.AQUARIUM_BLOCKS))
         {
             cir.setReturnValue(false);
         }
