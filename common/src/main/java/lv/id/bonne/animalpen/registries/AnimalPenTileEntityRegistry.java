@@ -43,13 +43,14 @@ public class AnimalPenTileEntityRegistry
 
     public static final RegistrySupplier<BlockEntityType<AquariumTileEntity>> AQUARIUM_TILE_ENTITY =
         REGISTRY.register("aquarium_tile_entity",
-            () -> ClientPlatformHelper.create(AquariumTileEntity::new, AnimalPenBlockRegistry.AQUARIUM.get()));
+            () -> ClientPlatformHelper.create(AquariumTileEntity::new,
+                    AnimalPenBlockRegistry.AQUARIUMS.values().stream().map(Supplier::get).toArray(Block[]::new)));
 
     public static final RegistrySupplier<BlockEntityType<AviaryTileEntity>> AVIARY_TILE_ENTITY =
         REGISTRY.register("aviary_tile_entity",
             () -> ClientPlatformHelper.create(AviaryTileEntity::new, Stream.concat(
                         Stream.concat(AnimalPenBlockRegistry.COPPER_AVIARIES.values().stream().map(Supplier::get),
                             AnimalPenBlockRegistry.WAXED_COPPER_AVIARIES.values().stream().map(Supplier::get)),
-                        Stream.of(AnimalPenBlockRegistry.AVIARY.get(), AnimalPenBlockRegistry.GOLD_AVIARY.get())).
+                        AnimalPenBlockRegistry.AVIARIES.values().stream().map(Supplier::get)).
                         toArray(Block[]::new)));
 }
