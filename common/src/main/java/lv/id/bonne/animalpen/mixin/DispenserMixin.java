@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.entities.AbstractAnimalPenBlockEntity;
-import lv.id.bonne.animalpen.registries.AnimalPenBlockRegistry;
 import lv.id.bonne.animalpen.registries.AnimalPenTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -57,7 +56,7 @@ public class DispenserMixin
         BlockState targetState = level.getBlockState(targetedPos);
 
         if (!targetState.is(AnimalPenTags.ANIMAL_PEN_BLOCKS) &&
-            !targetState.is(AnimalPenBlockRegistry.AQUARIUM.get()) &&
+            !targetState.is(AnimalPenTags.AQUARIUM_BLOCKS) &&
             !targetState.is(AnimalPenTags.AVIARIES_BLOCKS))
         {
             // If not animal pen/aquarium then return to original output

@@ -2,6 +2,7 @@ package lv.id.bonne.animalpen.client.neoforge;
 
 
 import java.util.List;
+import java.util.function.Supplier;
 
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.client.AnimalPenClient;
@@ -11,6 +12,7 @@ import lv.id.bonne.animalpen.client.screens.renderer.state.DecorationGUIRenderSt
 import lv.id.bonne.animalpen.config.screen.AnimalPenConfigScreen;
 import lv.id.bonne.animalpen.events.CommonClientEvents;
 import lv.id.bonne.animalpen.registries.AnimalPenBlockRegistry;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.InteractionResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -75,7 +77,7 @@ public class AnimalPenNeoForgeClient
     {
         event.register(
             List.of(new WaterTankColor()),
-            AnimalPenBlockRegistry.AQUARIUM.get()
+            AnimalPenBlockRegistry.AQUARIUMS.values().stream().map(Supplier::get).toArray(Block[]::new)
         );
     }
 
