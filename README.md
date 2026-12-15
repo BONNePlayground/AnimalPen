@@ -47,39 +47,29 @@ No more overcrowded barns - keep your animals neatly contained while still breed
 
 ## 🔧 Customizable Settings:
 
-Easily adjust gameplay with the **mod’s configuration file** _\[config/animal\_pen\_config.json\]_, allowing you to tweak:
+Adjust gameplay in the **mod’s configuration file** _\[config/animal\_pen\_config.json\]_, or in game with **ClothConfigAPI** (on Fabric through **Mod Menu**). You can tweak:
 
-🗡️ **Attack cooldown** - Allows to change how fast players can kill animals in pen.
+🗡️ **Attack cooldown** and **experience drops** when killing animals in pens.  
+🔢 **Animal limit** per pen, aquarium and aviary.  
+🎨 **Stored variants** – how many variants can be stored per item.  
+📏 **Display** – mob size for each block, and optional growth with the animal count.  
+🏆 **Advancements and statistics** from pen interactions.  
+🚫 **Dispenser interactions** can be turned off.
 
-📏 **Animal Growth System** (Optional):  
-    • If enabled, **more animals = larger pen display**.  
-    • Adjustable growth multiplier.
-
-🎨 **Stored Variants** – Allows to change how many variants can be stored per pen.
+The full list of options is on the [Wiki](https://github.com/BONNePlayground/AnimalPen/wiki/Configuration).
 
 ***
 
 ## 🔧 Data Driven Settings:
 
-### Added Three New Item Tags:
+With **datapacks** you can:
 
-These tags define which items can attack their respective blocks:
+*   Change which items can attack pens, aquariums and aviaries (`animal_pen:can_attack_pen`, `can_attack_aquarium`, `can_attack_aviary` item tags).
+*   Change which mobs the Animal Cage, Water Animal Container and Bird Catcher can pick up (`animal_pen:animal_cage_pickable`, `water_mob_container_pickable`, `bird_catcher_pickable` entity tags).
+*   Add, change or remove interactions for any animal.
 
-*   **`animal_pen:can_attack_aquarium`** – Items in this tag can attack the **Aquarium** block.
-*   **`animal_pen:can_attack_pen`** – Items in this tag can attack the **Animal Pen** block.
-*   **`animal_pen:can_attack_aviary`** – Items in this tag can attack the **Aviary** block.
-
-### Example: Adding Custom Weapons
-
-To allow **custom\_knife** and **modded\_dagger** to attack pens, create the following file in your **datapack**:
-
-#### 📂 **For Minecraft 1.20.6 and Below:**
-
-Path: `your_custom_datapack/data/animal_pen/tags/items/can_attack_pen.json`
-
-#### 📂 **For Minecraft 1.21 and Above:**
-
-Path: `your_custom_datapack/data/animal_pen/tags/item/can_attack_pen.json`
+Example: let **custom\_knife** and **modded\_dagger** attack animal pens.  
+Path: `<your_datapack>/data/animal_pen/tags/item/can_attack_pen.json` (`tags/items/` before Minecraft 1.21)
 
 ```
 {
@@ -91,46 +81,24 @@ Path: `your_custom_datapack/data/animal_pen/tags/item/can_attack_pen.json`
 }
 ```
 
-This allows **custom weapons** to be used for attacking animal pens and aquariums.
+Tags, interaction files and more examples are on the [Wiki](https://github.com/BONNePlayground/AnimalPen/wiki).
 
-### Added Three New Entity Tags:
-
-These tags define which items can attack their respective blocks:
-
-*   **`animal_pen:animal_cage_pickable`** – Mobs that can be picked up by Animal Cage.
-*   **`animal_pen:bird_catcher_pickable`** – Mobs that can be picked up by Bird Catcher.
-*   **`animal_pen:water_mob_container_pickable`** – Mobs that can be picked up by Water Animal Container.
-
-#### 📂 **For Minecraft 1.20.6 and Below:**
-
-Path: `<your_custom_datapack>/data/animal_pen/tags/entity_types/animal_cage_pickable.json`
-
-#### 📂 **For Minecraft 1.21 and Above:**
-
-Path: `<your_custom_datapack>/data/animal_pen/tags/entity_type/animal_cage_pickable.json`
-
-### Customizable Interaction
-
-You can also add or change interactions each animal. You can do it with data packs.
-To add animal interaction you need to create a file: `<your_custom_datapack>/data/<your_data_pack_id>/animal_interactions/<your_interaction>.json`
-To change animal interaction you need to change animal file: `<your_custom_datapack>/data/minecraft/animal_interactions/<entity_id>.json`
-
-The interaction definition you can check at: [Wiki] (https://github.com/BONNePlayground/AnimalPen/wiki/Animal-Interaction)
+🧩 **Mod developers:** add your own wood type pens, aquariums, aviaries and mob animations – see the [Wiki](https://github.com/BONNePlayground/AnimalPen/wiki/Mod-Developers).
 
 ***
 
 ## 📜 Commands:
 
-Use these commands (server moderators) to manage the mod:
+Use these commands (permission level 1) to manage the mod:
 
 💾 `/animal_pen reset` – Resets the config file to default values.  
-🔄 `/animal_pen reload` – Reloads the config file without restarting the game. 
+🔄 `/animal_pen reload` – Reloads the config file without restarting the game. Datapack files (interactions, tags) reload with `/reload`.
 
 ***
 
 ## 🛠️ Requirements:
 
-📌 **[Architectury API](https://modrinth.com/mod/architectury-api)** (Required).  
+📌 **[Architectury API](https://modrinth.com/mod/architectury-api)** (Required on Minecraft 1.18.2 – 1.21.11, not needed from 26.1).  
 📖 **[Patchouli](https://modrinth.com/mod/patchouli)** (Optional, adds an in-game guidebook).  
 📖 **[ClothConfigAPI](https://modrinth.com/mod/cloth-config)** (Optional, adds config editing GUI).
 
@@ -139,6 +107,7 @@ Use these commands (server moderators) to manage the mod:
 ## 🎨 Mod Artwork:
 
 Credit to **Breadcrumb5550** for the mod’s blocks and items!
+Credit to **Neentarts** for block decorations!
 
 ***
 
