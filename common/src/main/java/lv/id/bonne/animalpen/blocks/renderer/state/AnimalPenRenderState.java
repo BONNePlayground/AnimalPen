@@ -46,6 +46,11 @@ public class AnimalPenRenderState extends BlockEntityRenderState
     public long animalCount;
 
     /**
+     * Vertical offset registered for the displayed mob type
+     */
+    public float mobVerticalOffset;
+
+    /**
      * Needed for display entity rendering
      */
     public EntityRenderState displayEntity;
