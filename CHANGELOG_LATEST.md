@@ -30,9 +30,10 @@
 
 #### API Changes:
 - Interactions are split into one file per interaction type.
-- Adds a `requirements` section to interactions. Unlike `conditions`, an interaction whose requirements are not met
-  is skipped completely and shows no text.
+- Adds a `requirements` section to interactions. Unlike `conditions`, an interaction whose requirements are not met is skipped completely and shows no text.
 - Adds an `ordering` field to interactions.
 - Adds a `protection` condition that respects the pen's protected amount.
 - Item tags in interaction ingredients are now respected.
 - Removes the deprecated `EntityFunction` API.
+- Adds an addon API (`AnimalPenAddon`) that lets other mods add their own animal pens, aquariums and aviaries without mixins.
+- Adds an `animal_pen:aquariums` block tag.
