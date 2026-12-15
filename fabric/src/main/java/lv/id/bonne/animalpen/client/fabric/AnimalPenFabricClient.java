@@ -2,6 +2,7 @@ package lv.id.bonne.animalpen.client.fabric;
 
 
 import java.util.List;
+import java.util.function.Supplier;
 
 import lv.id.bonne.animalpen.client.AnimalPenClient;
 import lv.id.bonne.animalpen.client.WaterTankColor;
@@ -12,6 +13,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.world.level.block.Block;
 
 
 public final class AnimalPenFabricClient implements ClientModInitializer
@@ -21,7 +23,8 @@ public final class AnimalPenFabricClient implements ClientModInitializer
     {
         AnimalPenClient.init();
 
-        BlockColorRegistry.register(List.of(new WaterTankColor()), AnimalPenBlockRegistry.AQUARIUM.get());
+        BlockColorRegistry.register(List.of(new WaterTankColor()),
+            AnimalPenBlockRegistry.AQUARIUMS.values().stream().map(Supplier::get).toArray(Block[]::new));
 
         UseBlockCallback.EVENT.register((player, world, hand, hit) ->
             CommonClientEvents.onRightClickBlock(player, world, hit.getBlockPos()));

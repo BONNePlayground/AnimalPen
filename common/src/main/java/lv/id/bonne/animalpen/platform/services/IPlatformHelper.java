@@ -4,6 +4,8 @@ package lv.id.bonne.animalpen.platform.services;
 import java.util.List;
 import java.util.function.Supplier;
 
+import lv.id.bonne.animalpen.api.AnimalPenAddon;
+
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
@@ -60,4 +62,23 @@ public interface IPlatformHelper
      * @return true if the player is considered 'fake' according to the platform logic, false otherwise.
      */
     boolean isFake(Player player);
+
+
+    /**
+     * Finds all Animal Pen addons from other mods.
+     *
+     * @return List of addons with the id of the mod that owns them.
+     */
+    List<Addon> getAddons();
+
+
+    /**
+     * Addon with the id of the mod that owns it.
+     *
+     * @param modId Id of the mod that owns the addon.
+     * @param addon The addon.
+     */
+    record Addon(String modId, AnimalPenAddon addon)
+    {
+    }
 }
