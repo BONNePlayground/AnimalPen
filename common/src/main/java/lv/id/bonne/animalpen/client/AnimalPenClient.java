@@ -54,9 +54,12 @@ public class AnimalPenClient
         AnimalPenBlockRegistry.ANIMAL_PENS.values().forEach(pen ->
             RenderTypeRegistry.register(ChunkSectionLayer.CUTOUT_MIPPED, pen.get()));
 
-        RenderTypeRegistry.register(ChunkSectionLayer.TRANSLUCENT, AnimalPenBlockRegistry.AQUARIUM.get());
-        RenderTypeRegistry.register(ChunkSectionLayer.CUTOUT, AnimalPenBlockRegistry.AVIARY.get());
-        RenderTypeRegistry.register(ChunkSectionLayer.CUTOUT, AnimalPenBlockRegistry.GOLD_AVIARY.get());
+        AnimalPenBlockRegistry.AQUARIUMS.values().forEach(
+            aquarium -> RenderTypeRegistry.register(ChunkSectionLayer.TRANSLUCENT,
+                aquarium.get()));
+        AnimalPenBlockRegistry.AVIARIES.values().forEach(
+            aviary -> RenderTypeRegistry.register(ChunkSectionLayer.CUTOUT,
+                aviary.get()));
 
         AnimalPenBlockRegistry.COPPER_AVIARIES.values().forEach(
             aviary -> RenderTypeRegistry.register(ChunkSectionLayer.CUTOUT,
@@ -65,7 +68,8 @@ public class AnimalPenClient
             copperAviary -> RenderTypeRegistry.register(ChunkSectionLayer.CUTOUT,
                 copperAviary.get()));
 
-        ColorHandlerRegistry.registerBlockColors(new WaterTankColor(), AnimalPenBlockRegistry.AQUARIUM);
+        AnimalPenBlockRegistry.AQUARIUMS.values().forEach(
+            aquarium -> ColorHandlerRegistry.registerBlockColors(new WaterTankColor(), aquarium));
 
         // Implementation on block to switch screen client side only.
         InteractionEvent.RIGHT_CLICK_BLOCK.register((player, interactionHand, blockPos, direction) ->
