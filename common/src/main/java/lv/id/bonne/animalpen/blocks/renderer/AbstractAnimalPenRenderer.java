@@ -143,7 +143,7 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
         poseStack.pushPose();
 
         // Get vertical offset and animal size from subclass
-        poseStack.translate(0, this.getAnimalVerticalOffset(), 0);
+        poseStack.translate(0, this.getAnimalVerticalOffset() + this.getMobVerticalOffset(animal), 0);
 
         float animalSize = this.getAnimalSize();
         poseStack.scale(animalSize, animalSize, animalSize);
@@ -472,6 +472,12 @@ public abstract class AbstractAnimalPenRenderer<T extends AbstractAnimalPenBlock
      * The offset of animal in the renderer.
      */
     protected abstract float getAnimalVerticalOffset();
+
+
+    /**
+     * The vertical display offset registered for the given mob type, in blocks.
+     */
+    protected abstract float getMobVerticalOffset(Mob animal);
 
 
     protected abstract float getAnimalSize();
