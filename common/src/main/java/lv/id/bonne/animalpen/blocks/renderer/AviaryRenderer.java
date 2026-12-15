@@ -7,12 +7,12 @@
 package lv.id.bonne.animalpen.blocks.renderer;
 
 
+import org.jetbrains.annotations.NotNull;
 import java.util.Optional;
 
 import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.blocks.entities.AviaryTileEntity;
 import lv.id.bonne.animalpen.registries.AnimalPenMobAnimationsRegistry;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.entity.animal.Parrot;
@@ -81,5 +81,12 @@ public class AviaryRenderer extends AbstractAnimalPenRenderer<AviaryTileEntity>
 
         Optional.ofNullable(AnimalPenMobAnimationsRegistry.AVIARY_ANIMATIONS.get(animal.getType())).
             ifPresent(animator -> animator.animate(animal));
+    }
+
+
+    @Override
+    protected float getMobVerticalOffset(@NotNull Mob animal)
+    {
+        return AnimalPenMobAnimationsRegistry.AVIARY_OFFSETS.getOrDefault(animal.getType(), 0.0f);
     }
 }
