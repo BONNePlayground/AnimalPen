@@ -20,6 +20,7 @@ import lv.id.bonne.animalpen.data.listener.AnimalInteractionReloadListener;
 import lv.id.bonne.animalpen.interaction.model.AnimalInteraction;
 import lv.id.bonne.animalpen.items.AbstractAnimalStorageItem;
 import lv.id.bonne.animalpen.network.packets.*;
+import lv.id.bonne.animalpen.platform.PlatformHelper;
 import lv.id.bonne.animalpen.registries.*;
 import lv.id.bonne.animalpen.registries.AnimalPenFunctionRegistry;
 import net.minecraft.core.Registry;
@@ -177,6 +178,28 @@ public final class AnimalPen
     {
         return new ResourceLocation(AnimalPen.MOD_ID, key);
     }
+
+
+    /**
+     * Returns addons from other mods. They are searched once, so every call returns the same instances.
+     *
+     * @return List of addons with the id of the mod that owns them.
+     */
+    public static List<PlatformHelper.Addon> getAddons()
+    {
+        if (addons == null)
+        {
+            addons = PlatformHelper.getAddons();
+        }
+
+        return addons;
+    }
+
+
+    /**
+     * Addons from other mods. Filled on first {@link #getAddons()} call.
+     */
+    private static List<PlatformHelper.Addon> addons;
 
     public static final String MOD_ID = "animal_pen";
 

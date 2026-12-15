@@ -10,7 +10,10 @@ package lv.id.bonne.animalpen.registries;
 import java.util.HashMap;
 import java.util.Map;
 
-import lv.id.bonne.animalpen.blocks.renderer.MobDisplayAnimator;
+import lv.id.bonne.animalpen.AnimalPen;
+import lv.id.bonne.animalpen.api.AnimalPenClientRegistrar;
+import lv.id.bonne.animalpen.api.MobDisplayAnimator;
+import lv.id.bonne.animalpen.platform.PlatformHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Parrot;
@@ -76,6 +79,33 @@ public class AnimalPenMobAnimationsRegistry
                 parrot.flap += 1.8f;
             }
         });
+
+        // Register animations from addons.
+        for (PlatformHelper.Addon addon : AnimalPen.getAddons())
+        {
+            addon.addon().registerClient(new AnimalPenClientRegistrar()
+            {
+                @Override
+                public void registerPenAnimation(EntityType<?> entityType, MobDisplayAnimator animator)
+                {
+                    ANIMAL_PEN_ANIMATIONS.put(entityType, animator);
+                }
+
+
+                @Override
+                public void registerAquariumAnimation(EntityType<?> entityType, MobDisplayAnimator animator)
+                {
+                    AQUARIUM_ANIMATIONS.put(entityType, animator);
+                }
+
+
+                @Override
+                public void registerAviaryAnimation(EntityType<?> entityType, MobDisplayAnimator animator)
+                {
+                    AVIARY_ANIMATIONS.put(entityType, animator);
+                }
+            });
+        }
     }
 
 
