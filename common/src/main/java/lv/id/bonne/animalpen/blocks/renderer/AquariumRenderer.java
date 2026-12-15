@@ -7,6 +7,7 @@
 package lv.id.bonne.animalpen.blocks.renderer;
 
 
+import org.jetbrains.annotations.NotNull;
 import java.util.Optional;
 
 import lv.id.bonne.animalpen.AnimalPen;
@@ -81,5 +82,12 @@ public class AquariumRenderer extends AbstractAnimalPenRenderer<AquariumTileEnti
     {
         return !blockEntity.getInventory().isEmpty() &&
             (AnimalPen.config().isGrowAquariumMob() || super.shouldRender(blockEntity, vec3));
+    }
+
+
+    @Override
+    protected float getMobVerticalOffset(@NotNull Mob animal)
+    {
+        return AnimalPenMobAnimationsRegistry.AQUARIUM_OFFSETS.getOrDefault(animal.getType(), 0.0f);
     }
 }
