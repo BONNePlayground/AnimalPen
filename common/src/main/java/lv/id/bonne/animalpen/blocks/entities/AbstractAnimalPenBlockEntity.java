@@ -901,23 +901,38 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
 
     /**
      * This method trigger end functions for interaction with given key for given mob.
+     * For interactions without interaction item, it also processes loot table, as the cooldown
+     * is the production time for them.
      */
     private void triggerEndFunctions(ServerLevel level, Mob mob, ItemStack componentHolder, String key)
     {
         AnimalPenInteractionRegistry.getInteractions(mob).stream().
             filter(interaction -> key.equals(interaction.id())).
-            filter(interaction -> !interaction.finishFunctions().isEmpty()).
             findFirst().
-            map(AnimalInteraction::finishFunctions).
-            orElse(List.of()).
-            forEach(function ->
+            ifPresent(interaction ->
             {
-                function.id().processFunction(level,
-                    mob,
-                    componentHolder,
-                    this.getBlockPos(),
-                    function.key(),
-                    function.value());
+                if (interaction.ingredient().isEmpty() && interaction.lootEntry() != null)
+                {
+                    long animalCount = interaction.normalizeMobCount(
+                        AnimalPenItemHelper.getMobCount(componentHolder));
+
+                    interaction.lootEntry().
+                        processLootTable(level, mob, this.getBlockPos(), animalCount, 1).
+                        forEach(itemStack -> ItemTransferUtil.insertBellowOrDrop(level,
+                            itemStack,
+                            this.getBlockPos(),
+                            this.dropPosition()));
+                }
+
+                for (FunctionKey function : interaction.finishFunctions())
+                {
+                    function.id().processFunction(level,
+                        mob,
+                        componentHolder,
+                        this.getBlockPos(),
+                        function.key(),
+                        function.value());
+                }
             });
     }
 
@@ -971,21 +986,6 @@ public abstract class AbstractAnimalPenBlockEntity extends BlockEntity
             newCooldowns.put(interaction.id(), cooldownTime);
             anyChanges = true;
         }
-
-        if (interaction.even() && animalCount % 2 != 0)
-        {
-            animalCount--;
-        }
-
-        // Process loot table
-        List<ItemStack> lootItems = interaction.lootEntry() == null ?
-            Collections.emptyList() :
-            interaction.lootEntry().processLootTable(level, mob, this.getBlockPos(), animalCount, 1);
-
-        lootItems.forEach(itemStack -> ItemTransferUtil.insertBellowOrDrop(level,
-            itemStack,
-            this.getBlockPos(),
-            this.dropPosition()));
 
             // Play sound
             if (interaction.sound() != null)
