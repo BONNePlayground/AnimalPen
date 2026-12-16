@@ -38,6 +38,7 @@
 - Interactions are split into one file per interaction type.
 - Adds a `requirements` section to interactions. Unlike `conditions`, an interaction whose requirements are not met is skipped completely and shows no text.
 - Adds an `ordering` field to interactions.
+- Interactions without an interaction item now drop their loot when the cooldown ends, not when it starts.
 - Adds a `protection` condition that respects the pen's protected amount.
 - Item tags in interaction ingredients are now respected.
 - Removes the deprecated `EntityFunction` API.
