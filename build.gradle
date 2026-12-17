@@ -2,6 +2,7 @@ plugins {
     id 'dev.architectury.loom' version '1.10-SNAPSHOT' apply false
     id 'architectury-plugin' version '3.4-SNAPSHOT'
     id 'com.github.johnrengelman.shadow' version '8.1.1' apply false
+    id 'com.github.breadmoirai.github-release' version '2.5.2'
 }
 
 architectury {
@@ -153,4 +154,27 @@ loaders.each { loader ->
     project(":${loader}").tasks.named("build") {
         dependsOn(tasks.named("generate${loader.capitalize()}Datapack"))
     }
+}
+
+// GitHub release with the standalone datapack. The datapacks of all loaders hold the same data, so only the first
+// loader's one is uploaded, as in earlier releases.
+def releaseDatapack = tasks.named("generate${loaders.first().capitalize()}Datapack")
+
+githubRelease {
+    token = System.getenv("GITHUB_TOKEN") ?: ""
+    owner = "BONNePlayground"
+    repo = "AnimalPen"
+    tagName = "${mod_version}-${minecraft_version}"
+    targetCommitish = minecraft_version
+    releaseName = "Animal Pens Default DataPack ${mod_version} for ${minecraft_version}"
+    body = file("CHANGELOG_LATEST.md").text
+    draft = false
+    prerelease = false
+    allowUploadToExisting = false
+    overwrite = false
+    releaseAssets.from(releaseDatapack)
+}
+
+tasks.named("githubRelease") {
+    dependsOn(releaseDatapack)
 }
