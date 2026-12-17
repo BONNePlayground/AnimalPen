@@ -3,6 +3,7 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.18.1' apply false
     // see https://projects.neoforged.net/neoforged/moddevgradle for new versions
     id 'net.neoforged.moddev' version '2.0.147' apply false
+    id 'com.github.breadmoirai.github-release' version '2.5.2'
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -60,4 +61,26 @@ tasks.register("generateDatapack", Zip) {
 
 tasks.named("generateDatapack") {
     dependsOn(":fabric:runDatagen")
+}
+
+// GitHub release with the standalone datapack.
+def releaseDatapack = tasks.named("generateDatapack")
+
+githubRelease {
+    token = System.getenv("GITHUB_TOKEN") ?: ""
+    owner = "BONNePlayground"
+    repo = "AnimalPen"
+    tagName = "${version}-${minecraft_version}"
+    targetCommitish = minecraft_version
+    releaseName = "Animal Pens Default DataPack ${version} for ${minecraft_version}"
+    body = file("CHANGELOG_LATEST.md").text
+    draft = false
+    prerelease = false
+    allowUploadToExisting = false
+    overwrite = false
+    releaseAssets.from(releaseDatapack)
+}
+
+tasks.named("githubRelease") {
+    dependsOn(releaseDatapack)
 }
