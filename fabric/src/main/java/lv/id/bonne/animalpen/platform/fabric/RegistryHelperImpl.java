@@ -1,10 +1,10 @@
 package lv.id.bonne.animalpen.platform.fabric;
 
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-import lv.id.bonne.animalpen.AnimalPen;
 import lv.id.bonne.animalpen.platform.services.IRegistryHelper;
 import lv.id.bonne.animalpen.processing.function.wrapper.EntityFunctionEntry;
 import lv.id.bonne.animalpen.registries.AnimalPenRegistry;
@@ -37,6 +37,7 @@ public class RegistryHelperImpl implements IRegistryHelper
     public <T extends Item> Supplier<T> registerItem(Identifier name, Supplier<T> supplier)
     {
         T register = Registry.register(BuiltInRegistries.ITEM, name, supplier.get());
+        REGISTERED_ITEMS.add(register);
         return () -> register;
     }
 
@@ -99,9 +100,7 @@ public class RegistryHelperImpl implements IRegistryHelper
     @Override
     public List<Item> getRegisterItems()
     {
-        return BuiltInRegistries.ITEM.stream().
-            filter(item -> item.builtInRegistryHolder().key().identifier().getNamespace().equals(AnimalPen.MOD_ID)).
-            toList();
+        return List.copyOf(REGISTERED_ITEMS);
     }
 
 
@@ -113,4 +112,11 @@ public class RegistryHelperImpl implements IRegistryHelper
             attribute(RegistryAttribute.SYNCED).
             buildAndRegister();
     }
+
+
+    /**
+     * Items registered through this helper, Animal Pen's own and addon items (addons use their own namespace),
+     * in registration order.
+     */
+    private static final List<Item> REGISTERED_ITEMS = new ArrayList<>();
 }
