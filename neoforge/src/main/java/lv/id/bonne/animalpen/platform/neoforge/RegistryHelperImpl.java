@@ -1,7 +1,9 @@
 package lv.id.bonne.animalpen.platform.neoforge;
 
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
 import lv.id.bonne.animalpen.AnimalPen;
@@ -30,14 +32,16 @@ public class RegistryHelperImpl implements IRegistryHelper
     @Override
     public <T extends Block> Supplier<T> registerBlock(Identifier name, Supplier<T> supplier)
     {
-        return BLOCKS.register(name.getPath(), supplier);
+        return RegistryHelperImpl.getRegister(BLOCKS, Registries.BLOCK, name.getNamespace()).
+            register(name.getPath(), supplier);
     }
 
 
     @Override
     public <T extends Item> Supplier<T> registerItem(Identifier name, Supplier<T> supplier)
     {
-        return ITEMS.register(name.getPath(), supplier);
+        return RegistryHelperImpl.getRegister(ITEMS, Registries.ITEM, name.getNamespace()).
+            register(name.getPath(), supplier);
     }
 
 
@@ -94,8 +98,9 @@ public class RegistryHelperImpl implements IRegistryHelper
     @Override
     public List<Item> getRegisterItems()
     {
-        return (List<Item>) ITEMS.getEntries().stream().
-            map(DeferredHolder::get).
+        return ITEMS.values().stream().
+            flatMap(register -> register.getEntries().stream()).
+            <Item>map(DeferredHolder::get).
             toList();
     }
 
@@ -110,10 +115,39 @@ public class RegistryHelperImpl implements IRegistryHelper
     }
 
 
+    /**
+     * Returns the register for the given namespace and creates it on first use. Addons register their blocks
+     * and items in their own namespace, so each namespace needs its own DeferredRegister. A register created
+     * after {@link #init(IEventBus)} is added to the mod bus right away.
+     * @param registers The registers by namespace.
+     * @param registryKey The registry key.
+     * @param namespace The namespace of the registered id.
+     * @return The register for the namespace.
+     */
+    private static <T> DeferredRegister<T> getRegister(Map<String, DeferredRegister<T>> registers,
+        ResourceKey<? extends Registry<T>> registryKey,
+        String namespace)
+    {
+        return registers.computeIfAbsent(namespace, key ->
+        {
+            DeferredRegister<T> register = DeferredRegister.create(registryKey, key);
+
+            if (modBus != null)
+            {
+                register.register(modBus);
+            }
+
+            return register;
+        });
+    }
+
+
     public static void init(IEventBus bus)
     {
-        BLOCKS.register(bus);
-        ITEMS.register(bus);
+        modBus = bus;
+
+        BLOCKS.values().forEach(register -> register.register(bus));
+        ITEMS.values().forEach(register -> register.register(bus));
         BLOCK_ENTITY_TYPES.register(bus);
         DATA_COMPONENTS.register(bus);
         CRITERION_TRIGGERS.register(bus);
@@ -124,11 +158,20 @@ public class RegistryHelperImpl implements IRegistryHelper
     public static final DeferredRegister<EntityFunctionEntry> ENTITY_FUNCTIONS =
         DeferredRegister.create(AnimalPenRegistry.ENTITY_FUNCTIONS, AnimalPen.MOD_ID);
 
-    private static final DeferredRegister<Block> BLOCKS =
-        DeferredRegister.create(Registries.BLOCK, AnimalPen.MOD_ID);
+    /**
+     * Block registers by namespace.
+     */
+    private static final Map<String, DeferredRegister<Block>> BLOCKS = new LinkedHashMap<>();
 
-    private static final DeferredRegister<Item> ITEMS =
-        DeferredRegister.create(Registries.ITEM, AnimalPen.MOD_ID);
+    /**
+     * Item registers by namespace.
+     */
+    private static final Map<String, DeferredRegister<Item>> ITEMS = new LinkedHashMap<>();
+
+    /**
+     * The mod event bus, set in init.
+     */
+    private static IEventBus modBus;
 
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
         DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, AnimalPen.MOD_ID);
